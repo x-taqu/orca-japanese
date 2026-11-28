@@ -1,0 +1,34 @@
+{
+  "bots.new.outfitTie": {
+    "source": "Tie",
+    "translation": "ネクタイ"
+  },
+  "bots.new.outfitDetective": {
+    "source": "Detective",
+    "translation": "探偵"
+  },
+  "settings.bots.composioKeyDescription": {
+    "source": "One key for every bot on this computer, for the apps you connect at Composio. Your app sign-ins are held by Composio.",
+    "translation": "このコンピューターのすべてのボットで共通のキー1つです。Composio でつないだアプリに使います。アプリのログイン情報は Composio が持ちます。"
+  },
+  "settings.bots.composioKeyOnHost": {
+    "source": "One key for every bot on {{host}}, for the apps you connect at Composio. Your app sign-ins are held by Composio.",
+    "translation": "{{host}} のすべてのボットで共通のキー1つです。Composio でつないだアプリに使います。アプリのログイン情報は Composio が持ちます。"
+  },
+  "settings.bots.serverEnableFailed": {
+    "source": "Couldn’t change bots on {{host}}.",
+    "translation": "{{host}} のボットの設定を変えられませんでした。"
+  },
+  "bots.workspaces.moreAgents": {
+    "source": "{{count}} more agents",
+    "translation": "ほか {{count}} 件のエージェント"
+  },
+  "bots.workspaces.moreAgents_one": {
+    "source": "{{count}} more agent",
+    "translation": "ほか {{count}} 件のエージェント"
+  },
+  "bots.workspaces.moreAgents_other": {
+    "source": "{{count}} more agents",
+    "translation": "ほか {{count}} 件のエージェント"
+  }
+}
