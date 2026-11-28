@@ -1,8 +1,0 @@
-{
-  "agentCliUpdate.failedDescription": "Orca ran <code>{{command}}</code> on <strong>{{host}}</strong> to update your {{product}} from <strong>{{installedVersion}}</strong> to <strong>{{latestVersion}}</strong>, and it failed.",
-  "bots.firstScreen.subtitle": "Your new bot · runs your {{agent}}",
-  "settings.mcpServers.found.summary": "Found {{count}} servers in {{agents}}",
-  "settings.uninstall.rows.cliCommand": "<cmd>{{name}}</cmd> CLI on your PATH",
-  "bots.linear.account.descriptionOnHost": "The Linear user {{host}}’s bots act as and are owned by. {{host}} keeps its sign-in.",
-  "settings.bots.enableOnHostDescription": "Lets {{host}}’s bots take messages and run automations, for every device paired to it. Turning this off hides them everywhere; their folders, memory and chats stay on {{host}}."
-}
