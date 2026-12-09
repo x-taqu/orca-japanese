@@ -225,9 +225,9 @@ export async function fetchRelease({ version, out, platform = 'windows', work, r
     platform,
     platformAsset: assetName,
     size: bytes,
-    latestSize: latest.size,
+    latestSize: chosen.size,
     sha512: digest,
-    latestSha512: latest.sha512,
+    latestSha512: chosen.sha512,
     verified: true,
     extractedAt: new Date().toISOString(),
   };
