@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { catalogProblems, enKeyProblems, findKeyResiduals, removedLimits, removedProblems, runChecks } from './check.mjs';
+import { catalogProblems, enKeyProblems, findResiduals, removedLimits, removedProblems, runChecks } from './check.mjs';
 
 const gitleaks = process.env.GITLEAKS || 'gitleaks';
 let available = true;
@@ -97,18 +97,39 @@ test('removal judgements use the measured cap and the residual gate', () => {
   assert.match(residual.problems.join(' '), /取り出し漏れの疑い/);
 });
 
-test('findKeyResiduals checks key boundaries in the extracted app', () => {
+test('findResiduals finds main sources and renderer keys in the app', () => {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-residual-test-'));
   const chunks = path.join(base, 'resources', 'app.asar.unpacked', 'out', 'main', 'chunks');
+  const assets = path.join(base, 'resources', 'app.asar.unpacked', 'out', 'renderer', 'assets');
   fs.mkdirSync(chunks, { recursive: true });
-  fs.writeFileSync(path.join(chunks, 'x.js'), 't("ui.save","Save"); t("ui.saveUpdated","Updated");');
+  fs.mkdirSync(assets, { recursive: true });
+  // Main catalog is nested JSON: the dotted key name never appears, but its English source does.
+  fs.writeFileSync(path.join(chunks, 'en-test.json'), JSON.stringify({
+    sidebar: {
+      agentSummary: {
+        agentCount_one: 'Matches 1 workspace now',
+        rustTerminal: { terminal: 'terminal' },
+      },
+    },
+  }));
+  // Renderer defaults keep the key name in JS.
+  fs.writeFileSync(path.join(assets, 'x.js'), 't(`renderer.open`,"Open"); t("ui.save","Save");');
+  const entries = [
+    { key: 'sidebar.agentSummary.agentCount_one', source: 'Matches 1 workspace now' },
+    { key: 'renderer.open', source: 'Open' },
+    // A short source is ignored: "terminal" occurs all over the app.
+    { key: 'sidebar.agentSummary.rustTerminal.terminal', source: 'terminal' },
+    { key: 'ui.sav', source: 'Not present anywhere' },
+    { key: 'ui.gone', source: 'Also absent' },
+  ];
   try {
-    const found = findKeyResiduals(base, ['ui.save', 'ui.sav', 'ui.gone']);
+    const found = findResiduals(base, entries);
     assert.equal(found.scanned, true);
-    assert.equal(found.checked, 3);
-    assert.deepEqual(found.found, ['ui.save']);
+    assert.equal(found.checked, 5);
+    assert.deepEqual([...found.found].sort(), ['renderer.open', 'sidebar.agentSummary.agentCount_one']);
     assert.ok(found.files >= 1);
-    assert.equal(findKeyResiduals(path.join(base, 'missing'), ['ui.save']).scanned, false);
+    assert.equal(findResiduals(path.join(base, 'missing'), entries).scanned, false);
+    assert.equal(findResiduals(base, []).scanned, true);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }

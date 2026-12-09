@@ -32,6 +32,9 @@ const BINARY_EXTENSIONS = new Set([
   '.o', '.a', '.lib', '.msi', '.dmg', '.crx', '.blob', '.snapshot',
 ]);
 const KEY_CHAR = /[A-Za-z0-9_.$-]/;
+// Short sources ("terminal", "host") occur all over the app and would always look residual.
+// The main catalog is searched for the English source; longer strings identify a missed entry.
+const MIN_RESIDUAL_SOURCE_LENGTH = 10;
 
 function parseArgs(argv) {
   const args = { only: null };
@@ -156,11 +159,25 @@ function containsBounded(text, key) {
   return false;
 }
 
-// If a key vanished from the parsed catalog but its name is still present in the extracted app,
-// the extraction probably missed it. Scanning the actual app (app.asar and app.asar.unpacked)
-// keeps this judgement independent of the version gap.
-export function findKeyResiduals(appDir, keys) {
-  const wanted = [...new Set(keys)].filter((key) => typeof key === 'string' && key.length > 0);
+function containsSource(text, source) {
+  if (typeof source !== 'string' || source.length < MIN_RESIDUAL_SOURCE_LENGTH) return false;
+  return text.includes(JSON.stringify(source));
+}
+
+function isMainCatalogFile(file) {
+  return /^en-.*\.json$/i.test(path.basename(file));
+}
+
+// A key that vanished from the parsed catalog but is still present in the extracted app points
+// to an extraction miss. Renderer defaults keep the key name in JS, while the main catalog is
+// nested JSON, so its keys never appear as "a.b.c". Search the key name everywhere and the
+// English source in the raw en-*.json catalogs; a source found under another key is a rename,
+// and treating it as strict is safe. Reading a file can fail; then `scanned` stays false and the
+// caller keeps the strict limit.
+export function findResiduals(appDir, entries) {
+  const wanted = (Array.isArray(entries) ? entries : [])
+    .filter((entry) => entry && typeof entry.key === 'string' && entry.key.length > 0)
+    .map((entry) => ({ key: entry.key, source: typeof entry.source === 'string' ? entry.source : '' }));
   const result = { checked: wanted.length, found: [], files: 0, scanned: wanted.length === 0 };
   if (!appDir || wanted.length === 0 || !fs.existsSync(appDir)) return result;
   const files = [];
@@ -168,22 +185,25 @@ export function findKeyResiduals(appDir, keys) {
     for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       let stat;
-      try { stat = fs.statSync(full); } catch { continue; }
+      try { stat = fs.statSync(full); } catch { result.scanned = false; continue; }
       if (stat.isDirectory()) walk(full);
       else if (stat.isFile() && isScannable(full)) files.push(full);
     }
   };
-  try { walk(path.resolve(appDir)); } catch { return result; }
-  if (files.length === 0) return result;
+  try { walk(path.resolve(appDir)); } catch { result.scanned = false; return result; }
+  if (files.length === 0) { result.scanned = false; return result; }
   result.scanned = true;
   result.files = files.length;
   const found = new Set();
   for (const file of files) {
     let text;
-    try { text = fs.readFileSync(file).toString('latin1'); } catch { continue; }
-    for (const key of wanted) {
-      if (found.has(key)) continue;
-      if (containsBounded(text, key)) found.add(key);
+    try { text = fs.readFileSync(file).toString('latin1'); } catch { result.scanned = false; continue; }
+    const sourceFile = isMainCatalogFile(file);
+    for (const entry of wanted) {
+      if (found.has(entry.key)) continue;
+      if (containsBounded(text, entry.key) || (sourceFile && containsSource(text, entry.source))) {
+        found.add(entry.key);
+      }
     }
     if (found.size === wanted.length) break;
   }
@@ -387,7 +407,8 @@ export async function runChecks(args) {
       // A machine key that is no longer in the parsed catalog but is still in the app points to
       // an extraction miss. Do not trust the version-gap allowance in that case.
       const vanished = baseMachine && en ? Object.keys(baseMachine).filter((key) => !Object.hasOwn(en, key)) : [];
-      const residual = vanished.length > 0 ? findKeyResiduals(args.app, vanished)
+      const residual = vanished.length > 0
+        ? findResiduals(args.app, vanished.map((key) => ({ key, source: baseMachine[key]?.source })))
         : { checked: 0, found: [], files: 0, scanned: true };
       const strict = removed > 0 && (Boolean(baseMachine && en) === false
         || residual.found.length > 0 || residual.scanned === false);
