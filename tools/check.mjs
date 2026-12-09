@@ -1,0 +1,354 @@
+#!/usr/bin/env node
+// Deterministic checks for a Japanese pack update. All of them must pass before a merge.
+// The checks run without DeepL or Gemini keys; only the public GitHub API is read.
+import { execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readOrcaCatalogs } from './build.mjs';
+
+const MAX_JA_BYTES = 2_600_000;
+const MAX_FIXES = 50;
+const MAX_REMOVED = 50;
+const MAX_REMOVED_RATIO = 0.01;
+const MAX_DEEPL_KEYS = 1000;
+const MAX_DEEPL_CHARS = 100_000;
+
+function parseArgs(argv) {
+  const args = { only: null };
+  const options = new Map([
+    ['--work', 'work'], ['--base', 'base'], ['--version', 'version'], ['--app', 'app'], ['--en', 'en'],
+    ['--record', 'record'], ['--review', 'review'], ['--verify', 'verify'], ['--repo', 'repo'],
+    ['--status-file', 'statusFile'], ['--prs-file', 'prsFile'], ['--current-pr', 'currentPr'],
+    ['--gitleaks', 'gitleaks'], ['--json', 'json'], ['--report', 'report'], ['--only', 'only'],
+    ['--expect-main', 'expectMain'], ['--info', 'info'],
+  ]);
+  const flags = new Set(['--skip-network', '--skip-gitleaks']);
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i];
+    if (arg === '--help' || arg === '-h') {
+      console.log('node tools/check.mjs --base origin/main [--only 1,2,3] [--json]');
+      process.exit(0);
+    }
+    if (flags.has(arg)) args[arg.slice(2)] = true;
+    else if (options.has(arg) && argv[i + 1] !== undefined) args[options.get(arg)] = argv[++i];
+    else throw new Error('Unknown option: ' + arg);
+  }
+  args.work = path.resolve(args.work || process.cwd());
+  args.base = args.base || 'origin/main';
+  return args;
+}
+
+const readJson = (file) => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+const flatten = (catalog, prefix = '', out = {}) => {
+  for (const [key, value] of Object.entries(catalog)) {
+    const dotted = prefix ? prefix + '.' + key : key;
+    if (value && typeof value === 'object' && !Array.isArray(value)) flatten(value, dotted, out);
+    else out[dotted] = value;
+  }
+  return out;
+};
+const git = (work, args) => execFileSync('git', args, { cwd: work, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
+
+function apiBase() {
+  return process.env.GITHUB_API_URL || 'https://api.github.com';
+}
+
+async function github(url) {
+  const headers = { 'User-Agent': 'orca-japanese-pack-builder', Accept: 'application/vnd.github+json' };
+  if (process.env.GITHUB_TOKEN) headers.Authorization = 'Bearer ' + process.env.GITHUB_TOKEN;
+  const response = await fetch(url.startsWith('http') ? url : apiBase() + url, {
+    headers, signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) throw new Error('GitHub HTTP ' + response.status + ' for ' + url);
+  return response;
+}
+
+function changedPaths(work, base) {
+  const tracked = git(work, ['diff', '--name-only', base]).split('\n').filter(Boolean);
+  const untracked = git(work, ['ls-files', '--others', '--exclude-standard']).split('\n').filter(Boolean);
+  // Scratch folders hold the downloaded app and run records; they are never part of the pack.
+  const scratch = (file) => file === 'work' || file.startsWith('work/')
+    || file === 'app' || file.startsWith('app/');
+  return [...new Set([...tracked, ...untracked])].filter((file) => !scratch(file)).sort();
+}
+
+function deepEqual(a, b) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+function parseVersion(text) {
+  const match = String(text).match(/^(\d+)\.(\d+)\.(\d+)$/);
+  return match ? match.slice(1).map(Number) : null;
+}
+
+export async function runChecks(args) {
+  const work = args.work;
+  const results = [];
+  const only = args.only ? new Set(args.only.split(',').map((value) => value.trim())) : null;
+  const enabled = (id) => !only || only.has(String(id));
+  const info = (() => {
+    try { return readJson(args.info || path.join(work, 'translations', 'build-info.json')); } catch { return null; }
+  })();
+  const manifest = (() => {
+    try { return readJson(path.join(work, 'orca-plugin.json')); } catch { return null; }
+  })();
+  const version = (args.version || info?.orcaVersion || '').replace(/^v/, '');
+  const changed = changedPaths(work, args.base);
+  const en = (() => {
+    try {
+      if (args.en) return flatten(readJson(args.en));
+      if (args.app) return flatten(readOrcaCatalogs({ orcaDir: args.app }).en);
+    } catch { /* reported by the relevant check */ }
+    return null;
+  })();
+
+  // 1. The downloaded package matches latest.yml and the release version.
+  if (enabled(1)) {
+    let ok = false;
+    let detail = 'fetch record missing';
+    try {
+      const record = readJson(args.record || path.join(work, 'work', 'fetch-record.json'));
+      detail = 'version ' + record.version + ', sha512 ' + String(record.sha512).slice(0, 12) + '…';
+      ok = record.verified === true && record.version === version
+        && record.sha512 === record.latestSha512 && record.size === record.latestSize;
+      if (!ok) detail += ' (does not match latest.yml)';
+    } catch (error) {
+      detail = String(error.message || error).slice(0, 200);
+    }
+    results.push({ id: 1, title: '取得物の sha512・版', ok, detail });
+  }
+
+  // 2. Only locales/ja.json, README.md, orca-plugin.json and translations/ may change.
+  if (enabled(2)) {
+    let ok = true;
+    const problems = [];
+    for (const file of changed) {
+      const allowed = file === 'locales/ja.json' || file === 'README.md' || file === 'orca-plugin.json'
+        || file.startsWith('translations/');
+      if (!allowed) { ok = false; problems.push(file); }
+    }
+    let versionOk = true;
+    if (manifest) {
+      try {
+        const before = JSON.parse(git(work, ['show', args.base + ':orca-plugin.json']));
+        const after = JSON.parse(JSON.stringify(manifest));
+        const beforeVersion = parseVersion(before.version);
+        const afterVersion = parseVersion(after.version);
+        const { version: _a, ...afterRest } = after;
+        const { version: _b, ...beforeRest } = before;
+        versionOk = Boolean(beforeVersion && afterVersion)
+          && afterVersion[0] === beforeVersion[0] && afterVersion[1] === beforeVersion[1]
+          && afterVersion[2] === beforeVersion[2] + 1 && deepEqual(afterRest, beforeRest);
+        if (!versionOk) problems.push('orca-plugin.json version is not +1');
+      } catch (error) {
+        versionOk = false;
+        problems.push('orca-plugin.json unreadable: ' + String(error.message || error).slice(0, 120));
+      }
+    } else {
+      versionOk = false;
+      problems.push('orca-plugin.json missing');
+    }
+    results.push({ id: 2, title: '変わってよいファイルだけ', ok: ok && versionOk,
+      detail: problems.length ? problems.join(', ') : changed.length + ' files' });
+  }
+
+  // 3. ja.json is valid, complete, and keeps every placeholder and tag.
+  if (enabled(3)) {
+    let ok = true;
+    const problems = [];
+    let ja = null;
+    try {
+      ja = readJson(path.join(work, 'locales', 'ja.json'));
+    } catch (error) {
+      problems.push('ja.json is not valid JSON: ' + String(error.message || error).slice(0, 120));
+    }
+    if (ja) {
+      const flat = flatten(ja);
+      if (info?.missing !== 0) problems.push('missing=' + info?.missing);
+      if (info?.missingMain !== 0) problems.push('missingMain=' + info?.missingMain);
+      if (info?.coveragePercent !== 100) problems.push('coverage=' + info?.coveragePercent);
+      if (!en) {
+        ok = false;
+        problems.push('English catalog unavailable; cannot compare placeholders');
+      } else {
+        const mismatched = Object.keys(flat).filter((key) => typeof en[key] === 'string'
+          && !preservesFormat(en[key], flat[key]));
+        if (mismatched.length > 0) {
+          ok = false;
+          problems.push(mismatched.length + ' placeholder/tag mismatches (e.g. ' + mismatched[0] + ')');
+        }
+      }
+      if ((info?.formatRejections ?? 0) > 5) problems.push('formatRejections=' + info.formatRejections);
+    } else {
+      ok = false;
+    }
+    results.push({ id: 3, title: 'ja.json の完全性・差し込み', ok: ok && problems.length === 0,
+      detail: problems.join(', ') || (info ? info.translatedKeys + '/' + info.enKeys + ' keys' : '') });
+  }
+
+  // 4. The amount of change stays close to an ordinary release.
+  if (enabled(4)) {
+    let ok = true;
+    const problems = [];
+    if (!info) {
+      ok = false;
+      problems.push('build-info.json missing');
+    } else {
+      const cache = info.machineCache ?? {};
+      let previousCount = 0;
+      try {
+        previousCount = Object.keys(JSON.parse(git(work, ['show', args.base + ':translations/machine.ja.json']))).length;
+      } catch { /* first build */ }
+      const removed = cache.removed ?? 0;
+      if (removed > MAX_REMOVED) problems.push('removed=' + removed + ' > ' + MAX_REMOVED);
+      if (previousCount > 0 && removed / previousCount > MAX_REMOVED_RATIO) {
+        problems.push('removed ratio ' + (removed / previousCount * 100).toFixed(2) + '% > 1%');
+      }
+      if ((info.deeplTranslatedKeys ?? 0) > MAX_DEEPL_KEYS) problems.push('DeepL keys=' + info.deeplTranslatedKeys);
+      if ((info.deeplBilledCharacters ?? 0) > MAX_DEEPL_CHARS) problems.push('DeepL chars=' + info.deeplBilledCharacters);
+      let fixes = 0;
+      try { fixes = readJson(args.review).accepted.length; } catch { /* no fix run */ }
+      if (fixes > MAX_FIXES) problems.push('fixes=' + fixes);
+    }
+    results.push({ id: 4, title: '量が普段どおり', ok: ok && problems.length === 0, detail: problems.join(', ') });
+  }
+
+  // 5. The published translation stays under the listing size that has worked.
+  if (enabled(5)) {
+    let ok = false;
+    let detail = 'ja.json missing';
+    try {
+      const bytes = fs.statSync(path.join(work, 'locales', 'ja.json')).size;
+      ok = bytes <= MAX_JA_BYTES;
+      detail = bytes.toLocaleString('en-US') + ' bytes (limit ' + MAX_JA_BYTES.toLocaleString('en-US') + ')';
+    } catch { /* keep missing */ }
+    results.push({ id: 5, title: 'ja.json の大きさ', ok, detail });
+  }
+
+  // 6. gitleaks finds nothing.
+  if (enabled(6)) {
+    let ok = false;
+    let detail = '';
+    if (args.skipGitleaks) {
+      ok = true;
+      detail = 'skipped on purpose';
+    } else {
+      const report = path.join(os.tmpdir(), 'ja-pack-gitleaks-' + process.pid + '.json');
+      try {
+        execFileSync(args.gitleaks || 'gitleaks',
+          ['detect', '--source', work, '--no-git', '--report-format', 'json', '--report-path', report, '--exit-code', '0'],
+          { encoding: 'utf8', timeout: 300_000, stdio: 'pipe' });
+        const findings = fs.existsSync(report) ? JSON.parse(fs.readFileSync(report, 'utf8')) : [];
+        const count = Array.isArray(findings) ? findings.length : 0;
+        ok = count === 0;
+        detail = count + ' findings' + (count ? ': ' + findings.map((item) => item.RuleID).slice(0, 3).join(', ') : '');
+      } catch (error) {
+        detail = 'gitleaks could not run: ' + String(error.message || error).slice(0, 160);
+      } finally {
+        fs.rmSync(report, { force: true });
+      }
+    }
+    results.push({ id: 6, title: 'gitleaks 0件', ok, detail });
+  }
+
+  // 7. The previous version is listed, no same-kind PR is open, main has not moved.
+  if (enabled(7)) {
+    let ok = true;
+    const problems = [];
+    try {
+      let status;
+      if (args.statusFile) status = readJson(args.statusFile);
+      else if (args.skipNetwork) throw new Error('status check skipped');
+      else status = await (await github('https://raw.githubusercontent.com/stablyai/orca-community-plugins/main/status.json')).json();
+      const entry = status.repos?.['x-taqu/orca-japanese'];
+      const previous = (() => {
+        try { return JSON.parse(git(work, ['show', args.base + ':orca-plugin.json'])).version; } catch { return null; }
+      })();
+      const ref = String(entry?.ref ?? '');
+      if (entry?.state !== 'listed') problems.push('previous state=' + entry?.state);
+      if (previous && !ref.endsWith('/' + previous)) problems.push('listed ref is ' + (ref || 'missing') + ', expected ' + previous);
+    } catch (error) {
+      ok = false;
+      problems.push(String(error.message || error).slice(0, 160));
+    }
+    try {
+      let prs;
+      if (args.prsFile) prs = readJson(args.prsFile);
+      else if (args.skipNetwork) throw new Error('pull request check skipped');
+      else prs = await (await github('/repos/' + (args.repo || 'x-taqu/orca-japanese') + '/pulls?state=open&per_page=100')).json();
+      const others = prs.filter((pr) => /Orca v?\d+\.\d+\.\d+/.test(pr.title)
+        && String(pr.number) !== String(args.currentPr ?? ''));
+      if (others.length > 0) problems.push('other update PR: #' + others[0].number);
+    } catch (error) {
+      ok = false;
+      problems.push(String(error.message || error).slice(0, 160));
+    }
+    try {
+      if (args.expectMain) {
+        const head = git(work, ['rev-parse', 'origin/main']).trim();
+        if (head !== args.expectMain) problems.push('main moved: ' + head.slice(0, 8) + ' != ' + args.expectMain.slice(0, 8));
+      }
+    } catch (error) {
+      ok = false;
+      problems.push(String(error.message || error).slice(0, 120));
+    }
+    results.push({ id: 7, title: '掲載・PR・main', ok: ok && problems.length === 0, detail: problems.join(', ') || 'ok' });
+  }
+
+  // 8. The separate Gemini verifier ran and reported no critical error.
+  if (enabled(8)) {
+    let ok = false;
+    let detail = 'verifier report missing';
+    try {
+      const report = readJson(args.verify);
+      if (report.status === 'clear') {
+        ok = true;
+        detail = report.checked + ' entries, model ' + report.model;
+      } else if (report.status === 'noop') {
+        ok = true;
+        detail = 'no changed entries to verify';
+      } else {
+        detail = report.status + ': ' + String(report.reason ?? (report.critical ?? []).map((item) => item.key).join(', ')).slice(0, 200);
+      }
+    } catch (error) {
+      detail = String(error.message || error).slice(0, 200);
+    }
+    results.push({ id: 8, title: 'AI の確かめ役', ok, detail });
+  }
+
+  return results;
+}
+
+function preservesFormat(source, value) {
+  if (typeof value !== 'string') return false;
+  const placeholders = (text) => JSON.stringify((text.match(/\{\{[\s\S]*?\}\}|\$\{[\s\S]*?\}/g) ?? []).sort());
+  const tags = (text) => JSON.stringify(text.match(/<\/?[A-Za-z](?:"[^"]*"|'[^']*'|[^'"<>])*>/g) ?? []);
+  const lines = (text) => (text.match(/\n/g) ?? []).length;
+  return placeholders(source) === placeholders(value) && tags(source) === tags(value) && lines(source) === lines(value);
+}
+
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  try {
+    const args = parseArgs(process.argv.slice(2));
+    const results = await runChecks(args);
+    const failed = results.filter((result) => !result.ok);
+    const lines = [
+      '| # | 確かめ | 結果 | 内容 |',
+      '|---|---|---|---|',
+      ...results.map((result) => `| ${result.id} | ${result.title} | ${result.ok ? 'OK' : '止める'} | ${String(result.detail).replace(/\|/g, '\\|')} |`),
+    ];
+    const markdown = lines.join('\n');
+    console.log(markdown);
+    if (args.report) {
+      fs.mkdirSync(path.dirname(path.resolve(args.report)), { recursive: true });
+      fs.writeFileSync(args.report, markdown + '\n');
+    }
+    if (args.json) console.log(JSON.stringify(results, null, 2));
+    if (failed.length > 0) process.exitCode = 1;
+  } catch (error) {
+    console.error('Check failed: ' + error.message);
+    process.exitCode = 2;
+  }
+}

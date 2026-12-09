@@ -1,0 +1,7 @@
+node_modules/
+.orca/
+translations/pr-body.md
+# Scratch for the update pipeline (downloaded app, run records, reports).
+work/
+app/
+.ja-pack-lint-*.md

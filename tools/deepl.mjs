@@ -1,0 +1,161 @@
+import { execFileSync } from 'node:child_process';
+
+const PLACEHOLDER = /\{\{[\s\S]*?\}\}|\$\{[\s\S]*?\}/g;
+const TAG = /<\/?[A-Za-z](?:"[^"]*"|'[^']*'|[^'"<>])*>/g;
+const PROTECTED_TOKEN = new RegExp([PLACEHOLDER.source, TAG.source, '\n'].join('|'), 'g');
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
+
+export function preservesFormat(source, value) {
+  return JSON.stringify(source.match(PLACEHOLDER)?.sort()) === JSON.stringify(value.match(PLACEHOLDER)?.sort())
+    && JSON.stringify(source.match(TAG)) === JSON.stringify(value.match(TAG))
+    && (source.match(/\n/g)?.length ?? 0) === (value.match(/\n/g)?.length ?? 0);
+}
+
+function toXml(source) {
+  const escape = (text) => text.replace(/[&<>]/g, (character) => ESCAPES[character]);
+  let xml = '';
+  let offset = 0;
+  for (const match of source.matchAll(PROTECTED_TOKEN)) {
+    xml += escape(source.slice(offset, match.index)) + '<ph>' + escape(match[0]) + '</ph>';
+    offset = match.index + match[0].length;
+  }
+  return '<text>' + xml + escape(source.slice(offset)) + '</text>';
+}
+
+function fromXml(xml) {
+  if (!xml.startsWith('<text>') || !xml.endsWith('</text>')) return '';
+  const body = xml.slice(6, -7).replace(/<ph>([^<]*)<\/ph>/g, '$1');
+  if (/[<>]/.test(body)) return '';
+  const entities = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
+  return body.replace(/&(#x[\da-f]+|#\d+|amp|lt|gt|quot|apos);/gi, (_, entity) => {
+    if (!entity.startsWith('#')) return entities[entity] ?? '';
+    const n = entity.startsWith('#x') ? parseInt(entity.slice(2), 16) : Number(entity.slice(1));
+    return n <= 0x10ffff ? String.fromCodePoint(n) : '';
+  });
+}
+
+function readAuthKey() {
+  if (process.env.DEEPL_AUTH_KEY) return process.env.DEEPL_AUTH_KEY.trim();
+  if (process.platform !== 'win32') return '';
+  return execFileSync('powershell.exe', [
+    '-NoProfile', '-NonInteractive', '-Command',
+    "[Environment]::GetEnvironmentVariable('DEEPL_AUTH_KEY', 'User')",
+  ], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+}
+
+async function request(host, key, endpoint, body) {
+  const response = await fetch('https://' + host + '/v2/' + endpoint, {
+    method: body ? 'POST' : 'GET',
+    headers: { Authorization: 'DeepL-Auth-Key ' + key, 'Content-Type': 'application/json' },
+    body,
+    redirect: 'error',
+    signal: AbortSignal.timeout(60_000),
+  });
+  if (!response.ok) {
+    const retry = response.headers.get('retry-after');
+    const retryDate = retry && (/^\d+$/.test(retry)
+      ? new Date(Date.now() + Number(retry) * 1000) : new Date(retry));
+    const reset = retryDate && Number.isFinite(retryDate.getTime()) ? retryDate.toISOString() : null;
+    throw new Error('DeepL HTTP ' + response.status + ' ' + response.statusText
+      + ([429, 456].includes(response.status) ? ' (解除時刻: ' + (reset ?? 'API 応答に記載なし') + ')' : ''));
+  }
+  return response.json();
+}
+
+function requestBody(text, context) {
+  return JSON.stringify({
+    text, context, source_lang: 'EN', target_lang: 'JA', tag_handling: 'xml',
+    ignore_tags: ['ph'], preserve_formatting: true, show_billed_characters: true,
+  });
+}
+
+function screenPrefix(key) {
+  const parts = key.split('.');
+  const depth = parts[0] === 'auto' ? 4 : 3;
+  return parts.slice(0, Math.min(depth, parts.length - 1)).join('.');
+}
+
+function batchesFor(entries, catalog) {
+  const screens = new Map();
+  for (const [key, source] of entries) {
+    const prefix = screenPrefix(key);
+    if (!screens.has(prefix)) screens.set(prefix, []);
+    screens.get(prefix).push({ key, source, xml: toXml(source) });
+  }
+
+  const catalogEntries = Object.entries(catalog);
+  const batches = [];
+  for (const [prefix, items] of screens) {
+    const nearby = catalogEntries.filter(([key, source]) =>
+      prefix && key.startsWith(prefix + '.') && typeof source === 'string' && source.trim());
+    const bodyFor = (batch) => {
+      const keys = new Set(batch.map(({ key }) => key));
+      const neighbors = nearby.filter(([key]) => !keys.has(key)).slice(0, 5);
+      const context = [
+        'These are software UI strings for Orca, a development tool for AI agents.',
+        'Screen section: ' + (prefix || 'general'),
+        'Translation keys and their English UI strings:',
+        ...batch.map(({ key, source }) => key + ': ' + source.slice(0, 180)),
+        'Nearby English UI strings in the same section:',
+        ...neighbors.map(([key, source]) => key + ': ' + source.slice(0, 180)),
+      ].join('\n');
+      return requestBody(batch.map(({ xml }) => xml), context);
+    };
+
+    let batch = [];
+    for (const item of items) {
+      if (batch.length === 50 || Buffer.byteLength(bodyFor([...batch, item])) > 128 * 1024) {
+        if (batch.length === 0) throw new Error('DeepL request exceeds 128 KiB: ' + item.key);
+        batches.push({ items: batch, body: bodyFor(batch) });
+        batch = [];
+      }
+      batch.push(item);
+    }
+    if (batch.length > 0) {
+      const body = bodyFor(batch);
+      if (Buffer.byteLength(body) > 128 * 1024) throw new Error('DeepL request exceeds 128 KiB: ' + batch[0].key);
+      batches.push({ items: batch, body });
+    }
+  }
+  return batches;
+}
+
+export async function translateMissing(entries, catalog, { estimateOnly = false } = {}) {
+  const batches = batchesFor(entries, catalog);
+  const estimate = batches.reduce((sum, batch) =>
+    sum + batch.items.reduce((size, { xml }) => size + [...xml].length, 0), 0);
+  const translations = new Map();
+  const key = entries.length ? readAuthKey() : '';
+  if (!key) {
+    if (estimateOnly) console.log('DeepL: key unavailable; estimated maximum ' + estimate + ' characters');
+    return { translations, billedCharacters: 0 };
+  }
+
+  const host = key.endsWith(':fx') ? 'api-free.deepl.com' : 'api.deepl.com';
+  const usage = await request(host, key, 'usage');
+  const used = usage.api_key_character_count ?? usage.character_count;
+  const limit = Math.min(1_000_000, usage.api_key_character_limit ?? usage.character_limit);
+  const remaining = Math.min(limit - used, usage.character_limit - usage.character_count);
+  if (!Number.isSafeInteger(remaining)) throw new Error('DeepL の使用枠を確認できません');
+  console.log('DeepL: estimated maximum ' + estimate + ' characters; remaining ' + remaining + '; requests ' + batches.length);
+  // Keep a margin because the usage endpoint can lag behind recent translations.
+  if (estimate > 0 && remaining - estimate < limit * 0.05) {
+    throw new Error('DeepL の使用枠が上限に近いため翻訳を開始しません');
+  }
+  if (estimateOnly) return { translations, billedCharacters: 0 };
+
+  let billedCharacters = 0;
+  for (const { items, body } of batches) {
+    const { translations: results } = await request(host, key, 'translate', body);
+    if (!Array.isArray(results) || results.length !== items.length
+      || results.some((result) => typeof result?.text !== 'string'
+        || !Number.isSafeInteger(result.billed_characters) || result.billed_characters < 0)) {
+      throw new Error('DeepL の翻訳結果または請求文字数が取得できません');
+    }
+    for (const [index, result] of results.entries()) {
+      translations.set(items[index].key, fromXml(result.text));
+      billedCharacters += result.billed_characters;
+    }
+  }
+  return { translations, billedCharacters };
+}
