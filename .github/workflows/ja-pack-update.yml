@@ -344,7 +344,8 @@ jobs:
           VERSION: ${{ needs.detect.outputs.version }}
         run: |
           TITLE="日本語パック ${VERSION}"
-          NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
+          export TITLE
+          NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
           if [ -n "$NUMBER" ]; then
             gh issue comment "$NUMBER" --body-file work/report.md
           else
@@ -401,7 +402,8 @@ jobs:
             || [ "$BUILD_RESULT" != "success" ] || [ "$VERIFY_RESULT" != "success" ] \
             || [ "$PR_OUTCOME" = "failure" ]; then
             TITLE="日本語パック ${VERSION} 停止"
-            NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
+            export TITLE
+            NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
             if [ -n "$NUMBER" ]; then
               gh issue comment "$NUMBER" --body-file work/report.md
             else
@@ -460,10 +462,11 @@ jobs:
           VERSION: ${{ needs.detect.outputs.version }}
         run: |
           TITLE="日本語パック ${VERSION} 公開停止"
+          export TITLE
           if [ ! -f work/release-report.md ]; then
             printf '# 公開\n\n- 結果：停止\n- 理由：Actions のログを確認してください。\n' > work/release-report.md
           fi
-          NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
+          NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
           if [ -n "$NUMBER" ]; then
             gh issue comment "$NUMBER" --body-file work/release-report.md
           else

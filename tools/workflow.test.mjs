@@ -228,6 +228,11 @@ test('report and release steps use the detected mode, not a re-evaluated env.MOD
   assert.match(stepBlock('報告'), /MODE: \$\{\{ needs\.detect\.outputs\.mode \}\}/);
 });
 
+test('issue lookups require an exact title match', () => {
+  assert.equal([...workflow.matchAll(/export TITLE/g)].length, 3);
+  assert.equal([...workflow.matchAll(/select\(\.title == env\.TITLE\)/g)].length, 3);
+});
+
 test('workflow and jobs use short Japanese names', () => {
   assert.match(workflow, /^name: 日本語パック$/m);
   const jobs = { detect: '検知', fetch: '取得', build: '作成', verify: '確かめ', report: '報告', release: '公開' };
