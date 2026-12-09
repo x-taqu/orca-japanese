@@ -32,7 +32,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MODE: ${{ inputs.mode || 'shadow' }}
+  # workflow_dispatch の入力を優先し、schedule はリポジトリ変数で段階を切り替える。
+  MODE: ${{ inputs.mode || vars.JA_PACK_MODE || 'shadow' }}
   REPO: ${{ github.repository }}
 
 jobs:
@@ -44,10 +45,22 @@ jobs:
       tag: ${{ steps.detect.outputs.tag }}
       previous: ${{ steps.detect.outputs.previous }}
       base: ${{ steps.base.outputs.sha }}
+      mode: ${{ steps.mode.outputs.mode }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - id: mode
+        env:
+          INPUT_MODE: ${{ inputs.mode }}
+          REPO_MODE: ${{ vars.JA_PACK_MODE }}
+        run: |
+          MODE="${INPUT_MODE:-${REPO_MODE:-shadow}}"
+          case "$MODE" in
+            shadow|pr|auto) ;;
+            *) echo "Invalid JA_PACK_MODE/mode: $MODE (shadow, pr or auto)" >&2; exit 1 ;;
+          esac
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
       - id: detect
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -215,6 +228,7 @@ jobs:
       issues: write
     outputs:
       pr: ${{ steps.pr.outputs.number }}
+      pr_sha: ${{ steps.pr.outputs.sha }}
     steps:
       # GITHUB_TOKEN では PR を作れない設定のリポジトリがあるため、PAT があれば優先する。
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -276,9 +290,12 @@ jobs:
           if git diff --cached --quiet; then
             echo "変更なし"
             echo "number=" >> "$GITHUB_OUTPUT"
+            echo "sha=" >> "$GITHUB_OUTPUT"
             exit 0
           fi
           git commit -m "Orca ${VERSION} に合わせて日本語パックを更新"
+          SHA=$(git rev-parse HEAD)
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
           git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" push origin "$BRANCH"
           TITLE="Orca ${VERSION} に合わせて日本語パックを更新"
@@ -309,7 +326,7 @@ jobs:
   # auto のときだけ、①〜⑦と確かめ役が通った PR をマージし、タグと掲載確認まで進む。
   release:
     needs: [detect, build, verify, report]
-    if: always() && needs.detect.outputs.action == 'update' && inputs.mode == 'auto' && needs.report.outputs.pr != '' && needs.build.result == 'success' && needs.verify.result == 'success' && needs.report.result == 'success'
+    if: always() && needs.detect.outputs.action == 'update' && needs.detect.outputs.mode == 'auto' && needs.report.outputs.pr != '' && needs.report.outputs.pr_sha != '' && needs.build.result == 'success' && needs.verify.result == 'success' && needs.report.result == 'success'
     runs-on: ubuntu-latest
     timeout-minutes: 120
     permissions:
@@ -336,10 +353,11 @@ jobs:
           GH_TOKEN: ${{ secrets.JA_PACK_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           PR: ${{ needs.report.outputs.pr }}
+          PR_SHA: ${{ needs.report.outputs.pr_sha }}
           VERSION: ${{ needs.detect.outputs.version }}
           BASE: ${{ needs.detect.outputs.base }}
         run: |
-          node tools/release.mjs --pr "$PR" --orca-version "$VERSION" --base "$BASE" \
+          node tools/release.mjs --pr "$PR" --orca-version "$VERSION" --base "$BASE" --head-sha "$PR_SHA" \
             --checks work/checks.json --verify work/verify-report.json \
             --report work/release-report.md
       - name: 止まった内容を Issue に書く（auto）

@@ -24,6 +24,9 @@ test('builds the tag, merge and git tag arguments', () => {
   assert.equal(packTag('0.2.8'), 'v0.2.8');
   assert.deepEqual(mergeArgs(12, 'x-taqu/orca-japanese'),
     ['pr', 'merge', '12', '--repo', 'x-taqu/orca-japanese', '--squash', '--delete-branch']);
+  assert.deepEqual(mergeArgs(12, 'x-taqu/orca-japanese', 'abc123'),
+    ['pr', 'merge', '12', '--repo', 'x-taqu/orca-japanese', '--squash', '--delete-branch',
+      '--match-head-commit', 'abc123']);
   const args = tagArgs('v0.2.8', 'Orca 1.4.299', 'abc123');
   assert.deepEqual(args.slice(0, 3), ['-c', 'user.name=x-taqu', '-c']);
   assert.ok(args.includes('user.email=x-taqu@users.noreply.github.com'));

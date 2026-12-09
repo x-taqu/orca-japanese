@@ -12,7 +12,9 @@
 | pr | 同じ内容をブランチにコミットして PR を作る。最初の2版はオーナーがマージする | 上と同じ |
 | auto | PR の条件がすべて通ったときだけ、マージ・タグ・掲載確認まで進む | 上と同じ＋書き込み権限 |
 
-`workflow_dispatch` の `mode` で選びます。既定は `shadow` です。
+`workflow_dispatch` の `mode` で選びます。既定は `shadow` です。定期実行（schedule）は
+リポジトリ変数 `JA_PACK_MODE`（`shadow` / `pr` / `auto`）で切り替えます。未設定なら
+`shadow` です。手動実行の `mode` が変数より優先されます。
 
 ## 流れ
 
@@ -61,6 +63,7 @@ Issue に理由を書きます。
 2. 確かめ役（チェック 8）が `clear`（変更がなければ `noop`）
 3. PR が作られていて、build と verify の job が成功している
 4. マージ直前の main が PR の元のままで、`v<パックの版>` のタグがまだ無い
+   （タグの不在はマージ前に確認し、PR の head SHA を `--match-head-commit` で固定する）
 5. 掲載確認が `listed` になり、mirror の `locales/ja.json` の blob がタグのものと一致する
 
 タグは `v<パックの版>`（例 `v0.2.8`）を main のマージコミットに付けます。
@@ -115,6 +118,9 @@ Hydrogen が使えず代替モデルに切り替わったときは、レポー�
 | `DEEPL_AUTH_KEY` | 新規・変更分の訳 |
 | `GEMINI_API_KEY` | 訳の直し役と確かめ役（無料枠） |
 | `JA_PACK_PUSH_TOKEN`（任意） | pr/auto 段階のブランチ push、PR 作成、タグの push |
+
+定期実行の段階は、リポジトリの Variables に `JA_PACK_MODE`（`shadow` / `pr` / `auto`）を
+置いて切り替えます。未設定なら `shadow` です。
 
 `GITHUB_TOKEN` は Actions が自動で渡します。ただし、リポジトリの設定
 （Settings → Actions → General → Workflow permissions）で

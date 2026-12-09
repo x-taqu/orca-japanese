@@ -19,11 +19,15 @@ const tagTokens = (text) => [...text.matchAll(TAG)].map((match) => ({
   selfClosing: match[0].endsWith('/>'),
 }));
 
-function tagStructure(text) {
-  const tokens = tagTokens(text);
+function pairedTagNames(tokens) {
   const opens = new Set(tokens.filter((tag) => !tag.closing && !tag.selfClosing).map((tag) => tag.name));
   const closes = new Set(tokens.filter((tag) => tag.closing).map((tag) => tag.name));
-  const paired = new Set([...opens].filter((name) => closes.has(name)));
+  return new Set([...opens].filter((name) => closes.has(name)));
+}
+
+function tagStructure(text) {
+  const tokens = tagTokens(text);
+  const paired = pairedTagNames(tokens);
   const stack = [];
   const parents = {};
   const seen = {};
@@ -49,6 +53,49 @@ function sameParents(a, b) {
     && keys.every((key, index) => key === other[index] && a[key] === b[key]);
 }
 
+// Keep each {{placeholder}} in the same tag context (the nearest enclosing paired tag).
+// Moving it outside the tag, or into another tag, changes the rendered text even when the
+// tag multiset itself is unchanged.
+function placeholderContexts(text) {
+  const tokens = [...text.matchAll(PROTECTED_TOKEN)].map((match) => match[0]);
+  const tags = tokens.filter((raw) => /^<\/?[A-Za-z]/.test(raw)).map((raw) => ({
+    raw,
+    name: /^<\/?([A-Za-z][\w:.-]*)/.exec(raw)?.[1] ?? '',
+    closing: raw.startsWith('</'),
+    selfClosing: raw.endsWith('/>'),
+  }));
+  const paired = pairedTagNames(tags);
+  const stack = [];
+  const seen = {};
+  const contexts = {};
+  for (const raw of tokens) {
+    if (raw.startsWith('{{') || raw.startsWith('${')) {
+      (contexts[raw] ??= []).push(stack.at(-1)?.key ?? '');
+      continue;
+    }
+    if (!/^<\/?[A-Za-z]/.test(raw)) continue;
+    const tag = tags.find((item) => item.raw === raw);
+    if (!tag || tag.selfClosing || !paired.has(tag.name)) continue;
+    if (tag.closing) {
+      if (stack.at(-1)?.name !== tag.name) return null;
+      stack.pop();
+    } else {
+      const index = seen[tag.name] = (seen[tag.name] ?? -1) + 1;
+      stack.push({ name: tag.name, key: tag.name + '#' + index });
+    }
+  }
+  if (stack.length > 0) return null;
+  return contexts;
+}
+
+function samePlaceholderContexts(a, b) {
+  const keys = Object.keys(a).sort();
+  const other = Object.keys(b).sort();
+  return keys.length === other.length
+    && keys.every((key, index) => key === other[index]
+      && JSON.stringify([...a[key]].sort()) === JSON.stringify([...b[key]].sort()));
+}
+
 function preservesTagStructure(source, value) {
   const sourceTags = tagTokens(source);
   const valueTags = tagTokens(value);
@@ -59,7 +106,11 @@ function preservesTagStructure(source, value) {
   }
   const sourceParents = tagStructure(source);
   const valueParents = tagStructure(value);
-  return Boolean(sourceParents && valueParents && sameParents(sourceParents, valueParents));
+  if (!sourceParents || !valueParents || !sameParents(sourceParents, valueParents)) return false;
+  const sourcePlaceholders = placeholderContexts(source);
+  const valuePlaceholders = placeholderContexts(value);
+  return Boolean(sourcePlaceholders && valuePlaceholders
+    && samePlaceholderContexts(sourcePlaceholders, valuePlaceholders));
 }
 
 export function preservesFormat(source, value) {

@@ -98,7 +98,8 @@ export async function runChecks(args) {
     try { return readJson(path.join(work, 'orca-plugin.json')); } catch { return null; }
   })();
   const version = (args.version || info?.orcaVersion || '').replace(/^v/, '');
-  const changed = changedPaths(work, args.base);
+  // Check 6 is also used on its own; do not require git metadata for unrelated checks.
+  const changed = enabled(2) ? changedPaths(work, args.base) : [];
   const en = (() => {
     try {
       if (args.en) return flatten(readJson(args.en));
@@ -240,7 +241,9 @@ export async function runChecks(args) {
     } else {
       const report = path.join(os.tmpdir(), 'ja-pack-gitleaks-' + process.pid + '.json');
       // app/ is the unpacked Orca app and work/ holds run artifacts; neither is published.
-      // Scan only what ships (and the tools/docs), so a scratch file cannot trip the gate.
+      // Scan from the repository root with a relative --source so gitleaks reports paths like
+      // `app/...`, not `/home/runner/work/<repo>/<repo>/app/...`. An absolute path contains a
+      // `work` segment on Actions runners, which made a broad allowlist hide every file.
       const config = path.join(os.tmpdir(), 'ja-pack-gitleaks-' + process.pid + '.toml');
       fs.writeFileSync(config, [
         '[extend]',
@@ -249,16 +252,15 @@ export async function runChecks(args) {
         '[allowlist]',
         "description = 'unpublished scratch folders'",
         'paths = [',
-        "  '''(^|/)app/''',",
-        "  '''(^|/)work/''',",
+        "  '''^(?:\\./)?(?:app|work)/''',",
         ']',
         '',
       ].join('\n'));
       try {
         execFileSync(args.gitleaks || 'gitleaks',
-          ['detect', '--source', work, '--config', config, '--no-git',
+          ['detect', '--source', '.', '--config', config, '--no-git',
             '--report-format', 'json', '--report-path', report, '--exit-code', '0'],
-          { encoding: 'utf8', timeout: 300_000, stdio: 'pipe' });
+          { cwd: path.resolve(work), encoding: 'utf8', timeout: 300_000, stdio: 'pipe' });
         const findings = fs.existsSync(report) ? JSON.parse(fs.readFileSync(report, 'utf8')) : [];
         const count = Array.isArray(findings) ? findings.length : 0;
         ok = count === 0;

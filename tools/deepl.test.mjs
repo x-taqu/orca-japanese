@@ -51,6 +51,19 @@ test('allows reordering standalone and self-closing tags', () => {
   assert.equal(preservesFormat('op://<vault>/x <count>', '<count> op://<vault>/x'), true);
 });
 
+test('rejects moving a placeholder outside its tag or into another tag', () => {
+  assert.equal(preservesFormat('<b>{{count}}</b>', '{{count}}<b></b>'), false);
+  assert.equal(preservesFormat('<b>{{count}}</b>', '<b></b>{{count}}'), false);
+  assert.equal(preservesFormat('<b>{{count}}</b><i>x</i>', '<b></b><i>{{count}}</i>'), false);
+  assert.equal(preservesFormat('<b>{{count}}</b>', '<b>{{count}}</b>'), true);
+});
+
+test('allows moving whole independent tag pairs with their placeholders', () => {
+  const source = '<b>{{a}}</b> and <i>{{b}}</i>';
+  const ja = '<i>{{b}}</i>と<b>{{a}}</b>';
+  assert.equal(preservesFormat(source, ja), true);
+});
+
 test('rejects changed newline counts and non-string translations', () => {
   assert.equal(preservesFormat('one\ntwo', '一\n二'), true);
   assert.equal(preservesFormat('one\ntwo', '一二'), false);

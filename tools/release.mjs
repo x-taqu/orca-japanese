@@ -32,8 +32,10 @@ export function verifyOk(report) {
 
 export const packTag = (version) => 'v' + version;
 
-export function mergeArgs(pr, repo) {
-  return ['pr', 'merge', String(pr), '--repo', repo, '--squash', '--delete-branch'];
+export function mergeArgs(pr, repo, headSha = '') {
+  const args = ['pr', 'merge', String(pr), '--repo', repo, '--squash', '--delete-branch'];
+  if (headSha) args.push('--match-head-commit', headSha);
+  return args;
 }
 
 export function tagArgs(tag, message, sha) {
@@ -58,7 +60,8 @@ function parseArgs(argv) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
       console.log('node tools/release.mjs --pr <number> --orca-version <version> '
-        + '[--base <sha>] [--pack-version <version>] [--checks work/checks.json] [--verify work/verify-report.json] '
+        + '[--base <sha>] [--head-sha <sha>] [--pack-version <version>] '
+        + '[--checks work/checks.json] [--verify work/verify-report.json] '
         + '[--repo x-taqu/orca-japanese] [--wait-seconds 5400] [--interval-seconds 600] '
         + '[--dry-run] [--no-listing] [--report <file>]');
       process.exit(0);
@@ -130,6 +133,8 @@ async function main() {
 
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
   if (!token) throw new Error('GH_TOKEN or GITHUB_TOKEN is required');
+  const headSha = args['head-sha'] || '';
+  if (!headSha) throw new Error('Specify --head-sha (the verified PR head commit)');
 
   // The PR was prepared on this main. If main moved, re-run rather than merge a stale pack.
   git(['fetch', 'origin', 'main', '--tags', '--force']);
@@ -137,30 +142,36 @@ async function main() {
   if (args.base && currentMain !== args.base) {
     throw new Error('main moved before merge: ' + currentMain.slice(0, 8) + ' != ' + String(args.base).slice(0, 8));
   }
-
-  let view = JSON.parse(gh(['pr', 'view', String(pr), '--repo', repo, '--json', 'state,mergeCommit,url'], token));
-  prUrl = view.url || '';
-  if (view.state === 'OPEN') {
-    gh(mergeArgs(pr, repo), token);
-    steps.push('PR #' + pr + ' を squash マージ');
-    for (let attempt = 0; attempt < 12 && view.state !== 'MERGED'; attempt += 1) {
-      await new Promise((resolve) => setTimeout(resolve, 5_000));
-      view = JSON.parse(gh(['pr', 'view', String(pr), '--repo', repo, '--json', 'state,mergeCommit,url'], token));
-    }
-    if (view.state !== 'MERGED') throw new Error('PR #' + pr + ' did not become MERGED');
-  } else if (view.state === 'MERGED') {
-    steps.push('PR #' + pr + ' はマージ済み');
-  } else {
-    throw new Error('PR #' + pr + ' is ' + view.state);
-  }
-
   tag = packTag(packVersion);
-  git(['fetch', 'origin', 'main', '--tags', '--force']);
+  // Check the tag before merging: if it exists, stop while the PR is still unmerged.
   let remoteTag = '';
   try {
     remoteTag = git(['ls-remote', '--exit-code', '--tags', 'origin', 'refs/tags/' + tag]).trim();
   } catch { /* tag does not exist yet */ }
-  if (remoteTag) throw new Error('tag ' + tag + ' already exists');
+  if (remoteTag) throw new Error('tag ' + tag + ' already exists before merge');
+
+  let view = JSON.parse(gh(['pr', 'view', String(pr), '--repo', repo,
+    '--json', 'state,mergeCommit,url,headRefOid'], token));
+  prUrl = view.url || '';
+  if (view.headRefOid !== headSha) {
+    throw new Error('PR head changed: ' + String(view.headRefOid).slice(0, 8) + ' != ' + headSha.slice(0, 8));
+  }
+  if (view.state === 'OPEN') {
+    gh(mergeArgs(pr, repo, headSha), token);
+    steps.push('PR #' + pr + ' を検証済み head ' + headSha.slice(0, 8) + ' で squash マージ');
+    for (let attempt = 0; attempt < 12 && view.state !== 'MERGED'; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 5_000));
+      view = JSON.parse(gh(['pr', 'view', String(pr), '--repo', repo,
+        '--json', 'state,mergeCommit,url,headRefOid'], token));
+    }
+    if (view.state !== 'MERGED') throw new Error('PR #' + pr + ' did not become MERGED');
+  } else if (view.state === 'MERGED') {
+    steps.push('PR #' + pr + ' は検証済み head でマージ済み');
+  } else {
+    throw new Error('PR #' + pr + ' is ' + view.state);
+  }
+
+  git(['fetch', 'origin', 'main', '--tags', '--force']);
   const sha = git(['rev-parse', 'origin/main']).trim();
   if (view.mergeCommit?.oid && sha !== view.mergeCommit.oid) {
     throw new Error('main moved after the merge: ' + sha.slice(0, 8) + ' != ' + view.mergeCommit.oid.slice(0, 8));
