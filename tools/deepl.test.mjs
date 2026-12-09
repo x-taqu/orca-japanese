@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { preservesFormat } from './deepl.mjs';
+import { maskPlaceholders, preservesFormat, restorePlaceholders, translateMissing } from './deepl.mjs';
 
 const en = 'Open <b>{{file}}</b> in <i>{{app}}</i>';
 
@@ -8,6 +8,63 @@ test('keeps equal placeholders and tags when the translation reorders them', () 
   // 日本語では <i> 側が先に来ることがある。順番だけで誤検出しない。
   const ja = '<i>{{app}}</i>で<b>{{file}}</b>を開く';
   assert.equal(preservesFormat(en, ja), true);
+});
+
+test('a dropped repeated placeholder is retried with unique placeholders', async () => {
+  const source = 'Sign in to {{targetAgent}}, then {{targetAgent}} again; this chat stays on {{agent}}.';
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.DEEPL_AUTH_KEY;
+  const calls = [];
+  process.env.DEEPL_AUTH_KEY = 'test-key';
+  globalThis.fetch = async (url, options = {}) => {
+    calls.push(String(url));
+    if (String(url).endsWith('/usage')) {
+      return {
+        ok: true, status: 200, statusText: 'OK', headers: { get: () => null },
+        json: async () => ({ character_count: 0, character_limit: 1_000_000 }),
+      };
+    }
+    const body = JSON.parse(options.body);
+    // First pass drops one of the two identical {{targetAgent}} placeholders.
+    const text = calls.length === 2
+      ? '<text>Sign in to {{targetAgent}}, then again; this chat stays on {{agent}}.</text>'
+      : '<text>{{PH1}} にサインインし、その後 {{PH2}} でもう一度。このチャットは {{PH3}} のままです。</text>';
+    return {
+      ok: true, status: 200, statusText: 'OK', headers: { get: () => null },
+      json: async () => ({ translations: [{ text, billed_characters: body.text.length }] }),
+    };
+  };
+  try {
+    const result = await translateMissing([['key', source]], { key: source });
+    const value = result.translations.get('key');
+    assert.equal(value.includes('{{targetAgent}}'), true);
+    assert.equal(value.split('{{targetAgent}}').length - 1, 2);
+    assert.equal(value.includes('{{agent}}'), true);
+    assert.equal(calls.filter((url) => url.endsWith('/translate')).length, 2);
+    assert.ok(result.billedCharacters > 0);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.DEEPL_AUTH_KEY;
+    else process.env.DEEPL_AUTH_KEY = originalKey;
+  }
+});
+
+test('masking repeated placeholders keeps each occurrence distinct and restorable', () => {
+  // The 1.4.302 key that stopped check 3 uses {{targetAgent}} twice in one sentence.
+  const source = "Couldn't switch to {{targetAgent}}: it isn't signed in here. Sign in to {{targetAgent}}, then send this message again. This chat is still on {{agent}}.";
+  const masked = maskPlaceholders(source);
+  const tokens = masked.text.match(/\{\{PH\d+\}\}/g);
+  assert.equal(tokens.length, 3);
+  assert.equal(new Set(tokens).size, 3);
+  assert.equal(restorePlaceholders(masked.text, masked.replacements), source);
+  assert.equal(preservesFormat(source, restorePlaceholders(masked.text, masked.replacements)), true);
+});
+
+test('a translation that drops one repeated placeholder is rejected', () => {
+  const source = 'Sign in to {{targetAgent}}, then {{targetAgent}} again.';
+  assert.equal(preservesFormat(source, 'Sign in to {{targetAgent}}, then again.'), false);
+  const masked = maskPlaceholders(source);
+  assert.equal(new Set(masked.text.match(/\{\{PH\d+\}\}/g)).size, 2);
 });
 
 test('rejects a missing or an extra placeholder', () => {
