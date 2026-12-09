@@ -575,14 +575,27 @@ function writeJson(file, value, { compact = false } = {}) {
 }
 
 // Package templates are build inputs; finished files live only in --out.
-function writePackageFiles(outDir, orcaVersion, versionOverride) {
-  const readme = fs.readFileSync(README_PATH, 'utf8');
-  // The version sentence belongs at the end of the description below the cover.
-  // Replace its token in place so the template controls the paragraph layout.
-  if (readme.split('{{ORCA_VERSION}}').length !== 2) {
-    throw new Error('README template must contain exactly one {{ORCA_VERSION}}');
+// The root README is generated from this template every build, so the template must carry
+// every section the published README needs. Counts are filled from the build, not hardcoded.
+export function renderReadme(template, { orcaVersion, jaCount, dictionaryCount, machineCount } = {}) {
+  const values = [
+    ['{{ORCA_VERSION}}', orcaVersion],
+    ['{{JA_COUNT}}', Number(jaCount).toLocaleString('en-US')],
+    ['{{DICTIONARY_COUNT}}', Number(dictionaryCount).toLocaleString('en-US')],
+    ['{{MACHINE_COUNT}}', Number(machineCount).toLocaleString('en-US')],
+  ];
+  let readme = String(template);
+  for (const [token, value] of values) {
+    if (readme.split(token).length !== 2) {
+      throw new Error('README template must contain exactly one ' + token);
+    }
+    readme = readme.replace(token, String(value));
   }
-  const updated = readme.replace('{{ORCA_VERSION}}', orcaVersion);
+  return readme;
+}
+
+function writePackageFiles(outDir, orcaVersion, versionOverride, counts) {
+  const updated = renderReadme(fs.readFileSync(README_PATH, 'utf8'), { orcaVersion, ...counts });
   fs.mkdirSync(outDir, { recursive: true });
   fs.writeFileSync(path.join(outDir, 'README.md'), updated);
   fs.copyFileSync(path.join(TEMPLATES, 'LICENSE'), path.join(outDir, 'LICENSE'));
@@ -799,7 +812,11 @@ export async function build(args = {}) {
   const unchanged = previousInfo
     && JSON.stringify({ ...nextInfo, builtAt: previousInfo.builtAt }) === JSON.stringify(previousInfo);
   writeJson(INFO_PATH, unchanged ? previousInfo : nextInfo);
-  const packVersion = writePackageFiles(outDir, archive.version, args.version);
+  const packVersion = writePackageFiles(outDir, archive.version, args.version, {
+    jaCount: Object.keys(packFlat).length,
+    dictionaryCount: Object.keys(bundled).length,
+    machineCount: Object.keys(machine).length,
+  });
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   writeJson(outPath, pack, { compact: true });
   const info = JSON.parse(fs.readFileSync(INFO_PATH, 'utf8'));

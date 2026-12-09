@@ -10,7 +10,7 @@ Orca の画面を日本語で使うための非公式の言語パックです。
 2. 設定 → 外観 → 言語 で「日本語（補完）」を選びます。
 3. 言語の一覧に「日本語（補完）」があれば、このパックが入っています。
 
-ターミナルからは `orca plugin install x-taqu/orca-japanese` でも入れられます。翻訳データだけのプラグインなので、追加の承認は要りません。
+ターミナルからは `orca plugin install x-taqu/orca-japanese` でも入れられます。翻訳データだけのプラグインです。
 
 Orca を更新した直後は、新しい文言が英語か Orca の内蔵訳で表示されます。次のパックが出るまで待つか、手元で作り直してください。手順は [docs/automation.md](docs/automation.md) にあります。
 
@@ -18,7 +18,7 @@ Orca を更新した直後は、新しい文言が英語か Orca の内蔵訳で
 
 - 毎朝 7:30 JST に GitHub Actions が Orca の最新の正式リリースを確認します。
 - 新規・変更分だけ DeepL で訳し、Gemini が訳を直します。直した訳は `translations/dictionary.ja.json` に残ります。
-- 別の Gemini 呼び出しが重大な誤りを確認します。gitleaks を含む 8 種類のチェックを通ったものだけを公開します。
+- 別の Gemini 呼び出しが重大な誤りを確認します。gitleaks を含む 8 種類のチェックを通ったものだけを先へ進めます。
 - 動作モードは 3 つです。`shadow` は Issue に結果を書くだけで公開しません。`pr` は PR まで作ります。`auto` は条件が揃えばマージ・タグ・掲載確認まで進みます。
 - 定期実行のモードはリポジトリ変数 `JA_PACK_MODE` で切り替えます。既定は `shadow` です。手動実行では `mode` を選べます。
 
@@ -32,7 +32,7 @@ Orca を更新した直後は、新しい文言が英語か Orca の内蔵訳で
 | `translations/dictionary.ja.json` | 人が決めた訳。183件 |
 | `translations/machine.ja.json` | 機械翻訳の控え。1,972件 |
 | `tools/` | 取得・作成・確認の道具 |
-| `.github/workflows/ja-pack-update.yml` | 毎朝の更新 |
+| `.github/workflows/ja-pack-update.yml` | 毎朝の確認 |
 
 ## 訳の作り方
 

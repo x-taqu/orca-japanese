@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { catalogProblems, enKeyProblems, findResiduals, removedLimits, removedProblems, runChecks } from './check.mjs';
+import { catalogProblems, enKeyProblems, findResiduals, removedLimits, removedProblems, runChecks, updatePrVersion } from './check.mjs';
 
 const gitleaks = process.env.GITLEAKS || 'gitleaks';
 let available = true;
@@ -133,6 +133,13 @@ test('findResiduals finds main sources and renderer keys in the app', () => {
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
+});
+
+test('check 7 recognises old and new update PR titles', () => {
+  assert.equal(updatePrVersion('Orca 1.4.302 に合わせて日本語パックを更新'), '1.4.302');
+  assert.equal(updatePrVersion('日本語パック 1.4.303'), '1.4.303');
+  assert.equal(updatePrVersion('日本語パック v1.4.304'), '1.4.304');
+  assert.equal(updatePrVersion('日本語パックの表紙を直す'), '');
 });
 
 test('a large drop in enKeys is reported independently of the removed count', () => {

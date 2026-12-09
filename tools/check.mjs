@@ -105,6 +105,12 @@ function parseVersion(text) {
   return match ? match.slice(1).map(Number) : null;
 }
 
+// Update PRs used to start with "Orca X"; the short name is now "日本語パック X".
+// Keep both so an old PR still blocks a newer run.
+export function updatePrVersion(title) {
+  return String(title).match(/(?:Orca|日本語パック)\s*v?(\d+\.\d+\.\d+)/)?.[1] ?? '';
+}
+
 // How many patch releases were skipped between the recorded pack (base) and this build.
 // Only same major.minor versions are compared; anything else (or a missing record) is
 // treated as a single-version change, which keeps the strict 1% / 50 limit.
@@ -516,7 +522,7 @@ export async function runChecks(args) {
       if (args.prsFile) prs = readJson(args.prsFile);
       else if (args.skipNetwork) throw new Error('pull request check skipped');
       else prs = await (await github('/repos/' + (args.repo || 'x-taqu/orca-japanese') + '/pulls?state=open&per_page=100')).json();
-      const others = prs.filter((pr) => /Orca v?\d+\.\d+\.\d+/.test(pr.title)
+      const others = prs.filter((pr) => updatePrVersion(pr.title) !== ''
         && String(pr.number) !== String(args.currentPr ?? ''));
       if (others.length > 0) problems.push('other update PR: #' + others[0].number);
     } catch (error) {
