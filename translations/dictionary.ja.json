@@ -1,0 +1,777 @@
+{
+  "bots.new.outfitTie": {
+    "source": "Tie",
+    "translation": "ネクタイ"
+  },
+  "bots.new.outfitDetective": {
+    "source": "Detective",
+    "translation": "探偵"
+  },
+  "settings.bots.composioKeyDescription": {
+    "source": "One key for every bot on this computer, for the apps you connect at Composio. Your app sign-ins are held by Composio.",
+    "translation": "このコンピューターのすべてのボットで共通のキー1つです。Composio でつないだアプリに使います。アプリのログイン情報は Composio が持ちます。",
+    "override": true
+  },
+  "settings.bots.composioKeyOnHost": {
+    "source": "One key for every bot on {{host}}, for the apps you connect at Composio. Your app sign-ins are held by Composio.",
+    "translation": "{{host}} のすべてのボットで共通のキー1つです。Composio でつないだアプリに使います。アプリのログイン情報は Composio が持ちます。",
+    "override": true
+  },
+  "settings.bots.serverEnableFailed": {
+    "source": "Couldn’t change bots on {{host}}.",
+    "translation": "{{host}} のボットの設定を変えられませんでした。",
+    "override": true
+  },
+  "bots.workspaces.moreAgents": {
+    "source": "{{count}} more agents",
+    "translation": "ほか {{count}} 件のエージェント",
+    "override": true
+  },
+  "bots.workspaces.moreAgents_one": {
+    "source": "{{count}} more agent",
+    "translation": "ほか {{count}} 件のエージェント"
+  },
+  "bots.workspaces.moreAgents_other": {
+    "source": "{{count}} more agents",
+    "translation": "ほか {{count}} 件のエージェント",
+    "override": true
+  },
+  "auto.components.settings.StatusBarUsageFormatSetting.placeholder.namedUsagePools": {
+    "source": "named usage pools, e.g. Antigravity and Cursor plan pools",
+    "translation": "名前付きの使用量プール（例：Antigravity と Cursor のプランのプール）",
+    "override": true
+  },
+  "bots.github.ghSignedOut.status": {
+    "source": "gh signed out on {{host}}",
+    "translation": "{{host}} の gh がサインアウトしています",
+    "override": true
+  },
+  "bots.github.ghSignedOut.line": {
+    "source": "gh is signed out on {{host}}. Run <code>gh auth login</code> there.",
+    "translation": "gh がサインアウトしています。{{host}} で <code>gh auth login</code> を実行してください。",
+    "override": true
+  },
+  "bots.github.ghSignedOut.thisComputer": {
+    "source": "this computer",
+    "translation": "このコンピューター",
+    "override": true
+  },
+  "components.native-chat.workerDock.commandCount_one": {
+    "source": "{{count}} command",
+    "translation": "{{count}}件のコマンド"
+  },
+  "components.native-chat.workerDock.backgroundCommandCount_one": {
+    "source": "{{count}} background command",
+    "translation": "{{count}}件のバックグラウンドコマンド"
+  },
+  "bots.items.ask.answeredCount": {
+    "source": "{{count}} of {{total}} answered",
+    "translation": "{{total}}件中 {{count}}件に回答済み",
+    "override": true
+  },
+  "accounts.search.matchCount": {
+    "source": "{{value0}} of {{value1}}",
+    "translation": "{{value1}}件中 {{value0}}件",
+    "override": true
+  },
+  "auto.components.NativeChatResumeToast.resumedCount": {
+    "source": "Resumed {{count}}",
+    "translation": "{{count}}件を再開しました",
+    "override": true
+  },
+  "auto.components.NativeChatResumeToast.resumedCount_one": {
+    "source": "Resumed {{count}}",
+    "translation": "{{count}}件を再開しました",
+    "override": true
+  },
+  "auto.components.NativeChatResumeToast.resumedCount_other": {
+    "source": "Resumed {{count}}",
+    "translation": "{{count}}件を再開しました",
+    "override": true
+  },
+  "components.native-chat.workerDock.elsewhereRowStatic": {
+    "source": "{{chat}}, {{count}} workers running",
+    "translation": "{{chat}}、{{count}}件実行中",
+    "override": true
+  },
+  "components.native-chat.workerDock.elsewhereRowStatic_one": {
+    "source": "{{chat}}, {{count}} worker running",
+    "translation": "{{chat}}、{{count}}件実行中",
+    "override": true
+  },
+  "components.native-chat.workerDock.elsewhereRowStatic_other": {
+    "source": "{{chat}}, {{count}} workers running",
+    "translation": "{{chat}}、{{count}}件実行中",
+    "override": true
+  },
+  "statusBar.attention.busy": {
+    "source": "Busy",
+    "translation": "作業中",
+    "override": true
+  },
+  "statusBar.attention.busyOn": {
+    "source": "Busy: {{names}}",
+    "translation": "作業中：{{names}}",
+    "override": true
+  },
+  "resourceManager.restartLocalMenu": {
+    "source": "Restart local daemon…",
+    "translation": "ローカルデーモンを再起動…",
+    "override": true
+  },
+  "resourceManager.endTerminalsWithNoTab": {
+    "source": "End {{count}} terminals with no tab",
+    "translation": "タブのないターミナル{{count}}個を終了",
+    "override": true
+  },
+  "resourceManager.endTerminalsWithNoTab_one": {
+    "source": "End {{count}} terminal with no tab",
+    "translation": "タブのないターミナル{{count}}個を終了",
+    "override": true
+  },
+  "resourceManager.endTerminalsWithNoTab_other": {
+    "source": "End {{count}} terminals with no tab",
+    "translation": "タブのないターミナル{{count}}個を終了",
+    "override": true
+  },
+  "components.native-chat.usageLimitActions.autoAt": {
+    "source": "Auto at {{time}}",
+    "translation": "{{time}}に自動で再開",
+    "override": true
+  },
+  "components.native-chat.usageLimitActions.accountOutOfQuotaAuto": {
+    "source": "{{account}} is out of quota until {{time}} · Auto at {{autoTime}}",
+    "translation": "{{account}}は{{time}}まで利用枠を超過しています · {{autoTime}}に自動で再開",
+    "override": true
+  },
+  "components.native-chat.usageLimitActions.unnamedAccountOutOfQuotaAuto": {
+    "source": "That account is out of quota until {{time}} · Auto at {{autoTime}}",
+    "translation": "そのアカウントは、{{time}}まで利用枠を超過しています · {{autoTime}}に自動で再開",
+    "override": true
+  },
+  "components.native-chat.usageLimitActions.backOn": {
+    "source": "Back {{time}}",
+    "translation": "{{time}}に復帰",
+    "override": true
+  },
+  "components.native-chat.usageLimitActions.backAt": {
+    "source": "Back at {{time}}",
+    "translation": "{{time}}に復帰",
+    "override": true
+  },
+  "bots.connectors.needYou": {
+    "source": "{{count}} need you",
+    "translation": "{{count}}件が対応待ち",
+    "override": true
+  },
+  "bots.connectors.needYou_other": {
+    "source": "{{count}} need you",
+    "translation": "{{count}}件が対応待ち",
+    "override": true
+  },
+  "bots.panel.needYou": {
+    "source": "{{count}} need you",
+    "translation": "{{count}}件が対応待ち",
+    "override": true
+  },
+  "bots.panel.needYou_other": {
+    "source": "{{count}} need you",
+    "translation": "{{count}}件が対応待ち",
+    "override": true
+  },
+  "auto.components.NativeChatResumeToast.needYou": {
+    "source": "{{count}} need you",
+    "translation": "{{count}}件が対応待ち",
+    "override": true
+  },
+  "auto.components.NativeChatResumeToast.needYou_other": {
+    "source": "{{count}} need you",
+    "translation": "{{count}}件が対応待ち",
+    "override": true
+  },
+  "sidebar.cardSlot.needYouCount": {
+    "source": "{{count}} need you",
+    "translation": "{{count}}件が対応待ち",
+    "override": true
+  },
+  "bots.items.ask.otherToBox": {
+    "source": "Shift+Enter answers in the comment box, to attach files",
+    "translation": "Shift+Enter でコメント欄から答えます（ファイルを添付するとき）",
+    "override": true
+  },
+  "auto.components.artifacts.ArtifactsPage.deleteManyDescription": {
+    "source": "{{count}} artifacts will no longer be available at their public links.",
+    "translation": "{{count}}件のアーティファクトは、公開リンクからアクセスできなくなります。",
+    "override": true
+  },
+  "auto.components.artifacts.ArtifactsPage.deleted": {
+    "source": "{{count}} artifacts deleted",
+    "translation": "{{count}}個のアーティファクトが削除されました",
+    "override": true
+  },
+  "auto.components.artifacts.ArtifactsPage.deleted_other": {
+    "source": "{{count}} artifacts deleted",
+    "translation": "{{count}}個のアーティファクトが削除されました",
+    "override": true
+  },
+  "bots.options.hideSleepingBotsAria": {
+    "source": "Hide bots with nothing running, waiting on you, or unread",
+    "translation": "実行中・対応待ち・未読のどれもないボットを隠す"
+  },
+  "auto.components.settings.DeepSeekAccountsSection.forgetKey": {
+    "source": "Forget key",
+    "translation": "キーを削除"
+  },
+  "auto.components.settings.ZcodePlanAccountsSection.forgetKey": {
+    "source": "Forget key",
+    "translation": "キーを削除",
+    "override": true
+  },
+  "auto.components.settings.AccountsPane.a7b1e3c5d2": {
+    "source": "Forget key",
+    "translation": "キーを削除",
+    "override": true
+  },
+  "activityInbox.pickRead": {
+    "source": "Read",
+    "translation": "既読"
+  },
+  "activityInbox.rowRead": {
+    "source": "Read",
+    "translation": "既読"
+  },
+  "auto.components.status.bar.StatusBar.deepseekUsageMenu": {
+    "source": "DeepSeek Balance",
+    "translation": "DeepSeek の残高"
+  },
+  "auto.components.settings.accounts.search.copilot.title": {
+    "source": "GitHub Copilot usage",
+    "translation": "GitHub Copilot の使用状況"
+  },
+  "components.workspace.cleanup.candidateRow.openPrBlocker": {
+    "source": "Open pull request",
+    "translation": "未マージの PR がある"
+  },
+  "settings.appearance.worktreeCardStyle.prFocused": {
+    "source": "PR focused",
+    "translation": "PR に絞る"
+  },
+  "components.settings.workspaceCleanup.summary.botWorkspaces": {
+    "source": "Finished bot workspaces",
+    "translation": "終わったボットのワークスペース"
+  },
+  "auto.store.slices.worktrees.localBaseRefCheckAgain": {
+    "source": "Check again",
+    "translation": "再確認"
+  },
+  "resourceManager.pty.endAllNamed": {
+    "source": "End all PTYs in {{group}}",
+    "translation": "{{group}} の PTY をすべて終了"
+  },
+  "resourceManager.pty.endCount": {
+    "source": "End {{count}}",
+    "translation": "{{count}}件を終了"
+  },
+  "activityInbox.markUnread": {
+    "source": "Mark as unread",
+    "translation": "未読にする"
+  },
+  "resourceManager.pty.endRefusedCount": {
+    "source": "Could not end {{count}} terminals.",
+    "translation": "{{count}}個のターミナルを終了できませんでした"
+  },
+  "resourceManager.pty.endRefusedCount_one": {
+    "source": "Could not end {{count}} terminal.",
+    "translation": "{{count}}個のターミナルを終了できませんでした"
+  },
+  "resourceManager.pty.endRefusedCount_other": {
+    "source": "Could not end {{count}} terminals.",
+    "translation": "{{count}}個のターミナルを終了できませんでした"
+  },
+  "auto.components.settings.DeepSeekAccountsSection.balanceTitle": {
+    "source": "Account balance",
+    "translation": "残高"
+  },
+  "auto.components.settings.appearance.search.deepseekTitle": {
+    "source": "DeepSeek balance",
+    "translation": "DeepSeekの残高"
+  },
+  "auto.components.settings.appearance.search.balance": {
+    "source": "balance",
+    "translation": "残高"
+  },
+  "sidebar.worktreeCardsIntroNotice.laterToast": {
+    "source": "Try Minimal cards any time from Workspace options › Card style",
+    "translation": "ワークスペースのオプション › カードのスタイル からいつでもミニマルカードを試せます",
+    "override": true
+  },
+  "sidebar.worktreeCardsIntroNotice.v1Title": {
+    "source": "Meet Minimal cards",
+    "translation": "ミニマルカードをご紹介します"
+  },
+  "sidebar.worktreeCardsIntroNotice.keepMinimal": {
+    "source": "Keep Minimal",
+    "translation": "ミニマルカードを維持"
+  },
+  "sidebar.worktreeCardsIntroNotice.keepPrFocused": {
+    "source": "Keep PR focused",
+    "translation": "PR に絞る"
+  },
+  "sidebar.worktreeCardsIntroNotice.v1Body": {
+    "source": "A lighter take on PR focused, previewing live. Compare styles or tailor card details.",
+    "translation": "PR に絞った、より軽快なカードです。サイドバーでその場でプレビューできます。スタイルを比べたり、カードに表示する項目を選んだりできます。"
+  },
+  "settings.appearance.worktreeCardStyle.minimal": {
+    "source": "Minimal",
+    "translation": "ミニマル"
+  },
+  "auto.components.settings.serverList.sharedLinks_one": {
+    "source": "Shared · {{count}} link",
+    "translation": "共有 · {{count}}件のリンク"
+  },
+  "settings.keepAwake.teamDisabled": {
+    "source": "Keep computer awake is turned off by your team.",
+    "translation": "「コンピューターをスリープ状態にしない」は、チームによって無効にされています。"
+  },
+  "bots.deepLink.itemMissing": {
+    "source": "That item isn't on this computer.",
+    "translation": "そのアイテムはこのコンピューターにはありません。"
+  },
+  "auto.components.mobile.DesktopPairingNotificationToast.localBadge": {
+    "source": "This computer",
+    "translation": "このコンピューター"
+  },
+  "auto.components.mobile.DesktopPairingNotificationToast.pairedLoopbackBody": {
+    "source": "{{deviceName}} connected from this computer. Revoke access if you did not expect this.",
+    "translation": "{{deviceName}}がこのコンピューターから接続されました。予期していない場合は、アクセス権を解除してください。"
+  },
+  "components.native-chat.botCreateOffer.pairedComputer": {
+    "source": "Paired computer",
+    "translation": "ペアリング済みのコンピューター"
+  },
+  "auto.components.settings.CopilotAccountsSection.subtitle": {
+    "source": "Shows AI credit usage for your Copilot CLI sign-in on this computer. Orca never uses or stores your GitHub token.",
+    "translation": "このコンピューターでの Copilot CLI サインインにおける AI クレジットの使用状況が表示されます。Orca は GitHub トークンを使用したり保存したりすることはありません。"
+  },
+  "auto.components.settings.CopilotAccountsSection.signedInGeneric": {
+    "source": "Signed in via Copilot CLI on this computer.",
+    "translation": "このコンピューターで Copilot CLI 経由でサインインしました。"
+  },
+  "auto.components.settings.CopilotAccountsSection.signedOut": {
+    "source": "No GitHub Copilot CLI sign-in found on this computer",
+    "translation": "このコンピューターでは GitHub Copilot CLI のサインインが見つかりませんでした"
+  },
+  "auto.components.settings.DeepSeekAccountsSection.detailsUnavailable": {
+    "source": "DeepSeek API key details are only readable on the computer running Orca.",
+    "translation": "DeepSeek API キーの詳細は、Orca を実行しているコンピューター上でのみ閲覧可能です。"
+  },
+  "auto.components.settings.DeepSeekAccountsSection.usingEnvHelp": {
+    "source": "Orca reads DEEPSEEK_API_KEY from this computer’s environment. Save a key below to override it.",
+    "translation": "Orca は、このコンピューターの環境変数から DEEPSEEK_API_KEY を読み取ります。これを上書きするには、以下にキーを保存してください。"
+  },
+  "auto.components.settings.DeepSeekAccountsSection.hostOnly": {
+    "source": "Change the DeepSeek API key in the desktop app on the computer running Orca.",
+    "translation": "Orca を実行しているコンピューターのデスクトップアプリで、DeepSeek API キーを変更してください。"
+  },
+  "auto.components.settings.serverList.useThisComputer": {
+    "source": "Use this computer",
+    "translation": "このコンピューターを使用する"
+  },
+  "auto.components.settings.serverList.makeLocalDefault": {
+    "source": "Open new projects on this computer",
+    "translation": "このコンピューターで新しいプロジェクトを開く"
+  },
+  "auto.components.status.bar.CaffeinateStatusSegment.tooltipOn": {
+    "source": "Keep computer awake: On",
+    "translation": "コンピューターをスリープさせない: オン"
+  },
+  "auto.components.status.bar.CaffeinateStatusSegment.tooltipAutoActive": {
+    "source": "Keep computer awake: Active",
+    "translation": "コンピューターをスリープさせない: 有効"
+  },
+  "auto.components.status.bar.CaffeinateStatusSegment.tooltipAutoIdle": {
+    "source": "Keep computer awake: Idle",
+    "translation": "コンピューターをスリープさせない: アイドル状態"
+  },
+  "auto.components.status.bar.CaffeinateStatusSegment.tooltipOff": {
+    "source": "Keep computer awake: Off",
+    "translation": "コンピューターをスリープさせない: オフ"
+  },
+  "bots.new.agentAskedUnavailable": {
+    "source": "{{bot}} asked for {{agent}}, which this computer can’t run.",
+    "translation": "{{bot}}が{{agent}}をリクエストしましたが、このコンピューターでは実行できません。"
+  },
+  "auto.components.web.preloadApi.copilotAccounts.hostOnly": {
+    "source": "Copilot CLI sign-in details are only readable on the computer running Orca.",
+    "translation": "Copilot CLI のサインイン情報は、Orca を実行しているコンピューターでのみ読み取ることができます。"
+  },
+  "components.native-chat.failureWords.autoPermissionUnavailable": {
+    "source": "{{agent}} doesn't offer Approve for me on this computer or account. Choose another permission, then retry your message.",
+    "translation": "{{agent}} では、このコンピューターまたはアカウントに対して「私の代わりに承認する」オプションが提供されていません。別の権限を選択してから、メッセージを再送信してください。"
+  },
+  "settings.linkedAccounts.unreachable": {
+    "source": "Orca Cloud could not be reached. Check your connection and try again.",
+    "translation": "Orca Cloud に接続できませんでした。接続を確認して、もう一度お試しください。"
+  },
+  "auto.components.ComposerParentWorktreePicker.nestUnder": {
+    "source": "Nest under",
+    "translation": "下に配置"
+  },
+  "bots.items.field.assignee": {
+    "source": "Assignee",
+    "translation": "担当者"
+  },
+  "bots.items.activity.reassignedFrom": {
+    "source": "reassigned this from {{from}} to",
+    "translation": "担当者を {{from}} から次に変更しました："
+  },
+  "bots.items.activity.reassignedTo": {
+    "source": "reassigned this to",
+    "translation": "担当者を次に変更しました："
+  },
+  "sourceControl.multiRepo.clean": {
+    "source": "Working tree clean",
+    "translation": "作業ツリーに変更はありません"
+  },
+  "sourceControl.multiRepo.commitStaged": {
+    "source": "Commit staged",
+    "translation": "ステージ済みをコミット"
+  },
+  "sourceControl.multiRepo.batchCommitStaged": {
+    "source": "Commit staged ({{count}})",
+    "translation": "ステージ済みをコミット ({{count}})"
+  },
+  "hosts.relayedWsl.label": {
+    "source": "{{distro}} on {{machine}}",
+    "translation": "{{machine}} 上の {{distro}}"
+  },
+  "components.native-chat.media.remoteImageCopied": {
+    "source": "Copied URL",
+    "translation": "URL をコピーしました"
+  },
+  "auto.components.NewWorkspaceComposerCard.fewerOptions": {
+    "source": "Fewer options",
+    "translation": "オプションを減らす"
+  },
+  "auto.components.status.bar.StatusBar.resetClaudeLimitTitle": {
+    "source": "Reset Claude limit?",
+    "translation": "Claude の上限をリセットしますか？"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindFableTitle": {
+    "source": "Fable reset",
+    "translation": "Fable のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindFable_one": {
+    "source": "Fable reset",
+    "translation": "Fable のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindFable": {
+    "source": "Fable resets",
+    "translation": "Fable のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindFable_other": {
+    "source": "Fable resets",
+    "translation": "Fable のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindSessionTitle": {
+    "source": "5-hour reset",
+    "translation": "5時間枠のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindSession_one": {
+    "source": "5-hour reset",
+    "translation": "5時間枠のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindSession": {
+    "source": "5-hour resets",
+    "translation": "5時間枠のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindSession_other": {
+    "source": "5-hour resets",
+    "translation": "5時間枠のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindWeeklyTitle": {
+    "source": "Weekly reset",
+    "translation": "週間枠のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindWeekly_one": {
+    "source": "weekly reset",
+    "translation": "週間枠のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindWeekly": {
+    "source": "weekly resets",
+    "translation": "週間枠のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetKindWeekly_other": {
+    "source": "weekly resets",
+    "translation": "週間枠のリセット"
+  },
+  "auto.components.status.bar.StatusBar.claudeUseSingleKindTooltip": {
+    "source": "Uses 1 of {{count}} {{kind}}",
+    "translation": "{{kind}}（残り {{count}}）を1つ使います"
+  },
+  "auto.components.status.bar.StatusBar.claudeUseMultiKindTooltip": {
+    "source": "Uses 1 of {{count}} limit resets",
+    "translation": "上限リセット（残り {{count}}）を1つ使います"
+  },
+  "auto.components.status.bar.StatusBar.claudeUseMultiKindTooltip_one": {
+    "source": "Uses 1 of {{count}} limit reset",
+    "translation": "上限リセット（残り {{count}}）を1つ使います"
+  },
+  "auto.components.status.bar.StatusBar.claudeUseMultiKindTooltip_other": {
+    "source": "Uses 1 of {{count}} limit resets",
+    "translation": "上限リセット（残り {{count}}）を1つ使います"
+  },
+  "auto.components.status.bar.StatusBar.useResetTooltip": {
+    "source": "Uses 1 of {{count}} reset credits",
+    "translation": "リセットクレジット（残り {{count}}）を1つ使います"
+  },
+  "auto.components.status.bar.StatusBar.useResetTooltip_one": {
+    "source": "Uses 1 of {{count}} reset credit",
+    "translation": "リセットクレジット（残り {{count}}）を1つ使います"
+  },
+  "auto.components.status.bar.StatusBar.useResetTooltip_other": {
+    "source": "Uses 1 of {{count}} reset credits",
+    "translation": "リセットクレジット（残り {{count}}）を1つ使います"
+  },
+  "auto.components.status.bar.StatusBar.claudeConfirmAccountResetCount": {
+    "source": "This uses one of {{count}} {{kind}} for {{account}} and {{effect}}.",
+    "translation": "{{account}} の{{kind}}（残り {{count}}）を1つ使い、{{effect}}。"
+  },
+  "auto.components.status.bar.StatusBar.claudeConfirmAccountReset": {
+    "source": "This uses one {{kind}} for {{account}} and {{effect}}.",
+    "translation": "{{account}} の{{kind}}を1つ使い、{{effect}}。"
+  },
+  "auto.components.status.bar.StatusBar.claudeConfirmHostResetCount": {
+    "source": "This uses one of {{count}} {{kind}} for {{account}} on {{host}} and {{effect}}.",
+    "translation": "{{host}} の {{account}} の{{kind}}（残り {{count}}）を1つ使い、{{effect}}。"
+  },
+  "auto.components.status.bar.StatusBar.claudeConfirmHostReset": {
+    "source": "This uses one {{kind}} for {{account}} on {{host}} and {{effect}}.",
+    "translation": "{{host}} の {{account}} の{{kind}}を1つ使い、{{effect}}。"
+  },
+  "auto.components.status.bar.StatusBar.claudeConfirmActiveResetCount": {
+    "source": "This uses one of {{count}} {{kind}} for the active account and {{effect}}.",
+    "translation": "使用中のアカウントの{{kind}}（残り {{count}}）を1つ使い、{{effect}}。"
+  },
+  "auto.components.status.bar.StatusBar.claudeConfirmActiveReset": {
+    "source": "This uses one {{kind}} for the active account and {{effect}}.",
+    "translation": "使用中のアカウントの{{kind}}を1つ使い、{{effect}}。"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetEffectSession": {
+    "source": "refills its 5-hour limit now",
+    "translation": "5時間枠を今すぐ戻します"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetEffectWeekly": {
+    "source": "refills its weekly limit now",
+    "translation": "週間枠を今すぐ戻します"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetEffectFull": {
+    "source": "refills its 5-hour and weekly limit now",
+    "translation": "5時間枠と週間枠を今すぐ戻します"
+  },
+  "auto.components.status.bar.StatusBar.claudeResetEffectFable": {
+    "source": "returns what Fable used to its weekly limit",
+    "translation": "Fable が使った分を週間枠に戻します"
+  },
+  "components.settings.nativeChat.idleCompactionTitle": {
+    "source": "Compact idle Claude chats",
+    "translation": "放置中の Claude チャットを圧縮する"
+  },
+  "components.settings.nativeChat.idleCompactionToggleLabel": {
+    "source": "Toggle compacting idle Claude chats",
+    "translation": "放置中の Claude チャットの圧縮を切り替える"
+  },
+  "components.tab.bar.SortableTabContextMenu.scrollColorsLeft": {
+    "source": "Scroll colors left",
+    "translation": "色を左へスクロール"
+  },
+  "components.tab.bar.SortableTabContextMenu.scrollColorsRight": {
+    "source": "Scroll colors right",
+    "translation": "色を右へスクロール"
+  },
+  "settings.project.connectors.awsProfileShort": {
+    "source": "Profile (optional)",
+    "translation": "プロファイル（任意）"
+  },
+  "settings.linkedAccounts.unlinkNote": {
+    "source": "Bots shared with you won’t know it’s you on {{service}}.",
+    "translation": "{{service}} では、共有されたボットはあなたを識別できなくなります。"
+  },
+  "settings.linkedAccounts.unlinkNoteWorkspace": {
+    "source": "Bots shared with you won’t know it’s you in that workspace.",
+    "translation": "そのワークスペースでは、共有されたボットはあなたを識別できなくなります。"
+  },
+  "bots.people.emptyNote": {
+    "source": "Teammates get their own workspace with {{name}}, running on your computer. Their work stays visible to you.",
+    "translation": "チームメイトは、あなたのコンピュータ上で動く {{name}} との専用ワークスペースを持ちます。その作業はあなたからも見えます。"
+  },
+  "resourceManager.terminalsNotMeasured": {
+    "source": "{{count}} terminals not measured",
+    "translation": "計測していないターミナル {{count}}件"
+  },
+  "resourceManager.terminalsNotMeasured_one": {
+    "source": "{{count}} terminal not measured",
+    "translation": "計測していないターミナル {{count}}件"
+  },
+  "resourceManager.terminalsNotMeasured_other": {
+    "source": "{{count}} terminals not measured",
+    "translation": "計測していないターミナル {{count}}件",
+    "override": true
+  },
+  "components.native-chat.lookAround.turnedOff_one": {
+    "source": "Look around turned off: the last {{count}} look failed. Turn it back on in Settings.",
+    "translation": "見回りがオフになりました：直近 {{count}} 回の見回りに失敗しました。設定で再度オンにしてください。"
+  },
+  "components.native-chat.lookAround.turnedOff_other": {
+    "source": "Look around turned off: the last {{count}} looks failed. Turn it back on in Settings.",
+    "translation": "見回りがオフになりました：直近 {{count}} 回の見回りに失敗しました。設定で再度オンにしてください。"
+  },
+  "bots.people.tab": {
+    "source": "People",
+    "translation": "メンバー"
+  },
+  "bots.items.assignee.you": {
+    "source": "You",
+    "translation": "あなた"
+  },
+  "components.native-chat.needsYou.open": {
+    "source": "Open",
+    "translation": "開く"
+  },
+  "auto.components.sidebar.RepoScanUnavailableIndicator.wslHostsOffConnect": {
+    "source": "Connect",
+    "translation": "接続"
+  },
+  "automations.botEvents.unnamed.githubAccount": {
+    "source": "{{count}} GitHub accounts",
+    "translation": "{{count}}件の GitHub アカウント"
+  },
+  "automations.botEvents.unnamed.linearWorkspace": {
+    "source": "{{count}} Linear workspaces",
+    "translation": "{{count}}件の Linear ワークスペース"
+  },
+  "automations.botEvents.unnamed.slackWorkspace": {
+    "source": "{{count}} Slack workspaces",
+    "translation": "{{count}}件の Slack ワークスペース"
+  },
+  "settings.project.header.repoCount": {
+    "source": "{{count}} repositories",
+    "translation": "{{count}}個のリポジトリ"
+  },
+  "settings.project.header.repoCount_one": {
+    "source": "{{count}} repository",
+    "translation": "{{count}}個のリポジトリ"
+  },
+  "settings.project.header.repoCount_other": {
+    "source": "{{count}} repositories",
+    "translation": "{{count}}個のリポジトリ"
+  },
+  "settings.project.header.folderCount_one": {
+    "source": "{{count}} folder",
+    "translation": "{{count}}個のフォルダ"
+  },
+  "settings.project.connectors.opVaultLabel": {
+    "source": "Default vault (optional)",
+    "translation": "デフォルトのヴォルト（任意）"
+  },
+  "settings.project.connectors.opAccountShort": {
+    "source": "Account (optional)",
+    "translation": "アカウント（任意）"
+  },
+  "settings.project.secrets.valueOptionalLabel": {
+    "source": "Value (optional)",
+    "translation": "値（任意）"
+  },
+  "settings.project.secrets.placeholderAwsJsonKey": {
+    "source": "JSON key (optional)",
+    "translation": "JSONキー（任意）"
+  },
+  "settings.project.secrets.placeholderAwsRegion": {
+    "source": "AWS region (optional)",
+    "translation": "AWSリージョン（任意）"
+  },
+  "bots.settingsView.boundProjectDetail": {
+    "source": "Optional. Leave unset to keep this bot as a standalone folder bot.",
+    "translation": "任意です。このボットをスタンドアロンフォルダボットとして維持するには、設定しないままにしてください。"
+  },
+  "auto.components.settings.accounts.search.copilot.description": {
+    "source": "AI credits read from your Copilot CLI sign-in on this computer.",
+    "translation": "このコンピュータでの Copilot CLI へのサインイン情報から読み取られた AI クレジット。"
+  },
+  "bots.slack.errors.wrongAccount": {
+    "source": "This sign-in was started from another Orca account. Sign in with Slack again from this one.",
+    "translation": "このサインインは別の Orca アカウントから開始されました。このアカウントから再度 Slack にサインインしてください。"
+  },
+  "auto.components.mobile.DesktopPairingNotificationToast.cliBody": {
+    "source": "Created from the command line on this computer. Revoke it if you did not run <code>orca pair</code>.",
+    "translation": "このコンピュータのコマンドラインから作成されました。<code>orca pair</code>を実行していない場合は、これを解除してください。"
+  },
+  "bots.firstScreen.notSignedInOnHost": {
+    "source": "{{agent}} isn’t signed in on {{host}}.",
+    "translation": "{{agent}}は{{host}}にサインインしていません。"
+  },
+  "bots.firstScreen.notSignedInOnWindows": {
+    "source": "{{agent}} isn’t signed in on Windows. Signed in inside WSL? Make the bot on your WSL host instead.",
+    "translation": "{{agent}}はWindowsにサインインしていません。WSL内でサインインしていますか？その場合は、代わりにWSLホスト上でボットを作成してください。"
+  },
+  "bots.firstScreen.notSignedInHere": {
+    "source": "{{agent}} isn’t signed in on this computer.",
+    "translation": "{{agent}}はこのコンピュータにサインインしていません。"
+  },
+  "bots.firstScreen.notSignedInOnBotComputer": {
+    "source": "{{agent}} isn’t signed in on the computer running this bot.",
+    "translation": "このボットを実行しているコンピュータでは、{{agent}}がサインインしていません。"
+  },
+  "components.native-chat.mcp.summary.needsAuth": {
+    "source": "{{count}} need sign-in",
+    "translation": "{{count}}件はサインインが必要です"
+  },
+  "auto.components.settings.CopilotAccountsSection.signedIn": {
+    "source": "Signed in",
+    "translation": "サインイン済み"
+  },
+  "auto.components.settings.CopilotAccountsSection.signedInFrom": {
+    "source": "Signed in. Orca reads AI credits from {{source}}.",
+    "translation": "サインインしました。Orca は {{source}} から AI クレジットを読み取ります。"
+  },
+  "auto.components.settings.CopilotAccountsSection.ghMismatch": {
+    "source": "GitHub CLI is signed in as @{{ghLogin}}; using Copilot CLI cache for @{{copilotLogin}}.",
+    "translation": "GitHub CLI は @{{ghLogin}} としてサインインしています。@{{copilotLogin}} には Copilot CLI のキャッシュを使用しています。"
+  },
+  "settings.mcpServers.empty.copyNote": {
+    "source": "Copies addresses and commands from {{host}}. Saved keys and sign-ins aren’t copied.",
+    "translation": "{{host}} からアドレスとコマンドをコピーします。保存されたキーやサインイン情報はコピーされません。"
+  },
+  "settings.mcpServers.empty.copyProgress": {
+    "source": "Copying servers from {{host}} ({{done}} of {{total}})… Saved keys and sign-ins aren’t copied.",
+    "translation": "{{host}} からサーバーをコピーしています（{{total}} 件中 {{done}} 件）… 保存済みのキーとサインイン情報はコピーされません。"
+  },
+  "settings.linkedAccounts.signedOutOnHost": {
+    "source": "Sign {{host}} in to Orca again.",
+    "translation": "{{host}} で Orca に再度サインインしてください。"
+  },
+  "settings.linkedAccounts.signedOut": {
+    "source": "Sign in to Orca again.",
+    "translation": "Orca に再度サインインしてください。"
+  },
+  "auto.components.settings.orcaAccount.mdmManaged": {
+    "source": "Sign-in is required on this device by your organization.",
+    "translation": "組織のポリシーにより、このデバイスではサインインが必要です。"
+  },
+  "settings.chat.names.followsThisComputer": {
+    "source": "{{host}} follows this computer’s setting. Choose this computer in the Host menu at the top of Settings to change it.",
+    "translation": "{{host}}は、このコンピュータの設定に従います。変更するには、[設定] 上部の [ホスト] メニューからこのコンピュータを選択してください。"
+  },
+  "settings.project.connectors.opVerifyHelp": {
+    "source": "Run this in a terminal to confirm the 1Password CLI is signed in:",
+    "translation": "ターミナルで以下を実行し、1Password CLI にサインインしていることを確認してください:"
+  },
+  "components.native-chat.failureWords.sessionBackendChanged": {
+    "source": "Antigravity is signed in differently now, so this chat continues in a new conversation that includes its earlier messages.",
+    "translation": "Antigravity のサインイン方法が変更されたため、このチャットは以前のメッセージを含んだ新しい会話として継続されます。"
+  },
+  "components.native-chat.mcp.summary.needsAuth_one": {
+    "source": "{{count}} needs sign-in",
+    "translation": "{{count}}件はサインインが必要です"
+  }
+}

@@ -1,0 +1,75 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { readEnglishCatalog, readMainCatalogs } from './build.mjs';
+
+// Upstream release files are untrusted. Neither the renderer i18n bundle nor the old
+// en-*.js / ja-*.js chunks may ever be evaluated next to the DeepL/Gemini keys.
+const tempDir = () => fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-build-test-'));
+
+test('renderer i18n JS is parsed as data, not evaluated', () => {
+  const dir = tempDir();
+  try {
+    fs.writeFileSync(path.join(dir, 'i18n-x.js'), [
+      'var De={"ui.save":"Save","ui.open":"Open"};',
+      'const cfg={englishResources:De,other:1};',
+    ].join('\n'));
+    const { catalog } = readEnglishCatalog(dir, true);
+    assert.equal(catalog['ui.save'], 'Save');
+    assert.equal(catalog['ui.open'], 'Open');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('an expression in the renderer catalog stops the read without running it', () => {
+  const dir = tempDir();
+  const marker = path.join(dir, 'executed.txt');
+  try {
+    // If this file were passed to Function()/eval, the IIFE would create the marker.
+    const expression = '(' + '(function(){require("node:fs").writeFileSync('
+      + JSON.stringify(marker) + ',"executed")})()' + ')';
+    fs.writeFileSync(path.join(dir, 'i18n-x.js'),
+      'var De={"ui.save":"Save","ui.open":' + expression + '};'
+      + 'const cfg={englishResources:De};');
+    assert.throws(() => readEnglishCatalog(dir, true), /データリテラル/);
+    assert.equal(fs.existsSync(marker), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('legacy en-*.js / ja-*.js chunks are never required', () => {
+  const dir = tempDir();
+  const chunks = path.join(dir, 'chunks');
+  fs.mkdirSync(chunks);
+  const marker = path.join(dir, 'required.txt');
+  try {
+    const sideEffect = 'require("node:fs").writeFileSync(' + JSON.stringify(marker) + ',"required");\n';
+    fs.writeFileSync(path.join(chunks, 'en-x.js'), sideEffect + 'module.exports={default:{"a.b":"A"}};');
+    fs.writeFileSync(path.join(chunks, 'ja-x.js'), sideEffect + 'module.exports={default:{"a.b":"あ"}};');
+    const archive = {
+      chunks,
+      chunkNames: [],
+      chunkFileNames: [],
+      main: 'const x={};',
+      chunkSource() { throw new Error('no chunk source'); },
+    };
+    // The old layout is refused (fail closed) instead of loading the chunks.
+    assert.throws(() => readMainCatalogs(archive), /Cannot locate the Orca English translation catalog/);
+    assert.equal(fs.existsSync(marker), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('build.mjs holds no code-execution path for upstream files', () => {
+  const source = fs.readFileSync(fileURLToPath(new URL('./build.mjs', import.meta.url)), 'utf8');
+  assert.doesNotMatch(source, /\bFunction\s*\(/, 'Function() must not be used');
+  assert.doesNotMatch(source, /\beval\s*\(/, 'eval() must not be used');
+  assert.doesNotMatch(source, /createRequire/, 'no require() of upstream files');
+  assert.doesNotMatch(source, /\brequire\s*\(/, 'no require() of upstream files');
+});

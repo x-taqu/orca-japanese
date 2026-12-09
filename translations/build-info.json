@@ -1,0 +1,26 @@
+{
+  "orcaVersion": "1.4.295",
+  "jaCatalog": "ja-DSC9BgIl.json",
+  "enCatalog": "en-DUNINFk-.json",
+  "rendererEnCatalog": "516 JS chunks",
+  "builtAt": "2026-12-08T14:06:23.311Z",
+  "jaKeys": 24779,
+  "enKeys": 24169,
+  "translatedKeys": 24169,
+  "machineKeys": 1972,
+  "machineCache": {
+    "reused": 1972,
+    "reusedFallbacks": 0,
+    "new": 0,
+    "changed": 0,
+    "removed": 90,
+    "retranslated": 0
+  },
+  "deeplTranslatedKeys": 0,
+  "missing": 0,
+  "missingMain": 0,
+  "coveragePercent": 100,
+  "deeplBilledCharacters": 0,
+  "formatRejections": 0,
+  "rejectedMachine": []
+}

@@ -1,0 +1,11 @@
+node_modules/
+.orca/
+translations/pr-body.md
+# Scratch for the update pipeline (downloaded app, run records, reports).
+# Never commit anything under work/ (no `git add -f`): the repository is public and the
+# gitleaks allowlist excludes this folder.
+work/
+app/
+# build が artifact に載せる前に写す共有ファイル（CI の作業用）
+upload/
+.ja-pack-lint-*.md

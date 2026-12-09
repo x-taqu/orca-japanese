@@ -1,0 +1,27 @@
+{
+  "manifestVersion": 2,
+  "id": "japanese",
+  "name": "日本語（補完）",
+  "version": "0.2.7",
+  "description": "Orca の画面を日本語で表示します。内蔵の日本語訳にない文言を DeepL の機械翻訳で補う、非公式のコミュニティ翻訳です。",
+  "engines": {
+    "orca": ">=1.4.246"
+  },
+  "execution": "data",
+  "contributes": {
+    "languagePacks": [
+      {
+        "locale": "ja",
+        "path": "locales/ja.json",
+        "displayName": "日本語（補完）"
+      }
+    ]
+  },
+  "license": "MIT",
+  "repository": "https://github.com/x-taqu/orca-japanese",
+  "icon": "assets/icon.png",
+  "cover": {
+    "path": "assets/cover.png",
+    "alt": "非公式の日本語（補完）パックの表紙。撮影時の Orca の言語メニューと日本語パックのアイコン"
+  }
+}
