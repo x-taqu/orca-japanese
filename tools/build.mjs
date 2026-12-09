@@ -578,18 +578,20 @@ function writeJson(file, value, { compact = false } = {}) {
 // The root README is generated from this template every build, so the template must carry
 // every section the published README needs. Counts are filled from the build, not hardcoded.
 export function renderReadme(template, { orcaVersion, jaCount, dictionaryCount, machineCount } = {}) {
-  const values = [
-    ['{{ORCA_VERSION}}', orcaVersion],
+  let readme = String(template);
+  if (readme.split('{{ORCA_VERSION}}').length !== 2) {
+    throw new Error('README template must contain exactly one {{ORCA_VERSION}}');
+  }
+  readme = readme.replace('{{ORCA_VERSION}}', String(orcaVersion));
+  const optional = [
     ['{{JA_COUNT}}', Number(jaCount).toLocaleString('en-US')],
     ['{{DICTIONARY_COUNT}}', Number(dictionaryCount).toLocaleString('en-US')],
     ['{{MACHINE_COUNT}}', Number(machineCount).toLocaleString('en-US')],
   ];
-  let readme = String(template);
-  for (const [token, value] of values) {
-    if (readme.split(token).length !== 2) {
-      throw new Error('README template must contain exactly one ' + token);
-    }
-    readme = readme.replace(token, String(value));
+  for (const [token, value] of optional) {
+    const count = readme.split(token).length - 1;
+    if (count > 1) throw new Error('README template must contain at most one ' + token);
+    if (count === 1) readme = readme.replace(token, String(value));
   }
   return readme;
 }

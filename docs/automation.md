@@ -1,4 +1,4 @@
-﻿# 日本語パックの更新
+# 日本語パックの更新
 
 このリポジトリは Orca の公式リリースに合わせて日本語パック `locales/ja.json` を作り直す道具と手順をまとめたものです。ふだんは GitHub Actions の `.github/workflows/ja-pack-update.yml` が動きます。手元でも動かせます。
 
@@ -30,6 +30,16 @@ artifact は公開リポジトリでは誰でも読めます。作成の artifac
 上流のファイルはどの job でもコードとして実行しません。`app.asar` と JS チャンクはデータリテラルとして読むだけです。`Function()`、`require()`、`eval()` の経路はありません。そのため、DeepL と Gemini の鍵、書き込みトークンを持つ job に上流のコードが届いても実行されません。1.4.279〜1.4.285 の `en-*.js` と `ja-*.js` は実行しないと読めない形なので、自動追従の対象外です。必要なら手作業で作り直します。
 
 取得は Windows 版 `orca-windows-setup.exe` だけです。1.4.295 で macOS 版から取った英語の一覧と比べて一致したためです。`tools/en-catalog.mjs` は本体のカタログに加えて renderer の既定文言 `rendererEn` も出力します。差が出たときは macOS 版でも取得し、`tools/en-catalog.mjs --compare` で確かめます。
+
+## ファイル
+
+| パス | 内容 |
+|---|---|
+| `locales/ja.json` | 配布する翻訳 |
+| `translations/dictionary.ja.json` | 人が決めた訳 |
+| `translations/machine.ja.json` | 機械翻訳の控え |
+| `tools/` | 取得・作成・確認の道具 |
+| `.github/workflows/ja-pack-update.yml` | 毎朝の更新 |
 
 ## チェック
 

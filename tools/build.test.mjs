@@ -25,14 +25,18 @@ test('renderer i18n JS is parsed as data, not evaluated', () => {
   }
 });
 
-test('README template fills the version and counts exactly once', () => {
+test('README template fills the version and optional counts', () => {
   const values = { orcaVersion: '1.4.301', jaCount: 26899, dictionaryCount: 183, machineCount: 1972 };
   assert.equal(
     renderReadme('# {{ORCA_VERSION}}\n{{JA_COUNT}}/{{DICTIONARY_COUNT}}/{{MACHINE_COUNT}}\n', values),
     '# 1.4.301\n26,899/183/1,972\n',
   );
+  assert.equal(
+    renderReadme('# {{ORCA_VERSION}}\nno counts\n', values),
+    '# 1.4.301\nno counts\n',
+  );
   assert.throws(() => renderReadme('# no tokens', values), /exactly one \{\{ORCA_VERSION\}\}/);
-  assert.throws(() => renderReadme('{{ORCA_VERSION}}{{JA_COUNT}}{{JA_COUNT}}', values), /exactly one \{\{JA_COUNT\}\}/);
+  assert.throws(() => renderReadme('{{ORCA_VERSION}}{{JA_COUNT}}{{JA_COUNT}}', values), /at most one \{\{JA_COUNT\}\}/);
 });
 
 test('an expression in the renderer catalog stops the read without running it', () => {
