@@ -13,11 +13,11 @@ test('only added/changed accepted machine translations appear, including previou
   const [first, second] = entries;
   const body = render({ previousMachine: { changed: first, reused: first, removed: first },
     machine: { added: second, changed: second, reused: first, rejected: { ...first, translation: null } } });
-  assert.match(body, /DeepL で訳した文言（2件）/);
+  assert.match(body, /要確認の訳（2件）/);
   assert.equal(body.split('| 新規 |').length - 1, 1);
   assert.equal(body.split('| 変更 |').length - 1, 1);
   assert.equal(body.split('| ↑前 |').length - 1, 1);
-  assert.match(body, /控えから1件が外れました/);
+  assert.match(body, /機械翻訳の控え：1件削除/);
 });
 
 test('table escapes HTML, pipes and newlines while preserving placeholder text', () => {
@@ -51,11 +51,11 @@ test('public body omits billing and retains fallback keys and removed-copy warni
   const body = render({ info: { ...info, deeplTranslatedKeys: 0, deeplBilledCharacters: 0 },
     previousPack: { removed: 'a', changed: 'a' }, pack: { changed: 'b', added: 'a' },
     previousOrcaVersion: '1.4.279' });
-  assert.match(body, /この版で DeepL が訳した文言：0件/);
+  assert.match(body, /- DeepL の訳：0件/);
   assert.doesNotMatch(body, /送信|請求|文字）|送った|使い回し|カバレッジ/);
-  assert.match(body, /今回、新規・変更の機械翻訳はありません/);
-  assert.match(body, /2 → 2（増 1・減 1・訳が変わった 1）/);
-  assert.match(body, new RegExp('Orca ' + info.orcaVersion + ' で消えた1件は、1.4.279 以前の Orca では日本語にならないことがあります'));
+  assert.match(body, /機械翻訳の変更なし/);
+  assert.match(body, /2 → 2（増 1・減 1・変更 1）/);
+  assert.match(body, new RegExp('消えた1件は、Orca 1.4.279 以前では日本語にならない場合があります'));
   for (const { key, reason } of info.rejectedMachine) {
     if (reason === 'format') assert.ok(body.indexOf(key) < body.indexOf('<details>'));
   }
@@ -67,12 +67,12 @@ test('dictionary table precedes DeepL table and hides internal comparison metada
     dictionary: { corrected: second }, previousDictionary: { corrected: first }, baseRef: 'acfb094^',
     info: { ...info, deeplTranslatedKeys: 0, deeplBilledCharacters: 0 },
     priorDeeplInfo: { ...info, deeplTranslatedKeys: 20, deeplBilledCharacters: 440 } });
-  assert.match(body, /付属辞書で決めた訳（1件）/);
-  assert.match(body, /DeepL で訳した文言（1件）/);
-  assert.match(body, /公式リリースのパッケージから作成/);
-  assert.match(body, /パックを 0.2.3 に上げます/);
+  assert.match(body, /辞書で決めた訳（1件）/);
+  assert.match(body, /要確認の訳（1件）/);
+  assert.match(body, /公式リリース/);
+  assert.match(body, /パックを 0.2.3 に更新します/);
   assert.doesNotMatch(body, /acfb094|比較元|orca-settings|440|送った|請求/);
-  const dictionarySection = body.slice(body.indexOf('## 付属辞書'), body.indexOf('## 見てほしい'));
+  const dictionarySection = body.slice(body.indexOf('## 辞書で決めた訳'), body.indexOf('## 要確認の訳'));
   assert.match(dictionarySection, /\| 変更 \|/);
   assert.match(dictionarySection, /\| ↑前 \|/);
   assert.ok(dictionarySection.includes(second.translation));

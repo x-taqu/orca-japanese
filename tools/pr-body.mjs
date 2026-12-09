@@ -14,45 +14,45 @@ export function renderPrBody({ previousMachine, machine, previousPack, pack, inf
       || previousMachine[key].translation !== entry.translation));
   const lines = [
     '## 概要', '',
-    `Orca ${info.orcaVersion} の内蔵の日本語訳に合わせて、日本語（補完）パックを ${version} に上げます。`, '',
-    `- 元にした Orca：${info.orcaVersion}（公式リリースのパッケージから作成）`,
-    `- この版で DeepL が訳した文言：${changes.length}件`, '',
-    `## 付属辞書で決めた訳（${dictionaryChanges.length}件）`, '',
-    '| | 英語の原文 | 訳 |', '|---|---|---|',
+    `Orca ${info.orcaVersion} の内蔵訳に合わせて、日本語（補完）パックを ${version} に更新します。`, '',
+    `- 元：Orca ${info.orcaVersion} の公式リリースパッケージ`,
+    `- DeepL の訳：${changes.length}件`, '',
+    `## 辞書で決めた訳（${dictionaryChanges.length}件）`, '',
+    '| | 英語 | 訳 |', '|---|---|---|',
   ];
   for (const key of dictionaryChanges) {
     const entry = dictionary[key], prior = previousDictionary[key];
     lines.push(`| ${prior ? '変更' : '新規'} | ${cell(entry.source)} | ${cell(entry.translation)} |`);
     if (prior) lines.push(`| ↑前 | ${cell(prior.source)} | ${cell(prior.translation)} |`);
   }
-  if (!dictionaryChanges.length) lines.push('', '今回、付属辞書の新規・変更はありません。');
-  lines.push('', `## 見てほしいところ：DeepL で訳した文言（${changes.length}件）`, '',
-    '| | 英語の原文 | 訳 |', '|---|---|---|');
+  if (!dictionaryChanges.length) lines.push('', '辞書の変更なし。');
+  lines.push('', `## 要確認の訳（${changes.length}件）`, '',
+    '| | 英語 | 訳 |', '|---|---|---|');
   for (const [key, entry] of changes) {
     const prior = previousMachine[key];
     lines.push(`| ${prior ? '変更' : '新規'} | ${cell(entry.source)} | ${cell(entry.translation)} |`);
     if (prior) lines.push(`| ↑前 | ${cell(prior.source)} | ${cell(prior.translation)} |`);
   }
-  if (!changes.length) lines.push('', '今回、新規・変更の機械翻訳はありません。');
+  if (!changes.length) lines.push('', '機械翻訳の変更なし。');
   const formatKeys = info.rejectedMachine.filter(({ reason }) => reason === 'format').map(({ key }) => key);
-  lines.push('', `差し込み（\`{{count}}\` など）が崩れた${formatKeys.length}件は機械翻訳を使わず、英語のまま表示されます${formatKeys.length ? '：' + formatKeys.map((key) => '\`' + key + '\`').join('、') : '。'}`, '',
-    '<details><summary>そのほかの変更（見なくてよいもの）</summary>', '');
+  lines.push('', `差し込み（\`{{count}}\` など）が崩れた${formatKeys.length}件は英語のまま表示します${formatKeys.length ? '：' + formatKeys.map((key) => '\`' + key + '\`').join('、') : '。'}`, '',
+    '<details><summary>その他の変更（確認不要）</summary>', '');
   if (previousPack) {
     const before = Object.keys(previousPack), after = Object.keys(pack);
     const added = after.filter((key) => !Object.hasOwn(previousPack, key)).length;
     const removed = before.filter((key) => !Object.hasOwn(pack, key)).length;
     const changed = after.filter((key) => Object.hasOwn(previousPack, key) && previousPack[key] !== pack[key]).length;
-    lines.push(`- 文言の数：${before.length.toLocaleString('en-US')} → ${after.length.toLocaleString('en-US')}（増 ${added}・減 ${removed}・訳が変わった ${changed}）`);
-    if (removed) lines.push(`- Orca ${info.orcaVersion} で消えた${removed}件は、${previousOrcaVersion ? previousOrcaVersion + ' 以前の Orca' : 'それ以前の Orca'} では日本語にならないことがあります。`);
-  } else lines.push(`- 文言の数：${Object.keys(pack).length.toLocaleString('en-US')}（前回の出力がないため増減は比較できません）`);
+    lines.push(`- 文言：${before.length.toLocaleString('en-US')} → ${after.length.toLocaleString('en-US')}（増 ${added}・減 ${removed}・変更 ${changed}）`);
+    if (removed) lines.push(`- 消えた${removed}件は、${previousOrcaVersion ? 'Orca ' + previousOrcaVersion + ' 以前' : '旧版'}では日本語にならない場合があります。`);
+  } else lines.push(`- 文言：${Object.keys(pack).length.toLocaleString('en-US')}（前回の出力なし）`);
   const removedMachine = Object.keys(previousMachine).filter((key) => !Object.hasOwn(machine, key)).length;
-  lines.push(`- 機械翻訳の控えから${removedMachine}件が外れました。`,
-    `- 英語のままの文言：${info.missing}件（うち差し込みの書式不一致 ${info.formatRejections}件）。`,
+  lines.push(`- 機械翻訳の控え：${removedMachine}件削除`,
+    `- 英語のまま：${info.missing}件。うち書式不一致 ${info.formatRejections}件`,
     '', '</details>', '');
   // GitHub rejects bodies over 65,536 characters. Truncating here keeps a large DeepL
   // batch from making both `gh pr create` and the failure Issue fail with no notice.
   const body = lines.join('\n');
   if (body.length <= maxChars) return body;
-  const note = '\n\n（本文が長すぎるため、ここから先は省略しました。全体は Actions の artifact を見てください。）\n';
+  const note = '\n\n（長すぎるため省略。全体は Actions の artifact を参照。）\n';
   return body.slice(0, Math.max(0, maxChars - note.length)) + note;
 }

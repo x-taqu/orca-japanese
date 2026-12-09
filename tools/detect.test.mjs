@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { decide, detect } from './detect.mjs';
+import { decide, detect, versionFromTitle } from './detect.mjs';
 
 test('a manual dispatch cannot move the pack to an older Orca release', async () => {
   const older = await detect({ version: '1.4.290', previous: '1.4.295' });
@@ -12,6 +12,13 @@ test('a manual dispatch cannot move the pack to an older Orca release', async ()
   assert.equal(newer.action, 'update');
   const forced = await detect({ version: '1.4.295', previous: '1.4.295', force: true });
   assert.equal(forced.action, 'update');
+});
+
+test('reads the version from both the old and the short titles', () => {
+  assert.equal(versionFromTitle('日本語パック 1.4.301').join('.'), '1.4.301');
+  assert.equal(versionFromTitle('日本語パック 1.4.301 停止').join('.'), '1.4.301');
+  assert.equal(versionFromTitle('Orca 1.4.299 の日本語パック（shadow）').join('.'), '1.4.299');
+  assert.equal(versionFromTitle('日本語パック'), null);
 });
 
 test('decide still skips an already handled release and picks the newest stable one', () => {

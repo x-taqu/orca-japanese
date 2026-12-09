@@ -125,7 +125,7 @@ const allOk = () => ({
 });
 
 test('the push/PR step cannot run when verify failed', () => {
-  const condition = stepIf('ブランチと PR を作る（pr/auto）');
+  const condition = stepIf('PR');
   const needs = allOk();
   assert.equal(evaluate(condition, needs), true);
   needs.verify.result = 'failure';
@@ -137,7 +137,7 @@ test('the push/PR step cannot run when verify failed', () => {
 });
 
 test('the push/PR step is also stopped by a failed build or an unknown mode', () => {
-  const condition = stepIf('ブランチと PR を作る（pr/auto）');
+  const condition = stepIf('PR');
   const buildFailed = allOk();
   buildFailed.build.result = 'failure';
   assert.equal(evaluate(condition, buildFailed), false);
@@ -165,17 +165,17 @@ test('the release job requires a successful verify before merge/tag', () => {
 });
 
 test('the stopped-run Issue is written for pr/auto after a failed verify', () => {
-  const condition = stepIf('止まった内容を Issue に書く（pr/auto）');
+  const condition = stepIf('停止通知');
   const needs = allOk();
   needs.verify.result = 'failure';
   assert.equal(evaluate(condition, needs), true);
   needs.detect.outputs.mode = 'shadow';
   assert.equal(evaluate(condition, needs), false);
-  assert.match(stepBlock('止まった内容を Issue に書く（pr/auto）'), /PR_OUTCOME: \$\{\{ steps\.pr\.outcome \}\}/);
+  assert.match(stepBlock('停止通知'), /PR_OUTCOME: \$\{\{ steps\.pr\.outcome \}\}/);
 });
 
 test('the branch push is guarded instead of a blind force', () => {
-  const block = stepBlock('ブランチと PR を作る（pr/auto）');
+  const block = stepBlock('PR');
   assert.match(block, /node tools\/push\.mjs "\$BRANCH"/);
   assert.doesNotMatch(block, /git push --force/);
   assert.doesNotMatch(block, /http\.extraheader/);
@@ -188,13 +188,13 @@ test('the write token is only in the steps that push or merge', () => {
     const checkout = block.slice(0, block.indexOf('setup-node'));
     assert.doesNotMatch(checkout, /JA_PACK_PUSH_TOKEN/, job + ' checkout must not get the PAT');
   }
-  assert.match(stepBlock('ブランチと PR を作る（pr/auto）'), /JA_PACK_PUSH_TOKEN/);
-  assert.match(stepBlock('自動マージ・タグ・掲載確認'), /JA_PACK_PUSH_TOKEN/);
+  assert.match(stepBlock('PR'), /JA_PACK_PUSH_TOKEN/);
+  assert.match(stepBlock('公開'), /JA_PACK_PUSH_TOKEN/);
 });
 
 test('the pack artifact is uploaded only after gitleaks and without work/', () => {
   const build = jobBlock('build');
-  const scanAt = build.indexOf('gitleaks を通してから artifact を出す');
+  const scanAt = build.indexOf('秘密検査');
   const uploadAt = build.indexOf('- uses: actions/upload-artifact');
   assert.ok(scanAt > 0, 'build has no pre-upload gitleaks step');
   assert.ok(uploadAt > scanAt, 'artifact upload must come after the gitleaks step');
@@ -205,8 +205,8 @@ test('the pack artifact is uploaded only after gitleaks and without work/', () =
 
 test('the verifier artifact is success-only; a stopped run shares only the checks', () => {
   const verify = jobBlock('verify');
-  const checksStart = verify.indexOf('停止理由だけを artifact に残す');
-  const verifiedStart = verify.indexOf('確認済みの記録を artifact にする');
+  const checksStart = verify.indexOf('停止理由');
+  const verifiedStart = verify.indexOf('確認記録');
   assert.ok(checksStart > 0 && verifiedStart > checksStart);
   const checks = verify.slice(checksStart, verifiedStart);
   assert.match(checks, /if: always\(\)/);
@@ -225,5 +225,28 @@ test('report and release download the checks artifact for the failed-run Issue',
 
 test('report and release steps use the detected mode, not a re-evaluated env.MODE', () => {
   assert.doesNotMatch(workflow, /env\.MODE/, 'env.MODE must not gate publish steps');
-  assert.match(stepBlock('報告をまとめる'), /MODE: \$\{\{ needs\.detect\.outputs\.mode \}\}/);
+  assert.match(stepBlock('報告'), /MODE: \$\{\{ needs\.detect\.outputs\.mode \}\}/);
+});
+
+test('workflow and jobs use short Japanese names', () => {
+  assert.match(workflow, /^name: 日本語パック$/m);
+  const jobs = { detect: '検知', fetch: '取得', build: '作成', verify: '確かめ', report: '報告', release: '公開' };
+  for (const [id, name] of Object.entries(jobs)) {
+    assert.match(jobBlock(id), new RegExp('^    name: ' + name + '$', 'm'), id);
+  }
+});
+
+test('step names are short nouns without parentheses', () => {
+  const names = [...workflow.matchAll(/^      - name: (.+)$/gm)].map((match) => match[1]);
+  assert.ok(names.length >= 20, 'only ' + names.length + ' named steps');
+  for (const name of names) {
+    assert.ok(name.length <= 12, name + ' is too long');
+    assert.doesNotMatch(name, /[（(]/, name + ' has a parenthetical');
+  }
+});
+
+test('issue and PR titles are short', () => {
+  assert.match(workflow, /TITLE="日本語パック \$\{VERSION\}"/);
+  assert.match(workflow, /TITLE="日本語パック \$\{VERSION\} 停止"/);
+  assert.match(workflow, /TITLE="日本語パック \$\{VERSION\} 公開停止"/);
 });

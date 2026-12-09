@@ -299,7 +299,7 @@ export async function runChecks(args) {
     } catch (error) {
       detail = String(error.message || error).slice(0, 200);
     }
-    results.push({ id: 1, title: '取得物の sha512・版', ok, detail });
+    results.push({ id: 1, title: '取得', ok, detail });
   }
 
   // 2. Only locales/ja.json, README.md, orca-plugin.json and translations/ may change.
@@ -340,7 +340,7 @@ export async function runChecks(args) {
       versionOk = false;
       problems.push('orca-plugin.json missing');
     }
-    results.push({ id: 2, title: '変わってよいファイルだけ', ok: ok && versionOk,
+    results.push({ id: 2, title: '対象ファイル', ok: ok && versionOk,
       detail: problems.length ? problems.join(', ') : changed.length + ' files' });
   }
 
@@ -376,7 +376,7 @@ export async function runChecks(args) {
     } else {
       ok = false;
     }
-    results.push({ id: 3, title: 'ja.json の完全性・差し込み', ok: ok && problems.length === 0,
+    results.push({ id: 3, title: '翻訳', ok: ok && problems.length === 0,
       detail: problems.join(', ') || (finalInfo || info
         ? (finalInfo ?? info).translatedKeys + '/' + (finalInfo ?? info).enKeys + ' keys' : '') });
   }
@@ -431,7 +431,7 @@ export async function runChecks(args) {
       detail = (problems.length > 0 ? problems.join(', ') + '; ' : '')
         + 'removed ' + removed + '/' + previousCount + ' (limit ' + limitsText + '); ' + residualText;
     }
-    results.push({ id: 4, title: '量が普段どおり', ok: ok && problems.length === 0,
+    results.push({ id: 4, title: '変化量', ok: ok && problems.length === 0,
       detail: detail || problems.join(', ') });
   }
 
@@ -444,7 +444,7 @@ export async function runChecks(args) {
       ok = bytes <= MAX_JA_BYTES;
       detail = bytes.toLocaleString('en-US') + ' bytes (limit ' + MAX_JA_BYTES.toLocaleString('en-US') + ')';
     } catch { /* keep missing */ }
-    results.push({ id: 5, title: 'ja.json の大きさ', ok, detail });
+    results.push({ id: 5, title: 'サイズ', ok, detail });
   }
 
   // 6. gitleaks finds nothing.
@@ -488,7 +488,7 @@ export async function runChecks(args) {
         fs.rmSync(config, { force: true });
       }
     }
-    results.push({ id: 6, title: 'gitleaks 0件', ok, detail });
+    results.push({ id: 6, title: 'gitleaks', ok, detail });
   }
 
   // 7. The previous version is listed, no same-kind PR is open, main has not moved.
@@ -532,7 +532,7 @@ export async function runChecks(args) {
       ok = false;
       problems.push(String(error.message || error).slice(0, 120));
     }
-    results.push({ id: 7, title: '掲載・PR・main', ok: ok && problems.length === 0, detail: problems.join(', ') || 'ok' });
+    results.push({ id: 7, title: '掲載', ok: ok && problems.length === 0, detail: problems.join(', ') || 'ok' });
   }
 
   // 8. The separate Gemini verifier ran and reported no critical error.
@@ -554,7 +554,7 @@ export async function runChecks(args) {
     } catch (error) {
       detail = String(error.message || error).slice(0, 200);
     }
-    results.push({ id: 8, title: 'AI の確かめ役', ok, detail });
+    results.push({ id: 8, title: 'AI 確認', ok, detail });
   }
 
   return results;
@@ -566,9 +566,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     const results = await runChecks(args);
     const failed = results.filter((result) => !result.ok);
     const lines = [
-      '| # | 確かめ | 結果 | 内容 |',
+      '| # | チェック | 結果 | 内容 |',
       '|---|---|---|---|',
-      ...results.map((result) => `| ${result.id} | ${result.title} | ${result.ok ? 'OK' : '止める'} | ${String(result.detail).replace(/\|/g, '\\|')} |`),
+      ...results.map((result) => `| ${result.id} | ${result.title} | ${result.ok ? 'OK' : '停止'} | ${String(result.detail).replace(/\|/g, '\\|')} |`),
     ];
     const markdown = lines.join('\n');
     // --json is used by the workflow as a machine-readable file: keep stdout pure JSON.

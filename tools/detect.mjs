@@ -18,7 +18,8 @@ const newer = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 const latestOf = (versions) => versions.reduce((max, v) => (newer(v, max) > 0 ? v : max), [0, 0, 0]);
 
 export function versionFromTitle(title) {
-  return parseVersion(String(title).match(/Orca v?(\d+\.\d+\.\d+)/)?.[1] ?? '');
+  // Old issues/PRs start with "Orca X"; new short ones start with "日本語パック X".
+  return parseVersion(String(title).match(/(?:Orca|日本語パック)\s*v?(\d+\.\d+\.\d+)/)?.[1] ?? '');
 }
 
 function apiBase() {

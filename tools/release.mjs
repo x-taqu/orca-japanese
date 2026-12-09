@@ -76,8 +76,8 @@ function parseArgs(argv) {
 
 function reportLines({ ok, reason, steps, prUrl, tag, blob, listing }) {
   return [
-    '# 自動リリース', '',
-    '- 結果：' + (ok ? '完了' : '止まりました'),
+    '# 公開', '',
+    '- 結果：' + (ok ? '完了' : '停止'),
     reason ? '- 理由：' + reason : '',
     prUrl ? '- PR：' + prUrl : '',
     tag ? '- タグ：' + tag : '',
@@ -123,10 +123,10 @@ async function main() {
 
   if (!checksResult.ok) return finish(false, checksResult.reason);
   if (!verifyResult.ok) return finish(false, verifyResult.reason);
-  steps.push('決定論チェック 1〜7 と確かめ役の条件を確認');
+  steps.push('チェック 1〜7 と AI 確認の条件を確認');
 
   if (args['dry-run']) {
-    steps.push('dry-run のためマージ・タグ・掲載確認は実行していません');
+    steps.push('dry-run のため未実行');
     return finish(true);
   }
 
@@ -167,7 +167,7 @@ async function main() {
   }
   if (view.state === 'OPEN') {
     gh(mergeArgs(pr, repo, headSha), token);
-    steps.push('PR #' + pr + ' を検証済み head ' + headSha.slice(0, 8) + ' で squash マージ');
+    steps.push('PR #' + pr + ' を squash マージ（head ' + headSha.slice(0, 8) + '）');
     for (let attempt = 0; attempt < 12 && view.state !== 'MERGED'; attempt += 1) {
       await new Promise((resolve) => setTimeout(resolve, 5_000));
       view = JSON.parse(gh(['pr', 'view', String(pr), '--repo', repo,
@@ -175,7 +175,7 @@ async function main() {
     }
     if (view.state !== 'MERGED') throw new Error('PR #' + pr + ' did not become MERGED');
   } else if (view.state === 'MERGED') {
-    steps.push('PR #' + pr + ' は検証済み head でマージ済み');
+    steps.push('PR #' + pr + ' はマージ済み');
   } else {
     throw new Error('PR #' + pr + ' is ' + view.state);
   }
@@ -190,7 +190,7 @@ async function main() {
   // No credential on the command line: a failing push otherwise prints the Base64 header.
   git(['push', 'origin', 'refs/tags/' + tag], { env: { ...process.env, ...authEnv(token) } });
   blob = git(['rev-parse', tag + ':locales/ja.json']).trim();
-  steps.push('main の ' + sha.slice(0, 8) + ' に ' + tag + ' を付けて push');
+  steps.push('main ' + sha.slice(0, 8) + ' にタグ ' + tag + ' を push');
 
   if (!args['no-listing']) {
     listing = await waitForListing({
@@ -201,9 +201,9 @@ async function main() {
       token: process.env.GITHUB_TOKEN || token,
     });
     if (!listing.ok) return finish(false, '掲載確認: ' + (listing.reason || listing.state));
-    steps.push('掲載確認（' + listing.ref + '、mirror blob 一致）');
+    steps.push('掲載確認：' + listing.ref + '、blob 一致');
   } else {
-    steps.push('掲載確認は --no-listing のため省略');
+    steps.push('掲載確認：省略');
   }
   return finish(true);
 }
@@ -221,7 +221,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
     if (report) {
       try {
         fs.mkdirSync(path.dirname(path.resolve(report)), { recursive: true });
-        fs.writeFileSync(report, '# 自動リリース\n\n- 結果：止まりました\n- 理由：' + message + '\n');
+        fs.writeFileSync(report, '# 公開\n\n- 結果：停止\n- 理由：' + message + '\n');
       } catch { /* ignore report write failure */ }
     }
     process.exitCode = 1;
