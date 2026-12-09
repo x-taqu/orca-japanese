@@ -795,5 +795,97 @@
     "source": "revoke",
     "translation": "取り消し",
     "override": true
+  },
+  "agentPicker.fewerModels": {
+    "source": "Fewer models",
+    "translation": "モデルを減らす"
+  },
+  "agentPicker.openIn": {
+    "source": "Open in",
+    "translation": "次で開く"
+  },
+  "bots.cloudSignIn.discord": {
+    "source": "Discord connects through Orca Cloud. Sign in to Orca to continue.",
+    "translation": "Discord は Orca Cloud 経由で接続します。続行するには Orca にサインインしてください。"
+  },
+  "settings.bots.discordStatus.linkDiscord": {
+    "source": "Link Discord",
+    "translation": "Discord を連携"
+  },
+  "bots.discord.whoCanAsk.outsiders": {
+    "source": "Everyone else in {{server}} gets a reply to ask you.",
+    "translation": "{{server}} の他のメンバーには、あなたに問い合わせるよう案内する返信が届きます。"
+  },
+  "perfNotices.orcaChatHistory.title": {
+    "source": "Free up space from old chats",
+    "translation": "古いチャットを削除して空き容量を確保"
+  },
+  "bots.panel.projectRepoCount": {
+    "source": "{{count}} repos",
+    "translation": "{{count}}個のリポジトリ"
+  },
+  "bots.panel.contextEnvCount": {
+    "source": "{{count}} inherited",
+    "translation": "{{count}}件を継承"
+  },
+  "bots.panel.contextSkillsLinked": {
+    "source": "Linked",
+    "translation": "リンク済み"
+  },
+  "bots.panel.contextMcp": {
+    "source": "Project MCP servers",
+    "translation": "プロジェクトの MCP サーバー"
+  },
+  "bots.discord.connection.yourDefaultHere": {
+    "source": "Your default here: {{name}}",
+    "translation": "ここでのデフォルト: {{name}}"
+  },
+  "accounts.rowMenu.remove": {
+    "source": "Remove…",
+    "translation": "削除…"
+  },
+  "components.settings.workspaceCleanup.rules.previewMatches": {
+    "source": "Preview matches",
+    "translation": "一致する項目をプレビュー"
+  },
+  "components.workspace.cleanup.review.scannedSecondsAgo": {
+    "source": "Scanned {{count}}s ago",
+    "translation": "{{count}}秒前にスキャン済み"
+  },
+  "wslMove.repair.startFirst": {
+    "source": "Start it, then choose Repair again.",
+    "translation": "起動してから、再度「修復」を選択してください。"
+  },
+  "wslMove.repair.blockedMissing": {
+    "source": "{{path}} (its folder is gone)",
+    "translation": "{{path}}（フォルダが存在しません）"
+  },
+  "wslMove.repair.blockedOutOfReach": {
+    "source": "{{path}} (this Git can’t reach it)",
+    "translation": "{{path}}（このGitからはアクセスできません）"
+  },
+  "wslMove.repair.blockedWindowsGit": {
+    "source": "Every worktree must be repairable, and these aren’t: {{list}}. For one whose folder is gone, run git worktree remove --force followed by its path in the project with Git for Windows; for any other, check git worktree list there. Then choose Repair again.",
+    "translation": "すべてのワークツリーが修復可能である必要がありますが、以下のものは修復できません：{{list}}。フォルダが消失しているものについては、Git for Windows を使用して、プロジェクト内で `git worktree remove --force` に続けてそのパスを指定して実行してください。それ以外の場合は、そこで `git worktree list` を確認してください。その後、再度「修復」を選択してください。"
+  },
+  "accounts.automaticSwitchReason.noOtherAccount": {
+    "source": "{{agent}} is out of usage. You only have one {{agent}} account saved, so there's nothing to switch to.",
+    "translation": "{{agent}}は利用枠を使い切っています。保存されている{{agent}}アカウントが1つしかないため、切り替え先がありません。"
+  },
+  "accounts.automaticSwitchReason.allCoolingDown": {
+    "source": "All saved {{agent}} accounts are out of usage. This chat will continue once one resets.",
+    "translation": "保存されているすべての{{agent}}アカウントが利用枠を使い切っています。いずれかがリセットされると、このチャットは再開されます。"
+  },
+  "accounts.automaticSwitchReason.allPaused": {
+    "source": "{{agent}} is out of usage and your other accounts are paused. Resume one in Settings to switch.",
+    "translation": "{{agent}}は利用枠を使い切っており、他のアカウントも一時停止されています。切り替えるには、設定でいずれかのアカウントを再開してください。"
+  },
+  "accounts.automaticSwitchReason.notSignedIn": {
+    "source": "{{agent}} is out of usage. Your other accounts need signing in again before Orca can switch.",
+    "translation": "{{agent}}は利用枠を使い切っています。Orcaが切り替えるには、他のアカウントで再度サインインする必要があります。"
+  },
+  "accounts.automaticSwitchReason.historyCannotMove": {
+    "source": "{{agent}} is out of usage, but this chat can't continue on another account. Start a new chat to use one.",
+    "translation": "{{agent}}は利用枠を使い切っていますが、このチャットを別のアカウントで続けることはできません。別のアカウントを使用するには、新しいチャットを開始してください。"
   }
 }
