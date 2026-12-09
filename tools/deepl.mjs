@@ -121,6 +121,31 @@ export function preservesFormat(source, value) {
     && (source.match(/\n/g)?.length ?? 0) === (value.match(/\n/g)?.length ?? 0);
 }
 
+// DeepL sometimes drops one of two identical placeholders in a sentence. Retrying with
+// unique placeholders ({{PH1}}, {{PH2}}, …) keeps each occurrence separate; the originals are
+// restored after translation. The text is still sent through toXml, so the tokens are protected.
+export function maskPlaceholders(source) {
+  const text = String(source);
+  const replacements = [];
+  let index = 0;
+  const masked = text.replace(PLACEHOLDER, (match) => {
+    let token;
+    do {
+      index += 1;
+      token = '{{PH' + index + '}}';
+    } while (text.includes(token));
+    replacements.push([token, match]);
+    return token;
+  });
+  return { text: masked, replacements };
+}
+
+export function restorePlaceholders(text, replacements) {
+  let out = String(text);
+  for (const [token, value] of replacements) out = out.split(token).join(value);
+  return out;
+}
+
 function toXml(source) {
   const escape = (text) => text.replace(/[&<>]/g, (character) => ESCAPES[character]);
   let xml = '';
@@ -230,6 +255,23 @@ function batchesFor(entries, catalog) {
   return batches;
 }
 
+async function retryMaskedTranslation(host, key, item) {
+  const masked = maskPlaceholders(item.source);
+  if (masked.replacements.length === 0) return { value: '', billedCharacters: 0 };
+  const body = requestBody([toXml(masked.text)],
+    'Translate this software UI string. Keep every <ph> marker exactly as it is.');
+  const { translations: results } = await request(host, key, 'translate', body);
+  const result = results?.[0];
+  if (typeof result?.text !== 'string' || !Number.isSafeInteger(result.billed_characters)
+    || result.billed_characters < 0) {
+    return { value: '', billedCharacters: 0 };
+  }
+  return {
+    value: restorePlaceholders(fromXml(result.text), masked.replacements),
+    billedCharacters: result.billed_characters,
+  };
+}
+
 export async function translateMissing(entries, catalog, { estimateOnly = false } = {}) {
   const batches = batchesFor(entries, catalog);
   const estimate = batches.reduce((sum, batch) =>
@@ -267,8 +309,18 @@ export async function translateMissing(entries, catalog, { estimateOnly = false 
       throw new Error('DeepL の翻訳結果または請求文字数が取得できません');
     }
     for (const [index, result] of results.entries()) {
-      translations.set(items[index].key, fromXml(result.text));
-      billedCharacters += result.billed_characters;
+      let value = fromXml(result.text);
+      let billed = result.billed_characters;
+      if (!preservesFormat(items[index].source, value)) {
+        const retry = await retryMaskedTranslation(host, key, items[index]);
+        billed += retry.billedCharacters;
+        if (preservesFormat(items[index].source, retry.value)) {
+          console.log('DeepL format retry: ' + items[index].key);
+          value = retry.value;
+        }
+      }
+      translations.set(items[index].key, value);
+      billedCharacters += billed;
     }
   }
   return { translations, billedCharacters };
