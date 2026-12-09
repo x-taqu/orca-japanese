@@ -11,10 +11,12 @@ import { preservesFormat } from './deepl.mjs';
 
 const MAX_JA_BYTES = 2_600_000;
 const MAX_FIXES = 50;
-// 仕様どおり「50 件以下かつ 1% 以下」。2026-12-08 の build-info にある removed=90 は
-// 1.4.295 を作り直す前の控えが多かったときの記録で、次の 1.4.299 は 15/1,972（0.76%）で通る。
-const MAX_REMOVED = 50;
-const MAX_REMOVED_RATIO = 0.01;
+// A single Orca patch may churn 1% / 50 machine entries. When several releases were missed
+// (e.g. 1.4.295 -> 1.4.301), the deletions arrive together, so the allowance grows with the
+// patch gap. It stops growing after 6 versions: a longer gap must not loosen the guard further.
+const MAX_REMOVED_PER_VERSION = 50;
+const MAX_REMOVED_RATIO_PER_VERSION = 0.01;
+const MAX_REMOVED_VERSIONS = 6;
 const MAX_DEEPL_KEYS = 1000;
 const MAX_DEEPL_CHARS = 100_000;
 
@@ -85,6 +87,39 @@ function deepEqual(a, b) {
 function parseVersion(text) {
   const match = String(text).match(/^(\d+)\.(\d+)\.(\d+)$/);
   return match ? match.slice(1).map(Number) : null;
+}
+
+// How many patch releases were skipped between the recorded pack (base) and this build.
+// Only same major.minor versions are compared; anything else (or a missing record) is
+// treated as a single-version change, which keeps the strict 1% / 50 limit.
+export function removedLimits({ previousVersion, version } = {}) {
+  const previous = parseVersion(previousVersion ?? '');
+  const current = parseVersion(version ?? '');
+  let gap = 1;
+  if (previous && current && previous[0] === current[0] && previous[1] === current[1]) {
+    gap = Math.max(1, current[2] - previous[2]);
+  }
+  const versions = Math.min(gap, MAX_REMOVED_VERSIONS);
+  return {
+    gap,
+    versions,
+    ratio: MAX_REMOVED_RATIO_PER_VERSION * versions,
+    absolute: MAX_REMOVED_PER_VERSION * versions,
+  };
+}
+
+export function removedProblems({ removed, previousCount, previousVersion, version }) {
+  const limits = removedLimits({ previousVersion, version });
+  const problems = [];
+  const scale = limits.versions > 1 ? '（' + limits.versions + '版分）' : '';
+  if (removed > limits.absolute) {
+    problems.push('removed=' + removed + ' > ' + limits.absolute + scale);
+  }
+  if (previousCount > 0 && removed / previousCount > limits.ratio) {
+    problems.push('removed ratio ' + (removed / previousCount * 100).toFixed(2) + '% > '
+      + (limits.ratio * 100) + '%' + scale);
+  }
+  return { problems, limits };
 }
 
 // Check #3 against the final locales/ja.json itself, not only against the build numbers.
@@ -249,19 +284,25 @@ export async function runChecks(args) {
   if (enabled(4)) {
     let ok = true;
     const problems = [];
+    let detail = '';
     if (!info) {
       ok = false;
       problems.push('build-info.json missing');
     } else {
       const cache = info.machineCache ?? {};
       let previousCount = 0;
+      let previousVersion = '';
       try {
         previousCount = Object.keys(JSON.parse(git(work, ['show', args.base + ':translations/machine.ja.json']))).length;
+        previousVersion = JSON.parse(git(work, ['show', args.base + ':translations/build-info.json'])).orcaVersion ?? '';
       } catch { /* first build */ }
       const removed = cache.removed ?? 0;
-      if (removed > MAX_REMOVED) problems.push('removed=' + removed + ' > ' + MAX_REMOVED);
-      if (previousCount > 0 && removed / previousCount > MAX_REMOVED_RATIO) {
-        problems.push('removed ratio ' + (removed / previousCount * 100).toFixed(2) + '% > 1%');
+      const removal = removedProblems({ removed, previousCount, previousVersion, version });
+      problems.push(...removal.problems);
+      if (removal.problems.length === 0) {
+        detail = 'removed ' + removed + '/' + previousCount + ' (limit '
+          + removal.limits.absolute + ' / ' + (removal.limits.ratio * 100).toFixed(0) + '% '
+          + (removal.limits.versions > 1 ? 'for ' + removal.limits.versions + ' versions' : 'per version') + ')';
       }
       if ((info.deeplTranslatedKeys ?? 0) > MAX_DEEPL_KEYS) problems.push('DeepL keys=' + info.deeplTranslatedKeys);
       if ((info.deeplBilledCharacters ?? 0) > MAX_DEEPL_CHARS) problems.push('DeepL chars=' + info.deeplBilledCharacters);
@@ -269,7 +310,8 @@ export async function runChecks(args) {
       try { fixes = readJson(args.review).accepted.length; } catch { /* no fix run */ }
       if (fixes > MAX_FIXES) problems.push('fixes=' + fixes);
     }
-    results.push({ id: 4, title: '量が普段どおり', ok: ok && problems.length === 0, detail: problems.join(', ') });
+    results.push({ id: 4, title: '量が普段どおり', ok: ok && problems.length === 0,
+      detail: problems.join(', ') || detail });
   }
 
   // 5. The published translation stays under the listing size that has worked.

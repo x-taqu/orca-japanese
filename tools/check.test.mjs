@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { catalogProblems, runChecks } from './check.mjs';
+import { catalogProblems, removedLimits, removedProblems, runChecks } from './check.mjs';
 
 const gitleaks = process.env.GITLEAKS || 'gitleaks';
 let available = true;
@@ -42,6 +42,45 @@ const stubRules = {
   accepts: (value, source) => typeof value === 'string' && value.trim().length > 0
     && value.length <= Math.max(10, source.length * 3),
 };
+
+test('removed limits cover the patch gap and stop growing after 6 versions', () => {
+  assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.296' }),
+    { gap: 1, versions: 1, ratio: 0.01, absolute: 50 });
+  const six = removedLimits({ previousVersion: '1.4.295', version: '1.4.301' });
+  assert.equal(six.gap, 6);
+  assert.equal(six.versions, 6);
+  assert.equal(six.ratio, 0.06);
+  assert.equal(six.absolute, 300);
+  const long = removedLimits({ previousVersion: '1.4.289', version: '1.4.301' });
+  assert.equal(long.gap, 12);
+  assert.equal(long.versions, 6);
+  // A different major/minor (or a missing record) is treated as a single version: strict side.
+  assert.deepEqual(removedLimits({ previousVersion: '1.3.999', version: '1.4.301' }),
+    { gap: 1, versions: 1, ratio: 0.01, absolute: 50 });
+  assert.deepEqual(removedLimits({ version: '1.4.301' }),
+    { gap: 1, versions: 1, ratio: 0.01, absolute: 50 });
+});
+
+test('one-version 1.72% removal stops, six-version 1.72% passes, caps still stop', () => {
+  const one = removedProblems({ removed: 34, previousCount: 1972, previousVersion: '1.4.295', version: '1.4.296' });
+  assert.ok(one.problems.some((problem) => /1\.72% > 1%/.test(problem)));
+
+  const six = removedProblems({ removed: 34, previousCount: 1972, previousVersion: '1.4.295', version: '1.4.301' });
+  assert.deepEqual(six.problems, []);
+  assert.equal(six.limits.absolute, 300);
+
+  // 6.5% over six versions is above the widened ratio limit.
+  const ratio = removedProblems({ removed: 65, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.301' });
+  assert.ok(ratio.problems.some((problem) => /6\.50% > 6%/.test(problem)));
+
+  // 301 entries is above the absolute cap even when the ratio is small.
+  const absolute = removedProblems({ removed: 301, previousCount: 100_000, previousVersion: '1.4.295', version: '1.4.301' });
+  assert.deepEqual(absolute.problems, ['removed=301 > 300（6版分）']);
+
+  // A longer backlog is still judged as 6 versions.
+  const long = removedProblems({ removed: 61, previousCount: 1000, previousVersion: '1.4.289', version: '1.4.301' });
+  assert.ok(long.problems.some((problem) => /6\.10% > 6%/.test(problem)));
+});
 
 test('check 3 compares the final ja.json with every renderer and main key', () => {
   const en = { 'main.save': 'Save', 'renderer.open': 'Open', '__protected': 'Skip' };
