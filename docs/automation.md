@@ -29,6 +29,10 @@
 
 鍵を使う job と使わない job は分けてあります。detect と fetch は秘密を渡しません。
 
+いまの取得は Windows 版（`orca-windows-setup.exe`）だけです。1.4.295 で macOS 版
+（`--platform mac`）から取った英語の一覧と比べ、26,707件がすべて一致したためです。
+差が出たときは fetch を macOS 版でも回し、`tools/en-catalog.mjs --compare` で確かめます。
+
 ## 決定論的チェック
 
 `tools/check.mjs` が次を見ます。1つでも落ちたら先へ進みません。
@@ -37,6 +41,7 @@
 2. 変わってよいファイルだけ（`locales/ja.json`、`README.md`、`orca-plugin.json` の版+1、
    `translations/`）。`tools/` や `.github/` が変わったら止める
 3. `ja.json` が正しい JSON で、欠けが 0、`{{…}}` とタグが英語と一致する
+   （タグは日本語の語順で前後するので、順番ではなく種類と数を比べる）
 4. 量が普段どおり（消えた鍵 ≤50 かつ ≤1%、DeepL の新規・変更 ≤1000、課金 ≤100,000 文字、直し ≤50）
 5. `ja.json` が 2.6MB 以下
 6. gitleaks が 0 件

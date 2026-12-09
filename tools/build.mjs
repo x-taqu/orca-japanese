@@ -686,7 +686,7 @@ export async function build(args = {}) {
   }
   const previousPack = outPath && fs.existsSync(outPath)
     ? flatten(JSON.parse(fs.readFileSync(outPath, 'utf8'))) : null;
-  // 配布物は orca-settings に置かないので、比較元のコミットに locales/ja.json が無いことがある。
+  // 比較元のコミットに locales/ja.json が無いことがある。
   // そのときは --out の前回値（previousPack）を配布物の比較元にする。
   const baseFile = (name, { optional = false } = {}) => {
     try {

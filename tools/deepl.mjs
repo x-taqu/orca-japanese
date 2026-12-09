@@ -5,9 +5,15 @@ const TAG = /<\/?[A-Za-z](?:"[^"]*"|'[^']*'|[^'"<>])*>/g;
 const PROTECTED_TOKEN = new RegExp([PLACEHOLDER.source, TAG.source, '\n'].join('|'), 'g');
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
+// 日本語は語順が英語と変わるため、<b>…</b> と <i>…</i> の前後が入れ替わることがある。
+// 守るべきは「同じ差し込み・同じタグが同じ数だけある」ことなので、順番を無視して比べる。
+// 集合ではなく多重集合（並べ替えた配列）で比べるので、タグの重複や欠落は検出できる。
+const sortedMatches = (text, pattern) => JSON.stringify((text.match(pattern) ?? []).sort());
+
 export function preservesFormat(source, value) {
-  return JSON.stringify(source.match(PLACEHOLDER)?.sort()) === JSON.stringify(value.match(PLACEHOLDER)?.sort())
-    && JSON.stringify(source.match(TAG)) === JSON.stringify(value.match(TAG))
+  if (typeof source !== 'string' || typeof value !== 'string') return false;
+  return sortedMatches(source, PLACEHOLDER) === sortedMatches(value, PLACEHOLDER)
+    && sortedMatches(source, TAG) === sortedMatches(value, TAG)
     && (source.match(/\n/g)?.length ?? 0) === (value.match(/\n/g)?.length ?? 0);
 }
 

@@ -7,6 +7,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readOrcaCatalogs } from './build.mjs';
+import { preservesFormat } from './deepl.mjs';
 
 const MAX_JA_BYTES = 2_600_000;
 const MAX_FIXES = 50;
@@ -21,10 +22,10 @@ function parseArgs(argv) {
     ['--work', 'work'], ['--base', 'base'], ['--version', 'version'], ['--app', 'app'], ['--en', 'en'],
     ['--record', 'record'], ['--review', 'review'], ['--verify', 'verify'], ['--repo', 'repo'],
     ['--status-file', 'statusFile'], ['--prs-file', 'prsFile'], ['--current-pr', 'currentPr'],
-    ['--gitleaks', 'gitleaks'], ['--json', 'json'], ['--report', 'report'], ['--only', 'only'],
+    ['--gitleaks', 'gitleaks'], ['--report', 'report'], ['--only', 'only'],
     ['--expect-main', 'expectMain'], ['--info', 'info'],
   ]);
-  const flags = new Set(['--skip-network', '--skip-gitleaks']);
+  const flags = new Set(['--skip-network', '--skip-gitleaks', '--json']);
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
@@ -319,14 +320,6 @@ export async function runChecks(args) {
   }
 
   return results;
-}
-
-function preservesFormat(source, value) {
-  if (typeof value !== 'string') return false;
-  const placeholders = (text) => JSON.stringify((text.match(/\{\{[\s\S]*?\}\}|\$\{[\s\S]*?\}/g) ?? []).sort());
-  const tags = (text) => JSON.stringify(text.match(/<\/?[A-Za-z](?:"[^"]*"|'[^']*'|[^'"<>])*>/g) ?? []);
-  const lines = (text) => (text.match(/\n/g) ?? []).length;
-  return placeholders(source) === placeholders(value) && tags(source) === tags(value) && lines(source) === lines(value);
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

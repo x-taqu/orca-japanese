@@ -76,15 +76,20 @@ export function readLatestYml(text) {
   const unquote = (value) => value.trim().replace(/^['"]|['"]$/g, '');
   const version = /^version:\s*(.+)$/m.exec(text)?.[1];
   const pathValue = /^path:\s*(.+)$/m.exec(text)?.[1];
-  const fileBlock = /files:\s*\n\s*-\s*url:\s*(.+)\n\s*sha512:\s*(.+)\n\s*size:\s*(\d+)/m.exec(text);
+  // latest-mac.yml lists x64 first and arm64 second. The caller may ask for either,
+  // so keep every entry instead of only the first.
+  const files = [...text.matchAll(/^\s*-\s*url:\s*(.+)\n\s*sha512:\s*(.+)\n\s*size:\s*(\d+)\s*$/gm)]
+    .map((match) => ({ asset: unquote(match[1]), sha512: unquote(match[2]), size: Number(match[3]) }));
   const topSha = /^sha512:\s*(.+)$/m.exec(text)?.[1];
-  if (!version || !fileBlock) throw new Error('latest.yml does not look like an Orca update file');
+  if (!version || files.length === 0) throw new Error('latest.yml does not look like an Orca update file');
+  const first = files[0];
   return {
     version: unquote(version),
-    path: pathValue ? unquote(pathValue) : unquote(fileBlock[1]),
-    asset: unquote(fileBlock[1]),
-    sha512: unquote(fileBlock[2]),
-    size: Number(fileBlock[3]),
+    path: pathValue ? unquote(pathValue) : first.asset,
+    asset: first.asset,
+    sha512: first.sha512,
+    size: first.size,
+    files,
     topSha512: topSha ? unquote(topSha) : null,
   };
 }
@@ -168,9 +173,11 @@ function extractMac(zipFile, workDir, outDir) {
   const candidates = fs.readdirSync(unpacked).map((name) => path.join(unpacked, name, 'Contents', 'Resources'))
     .filter((dir) => fs.existsSync(path.join(dir, 'app.asar')));
   if (candidates.length === 0) throw new Error('app.asar was not found inside the macOS archive');
+  // Keep the same <app>/resources/app.asar layout as the Windows extraction, because
+  // build.mjs, en-catalog.mjs and the workflow all expect it.
   fs.rmSync(outDir, { recursive: true, force: true });
-  fs.mkdirSync(path.dirname(outDir), { recursive: true });
-  fs.cpSync(candidates[0], outDir, { recursive: true });
+  fs.mkdirSync(path.join(outDir, 'resources'), { recursive: true });
+  fs.cpSync(candidates[0], path.join(outDir, 'resources'), { recursive: true });
 }
 
 export async function fetchRelease({ version, out, platform = 'windows', work, record }) {
@@ -193,13 +200,15 @@ export async function fetchRelease({ version, out, platform = 'windows', work, r
   await download(assets.get(ymlName).browser_download_url, ymlFile);
   const latest = readLatestYml(fs.readFileSync(ymlFile, 'utf8'));
   if (latest.version !== plain) throw new Error('latest.yml is for ' + latest.version + ', not ' + plain);
+  const chosen = latest.files.find((file) => file.asset === assetName);
+  if (!chosen) throw new Error('latest.yml has no ' + assetName);
 
   const bytes = await download(assets.get(assetName).browser_download_url, assetFile,
-    { size: latest.size, sha512: latest.sha512 });
-  if (latest.asset !== assetName) throw new Error('latest.yml names ' + latest.asset + ', got ' + assetName);
-  if (latest.size !== bytes) throw new Error('size mismatch: expected ' + latest.size + ', got ' + bytes);
+    { size: chosen.size, sha512: chosen.sha512 });
+  if (chosen.size !== bytes) throw new Error('size mismatch: expected ' + chosen.size + ', got ' + bytes);
   const digest = sha512Base64(assetFile);
-  if (digest !== latest.sha512 || (latest.topSha512 && digest !== latest.topSha512)) {
+  // The top-level sha512 belongs to the default file (the first entry), not to every entry.
+  if (digest !== chosen.sha512 || (latest.asset === assetName && latest.topSha512 && digest !== latest.topSha512)) {
     throw new Error('sha512 mismatch for ' + assetName);
   }
   console.log('Verified ' + assetName + ': ' + bytes + ' bytes, sha512 ' + digest.slice(0, 12) + '…');
