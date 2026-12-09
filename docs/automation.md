@@ -88,5 +88,12 @@ node tools/check.mjs --base origin/main --app app --record work/fetch-record.jso
 |---|---|
 | `DEEPL_AUTH_KEY` | 新規・変更分の訳 |
 | `GEMINI_API_KEY` | 訳の直し役と確かめ役（無料枠） |
+| `JA_PACK_PUSH_TOKEN`（任意） | pr 段階のブランチ push と PR 作成 |
 
-`GITHUB_TOKEN` は Actions が自動で渡します。pr 段階では別途、書き込み権限のあるトークンが要ります。
+`GITHUB_TOKEN` は Actions が自動で渡します。ただし、リポジトリの設定
+（Settings → Actions → General → Workflow permissions）で
+「Allow GitHub Actions to create and approve pull requests」が無効だと、
+`GITHUB_TOKEN` では PR を作れません。その場合はこの設定を有効にするか、
+対象を `x-taqu/orca-japanese` だけにした fine-grained PAT を
+`JA_PACK_PUSH_TOKEN` として Secrets に置きます（Contents: Read and write、
+Pull requests: Read and write、Metadata: Read）。
