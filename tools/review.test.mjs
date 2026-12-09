@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chunkEntries, missingChangedKeys, readCriticalPayload, retryAfterMs, validateFix } from './review.mjs';
+import { chunkEntries, keepEnglishKeys, missingChangedKeys, readCriticalPayload, retryAfterMs, validateFix } from './review.mjs';
 
 const base = {
   source: '<b>Save</b>',
@@ -18,6 +18,15 @@ test('chunkEntries covers every verifier batch without dropping entries', () => 
   const chunks = chunkEntries(entries);
   assert.equal(chunks.length, 3);
   assert.equal(chunks.reduce((sum, chunk) => sum + chunk.length, 0), 601);
+});
+
+test('dictionary keepEnglish keys are excluded from fix and verify', () => {
+  const keys = keepEnglishKeys({
+    'keywordTrust': { source: 'trust', translation: 'trust', keepEnglish: true },
+    'normal': { source: 'Save', translation: '保存' },
+  });
+  assert.deepEqual([...keys], ['keywordTrust']);
+  assert.equal(keepEnglishKeys(null).size, 0);
 });
 
 test('validateFix accepts a normal translation', () => {

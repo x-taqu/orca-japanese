@@ -55,12 +55,11 @@ export function decide({ releases, prs = [], issues = [], previous, force }) {
     return { action: 'skip', reason: 'already handled up to ' + handled.join('.') };
   }
   const version = latest.version.join('.');
-  const same = [
-    ...prs.filter((pr) => versionFromTitle(pr.title)?.join('.') === version),
-    ...issues.filter((issue) => issue.state === 'open' && versionFromTitle(issue.title)?.join('.') === version),
-  ];
+  // An open PR for this version means a publish is in flight. An open Issue is only the
+  // shadow-mode report; a rerun edits that Issue instead of being blocked by it.
+  const same = prs.filter((pr) => versionFromTitle(pr.title)?.join('.') === version);
   if (!force && same.length > 0) {
-    return { action: 'skip', reason: 'a pull request or issue for ' + version + ' is already open' };
+    return { action: 'skip', reason: 'a pull request for ' + version + ' is already open' };
   }
   return { action: 'update', version, tag: latest.tag, previous: handled.join('.') };
 }

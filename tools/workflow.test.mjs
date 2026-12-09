@@ -233,6 +233,24 @@ test('issue lookups require an exact title match', () => {
   assert.equal([...workflow.matchAll(/select\(\.title == env\.TITLE\)/g)].length, 3);
 });
 
+test('same-version result issues are edited and old bot issues are closed', () => {
+  assert.ok(workflow.includes('gh issue edit "$NUMBER" --body-file work/report.md'));
+  assert.ok(workflow.includes('gh issue close "$OLD_NUMBER" --reason completed'));
+  assert.ok(workflow.includes('node tools/issue-close.mjs --version "$VERSION" --input work/close-issues.json'));
+  assert.ok(workflow.includes('--json number,title,author'));
+  assert.ok(workflow.includes('に置き換え（#${NUMBER}）'));
+});
+
+test('critical verification gets one retry step with the PR base', () => {
+  const retry = workflow.slice(workflow.indexOf('訳の再確認'), workflow.indexOf('最終チェック'));
+  assert.ok(retry.includes('node tools/retry.mjs --app app'));
+  assert.ok(retry.includes('--pr-base "$BASE"'));
+  assert.ok(retry.includes('BASE: ${{ needs.detect.outputs.base }}'));
+  assert.ok(retry.includes("grep -q '\"status\": \"critical\"' work/verify-report.json"));
+  assert.ok(workflow.includes('cp work/pr-body.md upload/pr-body.md'));
+  assert.ok(workflow.includes('upload/pr-body.md'));
+});
+
 test('workflow and jobs use short Japanese names', () => {
   assert.match(workflow, /^name: 日本語パック$/m);
   const jobs = { detect: '検知', fetch: '取得', build: '作成', verify: '確かめ', report: '報告', release: '公開' };

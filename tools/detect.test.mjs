@@ -30,10 +30,16 @@ test('decide still skips an already handled release and picks the newest stable 
   ];
   assert.equal(decide({ releases, previous: '1.4.295' }).version, '1.4.299');
   assert.equal(decide({ releases, previous: '1.4.299' }).action, 'skip');
-  const sameOpen = decide({
+  const sameOpenIssue = decide({
     releases,
     previous: '1.4.295',
     issues: [{ state: 'open', title: 'Orca 1.4.299 の日本語パック（shadow）' }],
   });
-  assert.equal(sameOpen.action, 'skip');
+  assert.equal(sameOpenIssue.action, 'update');
+  const sameOpenPr = decide({
+    releases,
+    previous: '1.4.295',
+    prs: [{ title: '日本語パック 1.4.299' }],
+  });
+  assert.equal(sameOpenPr.action, 'skip');
 });

@@ -248,7 +248,27 @@ jobs:
       - name: AI 確認
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-        run: node tools/review.mjs --mode verify --ja locales/ja.json --en work/en.json --changed work/changed.json --report work/verify-report.json
+        run: node tools/review.mjs --mode verify --ja locales/ja.json --en work/en.json --changed work/changed.json --dictionary translations/dictionary.ja.json --report work/verify-report.json
+      - name: 訳の再確認
+        if: always()
+        continue-on-error: true
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BASE: ${{ needs.detect.outputs.base }}
+        run: |
+          if [ -f work/verify-report.json ] && grep -q '"status": "critical"' work/verify-report.json; then
+            node tools/retry.mjs --app app --verify work/verify-report.json \
+              --changed work/changed.json --ja locales/ja.json --en work/en.json \
+              --machine translations/machine.ja.json \
+              --dictionary translations/dictionary.ja.json \
+              --pr-body work/pr-body.md --pr-base "$BASE" --fix work/fix-report.json \
+              --out work/verify-report.json
+          fi
+      - name: 共有物
+        run: |
+          mkdir -p upload
+          cp work/pr-body.md upload/pr-body.md
+          cp work/fix-report.json upload/fix-report.json
       - name: 最終チェック
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -277,6 +297,21 @@ jobs:
         with:
           name: ja-pack-verify
           path: work/verify-report.json
+          retention-days: 3
+      # Retry may have applied dictionary fixes; publish this copy over the build's ja-pack.
+      - name: 固定したパック
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ja-pack-fixed
+          path: |
+            locales/ja.json
+            README.md
+            orca-plugin.json
+            translations/
+            upload/pr-body.md
+            upload/fix-report.json
+          if-no-files-found: ignore
           retention-days: 3
 
   # 知らせる：shadow は Issue、pr は PR。止まったときも理由を残す。
@@ -323,12 +358,19 @@ jobs:
         run: |
           mkdir -p work
           if [ -d upload ]; then cp -a upload/. work/; fi
+      # A retry may have rebuilt the pack and merged fix/verify reports; overlay them last.
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: ja-pack-fixed
+          path: .
       - name: 報告
         env:
           MODE: ${{ needs.detect.outputs.mode }}
           VERSION: ${{ needs.detect.outputs.version }}
         run: |
           mkdir -p work
+          if [ -d upload ]; then cp -a upload/. work/; fi
           if [ ! -f work/checks.md ]; then
             printf '| # | チェック | 結果 | 内容 |\n|---|---|---|---|\n| - | 実行 | 停止 | job が完了していません。Actions のログを確認してください。 |\n' > work/checks.md
           fi
@@ -347,10 +389,22 @@ jobs:
           export TITLE
           NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number,title --jq '.[] | select(.title == env.TITLE) | .number' | head -n 1)
           if [ -n "$NUMBER" ]; then
-            gh issue comment "$NUMBER" --body-file work/report.md
+            gh issue edit "$NUMBER" --body-file work/report.md
           else
-            gh issue create --title "$TITLE" --body-file work/report.md
+            URL=$(gh issue create --title "$TITLE" --body-file work/report.md)
+            NUMBER=${URL##*/}
           fi
+          # A new version's report replaces the older open result Issues. Only bot-created
+          # Issues and versions older than this run are touched; the selection is tested.
+          gh issue list --state open --search "日本語パック in:title" --json number,title,author \
+            > work/close-issues.json
+          node tools/issue-close.mjs --version "$VERSION" --input work/close-issues.json \
+            > work/close-issues.tsv
+          while IFS=$'\t' read -r OLD_NUMBER OLD_TITLE; do
+            [ -n "$OLD_NUMBER" ] || continue
+            gh issue close "$OLD_NUMBER" --reason completed \
+              --comment "日本語パック ${VERSION} に置き換え（#${NUMBER}）"
+          done < work/close-issues.tsv
       # verify（gitleaks を含む）が通っていない run は、公開ブランチへ push しない。
       # pr モードでも auto モードでも同じ条件にし、止まった内容は Issue にだけ書く。
       - name: PR
@@ -443,6 +497,11 @@ jobs:
         with:
           name: ja-pack-checks
           path: work
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: ja-pack-fixed
+          path: .
       - name: 公開
         env:
           GH_TOKEN: ${{ secrets.JA_PACK_PUSH_TOKEN || secrets.GITHUB_TOKEN }}

@@ -15,6 +15,7 @@ test('a dropped repeated placeholder is retried with unique placeholders', async
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.DEEPL_AUTH_KEY;
   const calls = [];
+  const billed = [];
   process.env.DEEPL_AUTH_KEY = 'test-key';
   globalThis.fetch = async (url, options = {}) => {
     calls.push(String(url));
@@ -25,6 +26,7 @@ test('a dropped repeated placeholder is retried with unique placeholders', async
       };
     }
     const body = JSON.parse(options.body);
+    billed.push(body.text.length);
     // First pass drops one of the two identical {{targetAgent}} placeholders.
     const text = calls.length === 2
       ? '<text>Sign in to {{targetAgent}}, then again; this chat stays on {{agent}}.</text>'
@@ -41,12 +43,81 @@ test('a dropped repeated placeholder is retried with unique placeholders', async
     assert.equal(value.split('{{targetAgent}}').length - 1, 2);
     assert.equal(value.includes('{{agent}}'), true);
     assert.equal(calls.filter((url) => url.endsWith('/translate')).length, 2);
-    assert.ok(result.billedCharacters > 0);
+    assert.equal(result.billedCharacters, billed.reduce((sum, value) => sum + value, 0));
   } finally {
     globalThis.fetch = originalFetch;
     if (originalKey === undefined) delete process.env.DEEPL_AUTH_KEY;
     else process.env.DEEPL_AUTH_KEY = originalKey;
   }
+});
+
+test('a retry that still breaks the format leaves the first translation', async () => {
+  const source = 'Sign in to {{targetAgent}}, then {{targetAgent}} again.';
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.DEEPL_AUTH_KEY;
+  let translateCalls = 0;
+  process.env.DEEPL_AUTH_KEY = 'test-key';
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith('/usage')) {
+      return { ok: true, status: 200, statusText: 'OK', headers: { get: () => null },
+        json: async () => ({ character_count: 0, character_limit: 1_000_000 }) };
+    }
+    translateCalls += 1;
+    return { ok: true, status: 200, statusText: 'OK', headers: { get: () => null },
+      json: async () => ({ translations: [{ text: '<text>Sign in to {{targetAgent}}, then again.</text>', billed_characters: 10 }] }) };
+  };
+  try {
+    const result = await translateMissing([['key', source]], { key: source });
+    const value = result.translations.get('key');
+    assert.equal(value.split('{{targetAgent}}').length - 1, 1);
+    assert.equal(preservesFormat(source, value), false);
+    assert.equal(translateCalls, 2);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.DEEPL_AUTH_KEY;
+    else process.env.DEEPL_AUTH_KEY = originalKey;
+  }
+});
+
+test('a format failure without placeholders is not retried', async () => {
+  const source = 'Line one\nLine two';
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.DEEPL_AUTH_KEY;
+  let translateCalls = 0;
+  process.env.DEEPL_AUTH_KEY = 'test-key';
+  globalThis.fetch = async (url) => {
+    if (String(url).endsWith('/usage')) {
+      return { ok: true, status: 200, statusText: 'OK', headers: { get: () => null },
+        json: async () => ({ character_count: 0, character_limit: 1_000_000 }) };
+    }
+    translateCalls += 1;
+    return { ok: true, status: 200, statusText: 'OK', headers: { get: () => null },
+      json: async () => ({ translations: [{ text: '<text>Line one Line two</text>', billed_characters: 10 }] }) };
+  };
+  try {
+    const result = await translateMissing([['key', source]], { key: source });
+    assert.equal(result.translations.get('key'), 'Line one Line two');
+    assert.equal(translateCalls, 1);
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.DEEPL_AUTH_KEY;
+    else process.env.DEEPL_AUTH_KEY = originalKey;
+  }
+});
+
+test('masking avoids an existing PH token and handles ten or more placeholders', () => {
+  const colliding = maskPlaceholders('Use {{PH1}} and {{x}} and {{x}}');
+  assert.equal(colliding.replacements.length, 3);
+  assert.equal(colliding.replacements.some(([token]) => token === '{{PH1}}'), false);
+  assert.equal(restorePlaceholders(colliding.text, colliding.replacements), 'Use {{PH1}} and {{x}} and {{x}}');
+
+  const many = 'Prefix ' + Array.from({ length: 12 }, (_, i) => '{{p' + i + '}}').join(' ') + ' suffix';
+  const masked = maskPlaceholders(many);
+  const tokens = masked.text.match(/\{\{PH\d+\}\}/g);
+  assert.equal(tokens.length, 12);
+  assert.equal(new Set(tokens).size, 12);
+  assert.equal(restorePlaceholders(masked.text, masked.replacements), many);
+  assert.equal(preservesFormat(many, restorePlaceholders(masked.text, masked.replacements)), true);
 });
 
 test('masking repeated placeholders keeps each occurrence distinct and restorable', () => {

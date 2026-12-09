@@ -20,6 +20,7 @@ test('requires a clear or noop verifier and no critical items', () => {
   assert.equal(verifyOk({ status: 'noop', critical: [] }).ok, true);
   assert.equal(verifyOk({ status: 'critical', critical: [{ key: 'x' }] }).ok, false);
   assert.equal(verifyOk({ status: 'failed', reason: 'api down' }).ok, false);
+  assert.equal(verifyOk({ status: 'clear', critical: [], fallback: true, requestedModel: 'm1', model: 'm2' }).ok, true);
   assert.equal(verifyOk(null).ok, false);
 });
 

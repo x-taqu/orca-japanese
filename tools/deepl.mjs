@@ -274,8 +274,11 @@ async function retryMaskedTranslation(host, key, item) {
 
 export async function translateMissing(entries, catalog, { estimateOnly = false } = {}) {
   const batches = batchesFor(entries, catalog);
-  const estimate = batches.reduce((sum, batch) =>
+  const baseEstimate = batches.reduce((sum, batch) =>
     sum + batch.items.reduce((size, { xml }) => size + [...xml].length, 0), 0);
+  // A format failure can trigger one masked retry for that entry; reserve a second pass so the
+  // usage check does not eat into the 5% margin.
+  const estimate = baseEstimate * 2;
   const translations = new Map();
   const key = entries.length ? readAuthKey() : '';
   if (!key) {
