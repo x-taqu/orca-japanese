@@ -24,18 +24,34 @@
    app を取り出す。取り出した app は次の job に artifact で渡す。
 3. **build**（鍵あり）— 新規・変更分だけ DeepL で訳し、`locales/ja.json` を作る。
    そのあと Gemini の直し役に渡し、通った直しだけを辞書に足して作り直す。
-   作り直しの前に `orca-plugin.json` の版を1つ上げる。
+   作り直しの前に `orca-plugin.json` の版を1つ上げる。gitleaks を通ったファイルだけを
+   `upload/` に写して artifact にする（`work/` は artifact に載せない）。
 4. **verify** — 英語の一覧を取り出し、決定論的チェック 1〜7 を先に回す。
    通ったときだけ Gemini の確かめ役（直し役とは別の呼び出し）に通し、最後に 1〜8 を回す。
+   訳本文を含む `work/` の記録は、全チェックが通ったときだけ artifact にする。
+   失敗した run は検査の表だけ（`ja-pack-checks`）を残す。
 5. **report** — shadow は Issue、pr/auto は PR にまとめる。止まったときは Issue にも書く。
    verify が通っていない run では、ブランチの push・PR 作成は行わない（Issue だけ）。
+   gitleaks（チェック 6）が止めたときは、shadow を含むどのモードでも訳の差分と直しの本文を
+   Issue / PR に載せない。
 6. **release**（auto だけ）— 条件がすべて通ったら PR をマージし、`v<パックの版>` のタグを
    打ち、コミュニティ一覧と mirror の `locales/ja.json` の blob が一致するまで待つ。
 
 鍵を使う job と使わない job は分けてあります。detect と fetch は秘密を渡しません。
 書き込み権限（`contents` / `pull-requests` / `issues` の write）は report と release の job
-だけに与え、checkout は `persist-credentials: false` にしています。Node.js は
-`actions/setup-node`（v7.2.0 の SHA 固定）で 24 に固定しています。
+だけに与え、checkout は `persist-credentials: false` にしています。checkout には書き込み
+トークンを渡さず、push とマージの step にだけ `JA_PACK_PUSH_TOKEN`（未設定なら
+`GITHUB_TOKEN`）を渡します。Node.js は `actions/setup-node`（v7.2.0 の SHA 固定）で 24 に
+固定しています。
+
+artifact は公開リポジトリでは誰でも読めます。build の artifact は gitleaks を通ったあとに、
+pack のファイル（`locales/ja.json` など）と `upload/` の共有ファイルだけを載せ、`work/` は
+含めません。verify の `work/` も全チェック成功時だけ artifact にし、止まった run は検査表
+（`ja-pack-checks`）だけを共有します。ブランチは `--force-with-lease` で、先頭が bot の
+コミットのときだけ更新します（人が積んだコミットは消しません）。
+
+`work/` は追跡しません（`.gitignore`）。レビューや調査のメモも `work/` にコミットしないでください。
+gitleaks の除外対象なので、追跡すると検査を受けずに公開される前例になります。
 
 上流（Orca）のファイルは、どの job でもコードとして実行しません。`app.asar` と JS チャンクは
 データリテラルとして読むだけで、`Function()` / `require()` / `eval()` の経路は持っていません。
@@ -70,8 +86,9 @@
    `changed.json` にあるのに最終ファイルに無いキーは、`clear` ではなく `failed` として止める
 
 Issue と PR の本文は 60,000 文字で切ります（GitHub の上限は 65,536 文字）。長い版でも
-「止まった内容を Issue に書く」が失敗しないようにするためです。LLM の出力は Markdown として
-解釈されないようエスケープしてから載せます。
+「止まった内容を Issue に書く」が失敗しないようにするためです。LLM の出力と上流の英語は、
+Issue の箇条書きでも PR 本文の表でも、Markdown として解釈されないようエスケープしてから
+載せます（`@` メンション、リンク、`Closes #1`、表の区切りなど）。
 
 
 ## auto の条件
@@ -88,6 +105,10 @@ Issue に理由を書きます。
 
 タグは `v<パックの版>`（例 `v0.2.8`）を main のマージコミットに付けます。
 掲載確認は最長 90 分待ちます（10 分ごと）。`held` / `rejected` はすぐ止めます。
+
+auto に残る危険：上流の英語に指示を仕込まれると、同じバッチ（最大 50 件）の訳の意味を
+変えられ、確かめ役も同じ英語を見るため通ってしまう余地があります。auto へ上げるかどうかは、
+この危険を含めて判断してください（直しが採用された版を必ず人手で見たい場合は `pr` を使います）。
 
 ## 手元で動かす
 

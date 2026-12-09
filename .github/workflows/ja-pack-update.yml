@@ -157,6 +157,26 @@ jobs:
         env:
           BASE: ${{ needs.detect.outputs.base }}
         run: node tools/build.mjs --orca-dir app --out . --no-translate --pr-base "$BASE" --pr-body work/pr-body.md
+      # artifact は gitleaks を通ったあとだけ出す。work/ は走査対象外なので、共有する
+      # ファイルだけ upload/ に写し、走査対象の場所で検査してから載せる。
+      - name: artifact に載せるファイルを集める
+        run: |
+          mkdir -p upload
+          cp work/pr-body.md upload/pr-body.md
+          cp work/fix-report.json upload/fix-report.json
+          cp work/changed.json upload/changed.json
+          cp work/build-info-translated.json upload/build-info-translated.json
+      - name: gitleaks を用意する（artifact より先）
+        run: |
+          VERSION=8.30.1
+          ARCHIVE="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$ARCHIVE" "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${ARCHIVE}"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  ${ARCHIVE}" | sha256sum -c -
+          sudo tar -xzf "$ARCHIVE" -C /usr/local/bin gitleaks
+          rm -f "$ARCHIVE"
+          gitleaks version
+      - name: gitleaks を通してから artifact を出す
+        run: node tools/check.mjs --only 6 --report work/checks-artifact.md
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ja-pack
@@ -165,7 +185,7 @@ jobs:
             README.md
             orca-plugin.json
             translations/
-            work/
+            upload/
           retention-days: 2
 
   # 確かめ：AI の前に決定論的チェックを回す。AI は鍵が要るので別 step。
@@ -193,6 +213,10 @@ jobs:
         with:
           name: orca-app
           path: .
+      - name: artifact の共有ファイルを work/ に戻す
+        run: |
+          mkdir -p work
+          if [ -d upload ]; then cp -a upload/. work/; fi
       - name: gitleaks を用意する（チェックサム確認つき）
         run: |
           VERSION=8.30.1
@@ -228,11 +252,24 @@ jobs:
             --translated-info work/build-info-translated.json \
             --review work/fix-report.json --verify work/verify-report.json \
             --expect-main "$BASE" --report work/checks.md --json > work/checks.json
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+      # 停止理由（検査の表だけ）は失敗時も共有する。訳本文や LLM の出力は含めない。
+      - name: 停止理由だけを artifact に残す
         if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ja-pack-checks
+          path: |
+            work/checks.md
+            work/checks.json
+          if-no-files-found: ignore
+          retention-days: 3
+      # 訳本文を含む記録は、gitleaks を含む全チェックが通ったときだけ artifact にする。
+      - name: 確認済みの記録を artifact にする
+        if: success()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ja-pack-verify
-          path: work/
+          path: work/verify-report.json
           retention-days: 3
 
   # 知らせる：shadow は Issue、pr は PR。止まったときも理由を残す。
@@ -249,11 +286,11 @@ jobs:
       pr: ${{ steps.pr.outputs.number }}
       pr_sha: ${{ steps.pr.outputs.sha }}
     steps:
-      # GITHUB_TOKEN では PR を作れない設定のリポジトリがあるため、PAT があれば優先する。
+      # checkout は公開リポジトリの読み取りだけで足りる。書き込みトークンは push する
+      # step にだけ渡す（persist-credentials: false なので .git/config にも残らない）。
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.detect.outputs.base }}
-          token: ${{ secrets.JA_PACK_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -263,12 +300,21 @@ jobs:
         with:
           name: ja-pack
           path: .
-      # ja-pack-verify の artifact は work/ の中身を直下に持つ。work/ に下ろして揃える。
+      # ja-pack-verify / ja-pack-checks の artifact は work/ の中身を直下に持つ。
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
           name: ja-pack-verify
           path: work
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        continue-on-error: true
+        with:
+          name: ja-pack-checks
+          path: work
+      - name: artifact の共有ファイルを work/ に戻す
+        run: |
+          mkdir -p work
+          if [ -d upload ]; then cp -a upload/. work/; fi
       - name: 報告をまとめる
         env:
           MODE: ${{ needs.detect.outputs.mode }}
@@ -322,16 +368,9 @@ jobs:
           git commit -m "Orca ${VERSION} に合わせて日本語パックを更新"
           SHA=$(git rev-parse HEAD)
           echo "sha=$SHA" >> "$GITHUB_OUTPUT"
-          # 認証情報はコマンドラインに出さず、環境変数の git config で渡す。
-          # 失敗時のメッセージに Base64 が載らないよう、先にマスクも掛ける。
-          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
-          echo "::add-mask::$AUTH"
-          echo "::add-mask::$GH_TOKEN"
-          export GIT_CONFIG_COUNT=1
-          export GIT_CONFIG_KEY_0=http.extraheader
-          export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic ${AUTH}"
-          # 同じ版の force 再実行でも積めるよう、機械が作るブランチだけを force で更新する。
-          git push --force origin "$BRANCH"
+          # 認証情報はコマンドラインに出さない。先頭が bot のコミットのときだけ
+          # --force-with-lease=<既知の sha> で更新し、人が積んだコミットは消さない。
+          node tools/push.mjs "$BRANCH"
           TITLE="Orca ${VERSION} に合わせて日本語パックを更新"
           NUMBER=$(gh pr list --state open --head "$BRANCH" --json number --jq '.[0].number // empty')
           if [ -n "$NUMBER" ]; then
@@ -377,7 +416,6 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.JA_PACK_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
@@ -389,6 +427,10 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ja-pack-verify
+          path: work
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ja-pack-checks
           path: work
       - name: 自動マージ・タグ・掲載確認
         env:

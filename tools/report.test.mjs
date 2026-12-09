@@ -20,10 +20,13 @@ function fixture(files) {
 
 const checksOk = '| # | 確かめ | 結果 | 内容 |\n|---|---|---|---|\n| 1 | 取得物 | OK | ok |\n';
 const checksStopped = '| # | 確かめ | 結果 | 内容 |\n|---|---|---|---|\n| 6 | gitleaks | 止める | 1 findings |\n';
+const checksGitleaks = '| # | 確かめ | 結果 | 内容 |\n|---|---|---|---|\n'
+  + '| 1 | 取得物 | OK | ok |\n| 6 | gitleaks 0件 | 止める | 1 findings: github-pat |\n';
+const checksOtherStop = '| # | 確かめ | 結果 | 内容 |\n|---|---|---|---|\n| 3 | ja.json | 止める | 1 key missing |\n';
 
-function runReport(dir, extra = []) {
+function runReport(dir, extra = [], mode = 'pr') {
   return execFileSync(process.execPath, [REPORT,
-    '--version', '1.4.299', '--mode', 'pr',
+    '--version', '1.4.299', '--mode', mode,
     '--pr-body', path.join(dir, 'pr-body.md'),
     '--checks', path.join(dir, 'checks.md'),
     '--fix', path.join(dir, 'fix.json'),
@@ -143,7 +146,49 @@ test('missing verifier/fix records are reported as missing, not as a clear resul
 
 test('escapeInline neutralises Markdown structure and mentions', () => {
   const escaped = escapeInline('<b>@user</b> [x](https://y) #1 `code`');
-  assert.equal(escaped, '&lt;b&gt;@&#8203;user&lt;/b&gt; &#91;x&#93;(https://y) &#35;1 &#96;code&#96;');
+  assert.equal(escaped, '&lt;b&gt;@&#8203;user&lt;/b&gt; &#91;x&#93;&#40;https://y&#41; &#35;1 &#96;code&#96;');
+});
+
+test('a gitleaks failure hides the diff and the LLM fix text in every mode', () => {
+  for (const mode of ['shadow', 'pr', 'auto']) {
+    const dir = fixture({
+      'pr-body.md': 'SECRET_DIFF_MARKER',
+      'checks.md': checksGitleaks,
+      'fix.json': JSON.stringify({
+        status: 'fixed', requested: 1, model: 'm',
+        accepted: [{ key: 'ui.save', before: 'BEFORE_MARKER', after: 'AFTER_MARKER', reason: 'r' }],
+      }),
+      'verify.json': JSON.stringify({ status: 'clear', checked: 1, model: 'm' }),
+      'info.json': '{}',
+      'ja.json': '{}',
+    });
+    try {
+      const output = runReport(dir, [], mode);
+      assert.doesNotMatch(output, /SECRET_DIFF_MARKER/, mode + ' leaked the diff');
+      assert.doesNotMatch(output, /BEFORE_MARKER|AFTER_MARKER/, mode + ' leaked the fix text');
+      assert.match(output, /gitleaks（Check #6）が止めたため/);
+      assert.match(output, /採用した直しの本文は載せません/);
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  }
+});
+
+test('other stopped checks keep the shadow diff so the owner can review it', () => {
+  const dir = fixture({
+    'pr-body.md': 'SHADOW_DIFF_MARKER',
+    'checks.md': checksOtherStop,
+    'fix.json': '{}',
+    'verify.json': '{}',
+    'info.json': '{}',
+    'ja.json': '{}',
+  });
+  try {
+    const output = runReport(dir, [], 'shadow');
+    assert.match(output, /SHADOW_DIFF_MARKER/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 test('capBody never exceeds the configured limit', () => {

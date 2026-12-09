@@ -174,14 +174,53 @@ test('the stopped-run Issue is written for pr/auto after a failed verify', () =>
   assert.match(stepBlock('止まった内容を Issue に書く（pr/auto）'), /PR_OUTCOME: \$\{\{ steps\.pr\.outcome \}\}/);
 });
 
-test('the branch push masks the credential and keeps it out of argv', () => {
+test('the branch push is guarded instead of a blind force', () => {
   const block = stepBlock('ブランチと PR を作る（pr/auto）');
-  assert.match(block, /echo "::add-mask::\$AUTH"/);
-  assert.match(block, /echo "::add-mask::\$GH_TOKEN"/);
-  assert.match(block, /export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic \$\{AUTH\}"/);
-  assert.match(block, /git push --force origin "\$BRANCH"/);
-  assert.doesNotMatch(block, /git -c http\.extraheader=/);
+  assert.match(block, /node tools\/push\.mjs "\$BRANCH"/);
+  assert.doesNotMatch(block, /git push --force/);
+  assert.doesNotMatch(block, /http\.extraheader/);
   assert.doesNotMatch(block, /--search "\$TITLE in:title"/);
+});
+
+test('the write token is only in the steps that push or merge', () => {
+  for (const job of ['report', 'release']) {
+    const block = jobBlock(job);
+    const checkout = block.slice(0, block.indexOf('setup-node'));
+    assert.doesNotMatch(checkout, /JA_PACK_PUSH_TOKEN/, job + ' checkout must not get the PAT');
+  }
+  assert.match(stepBlock('ブランチと PR を作る（pr/auto）'), /JA_PACK_PUSH_TOKEN/);
+  assert.match(stepBlock('自動マージ・タグ・掲載確認'), /JA_PACK_PUSH_TOKEN/);
+});
+
+test('the pack artifact is uploaded only after gitleaks and without work/', () => {
+  const build = jobBlock('build');
+  const scanAt = build.indexOf('gitleaks を通してから artifact を出す');
+  const uploadAt = build.indexOf('- uses: actions/upload-artifact');
+  assert.ok(scanAt > 0, 'build has no pre-upload gitleaks step');
+  assert.ok(uploadAt > scanAt, 'artifact upload must come after the gitleaks step');
+  const upload = build.slice(uploadAt);
+  assert.doesNotMatch(upload, /\bwork\//, 'work/ must not be in the pack artifact');
+  assert.match(upload, /upload\//, 'only the scanned upload/ folder is attached');
+});
+
+test('the verifier artifact is success-only; a stopped run shares only the checks', () => {
+  const verify = jobBlock('verify');
+  const checksStart = verify.indexOf('停止理由だけを artifact に残す');
+  const verifiedStart = verify.indexOf('確認済みの記録を artifact にする');
+  assert.ok(checksStart > 0 && verifiedStart > checksStart);
+  const checks = verify.slice(checksStart, verifiedStart);
+  assert.match(checks, /if: always\(\)/);
+  assert.match(checks, /work\/checks\.md/);
+  assert.doesNotMatch(checks, /verify-report/);
+  const verified = verify.slice(verifiedStart);
+  assert.match(verified, /if: success\(\)/);
+  assert.doesNotMatch(verified, /if: always\(\)/);
+  assert.doesNotMatch(verified, /work\/$/m);
+});
+
+test('report and release download the checks artifact for the failed-run Issue', () => {
+  assert.match(jobBlock('report'), /name: ja-pack-checks/);
+  assert.match(jobBlock('release'), /name: ja-pack-checks/);
 });
 
 test('report and release steps use the detected mode, not a re-evaluated env.MODE', () => {

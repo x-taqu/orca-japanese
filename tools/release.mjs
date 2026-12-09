@@ -6,6 +6,9 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { waitForListing } from './listing.mjs';
+import { authEnv, maskCommands, redactSecrets, secretValues } from './git-auth.mjs';
+
+export { authEnv, redactSecrets, secretValues } from './git-auth.mjs';
 
 export const REQUIRED_CHECKS = [1, 2, 3, 4, 5, 6, 7];
 
@@ -48,40 +51,6 @@ const git = (args, options = {}) => execFileSync('git', args, { encoding: 'utf8'
 const gh = (args, token) => execFileSync('gh', args, {
   encoding: 'utf8', stdio: 'pipe', env: { ...process.env, GH_TOKEN: token, GITHUB_TOKEN: token },
 });
-
-function authHeader(token) {
-  return 'AUTHORIZATION: basic ' + Buffer.from('x-access-token:' + token).toString('base64');
-}
-
-// The token must never appear in a command line: execFileSync puts the whole argument list
-// into error.message when the command fails, and that message goes to the log and the Issue.
-// Pass the header through git's environment-based config instead.
-export function authEnv(token) {
-  return {
-    GIT_CONFIG_COUNT: '1',
-    GIT_CONFIG_KEY_0: 'http.extraheader',
-    GIT_CONFIG_VALUE_0: authHeader(token),
-  };
-}
-
-// Everything that may be remembered from the authentication, for ::add-mask:: and redaction.
-export function secretValues(token) {
-  if (!token) return [];
-  const header = authHeader(token);
-  return [...new Set([token, header, header.slice('AUTHORIZATION: basic '.length)])].filter(Boolean);
-}
-
-export function redactSecrets(text, secrets = []) {
-  let out = String(text ?? '');
-  for (const secret of [...secrets].filter(Boolean).sort((a, b) => b.length - a.length)) {
-    out = out.split(secret).join('[REDACTED]');
-  }
-  return out
-    .replace(/AUTHORIZATION:\s*basic\s+\S+/gi, 'AUTHORIZATION: basic [REDACTED]')
-    .replace(/x-access-token:\S+/gi, 'x-access-token:[REDACTED]')
-    .replace(/https?:\/\/[^\s/@]+:[^\s/@]+@/g, 'https://[REDACTED]@')
-    .replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g, '[REDACTED]');
-}
 
 function parseArgs(argv) {
   const args = {};
@@ -163,9 +132,9 @@ async function main() {
 
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
   if (!token) throw new Error('GH_TOKEN or GITHUB_TOKEN is required');
-  const secrets = secretValues(token);
   // Register both the raw token and its Base64 form, so an accidental echo is masked too.
-  for (const secret of secrets) console.log('::add-mask::' + secret);
+  // Outside GitHub Actions nothing is printed (a terminal would otherwise show the token).
+  for (const line of maskCommands(token)) console.log(line);
   const headSha = args['head-sha'] || '';
   if (!headSha) throw new Error('Specify --head-sha (the verified PR head commit)');
 

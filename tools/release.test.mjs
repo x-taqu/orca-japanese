@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { authEnv, checkResultsOk, mergeArgs, packTag, redactSecrets, secretValues, tagArgs, verifyOk } from './release.mjs';
+import { maskCommands } from './git-auth.mjs';
 
 const checks = (ids = [1, 2, 3, 4, 5, 6, 7], ok = true) => ids.map((id) => ({ id, ok, title: String(id) }));
 
@@ -43,7 +44,7 @@ const base64 = Buffer.from('x-access-token:' + token).toString('base64');
 test('tag push credentials are passed through env, never on the command line', () => {
   const env = authEnv(token);
   assert.equal(env.GIT_CONFIG_COUNT, '1');
-  assert.equal(env.GIT_CONFIG_KEY_0, 'http.extraheader');
+  assert.equal(env.GIT_CONFIG_KEY_0, 'http.https://github.com/.extraheader');
   assert.equal(env.GIT_CONFIG_VALUE_0, 'AUTHORIZATION: basic ' + base64);
   const source = fs.readFileSync(fileURLToPath(new URL('./release.mjs', import.meta.url)), 'utf8');
   // execFileSync embeds argv in error.message; the old 'http.extraheader=' argument is gone.
@@ -56,6 +57,21 @@ test('masking covers the raw token and its Base64 form', () => {
   assert.ok(values.includes(token));
   assert.ok(values.includes(base64));
   assert.ok(values.some((value) => value.startsWith('AUTHORIZATION: basic ')));
+});
+
+test('::add-mask:: is only printed inside GitHub Actions', () => {
+  const previous = process.env.GITHUB_ACTIONS;
+  try {
+    delete process.env.GITHUB_ACTIONS;
+    assert.deepEqual(maskCommands(token), []);
+    process.env.GITHUB_ACTIONS = 'true';
+    const lines = maskCommands(token);
+    assert.equal(lines.length, 3);
+    for (const line of lines) assert.match(line, /^::add-mask::/);
+  } finally {
+    if (previous === undefined) delete process.env.GITHUB_ACTIONS;
+    else process.env.GITHUB_ACTIONS = previous;
+  }
 });
 
 test('a failing push message cannot leak the token or its Base64 form', () => {

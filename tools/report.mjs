@@ -2,6 +2,7 @@
 // Compose the shadow-mode issue (or later a PR body) from the build artifacts.
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { escapeMarkdown } from './markdown.mjs';
 
 // GitHub rejects bodies over 65,536 characters. Keep headroom for the wrapper text.
 export const BODY_LIMIT = 60_000;
@@ -25,17 +26,7 @@ export function parseArgs(argv) {
 // Everything that comes from Gemini (or from the upstream English copy quoted back) is
 // rendered as text: no HTML, no Markdown links, no @mentions, no closing keywords.
 export function escapeInline(value) {
-  return String(value ?? '')
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('#', '&#35;')
-    .replaceAll('|', '&#124;')
-    .replaceAll('`', '&#96;')
-    .replaceAll('[', '&#91;')
-    .replaceAll(']', '&#93;')
-    .replaceAll('@', '@&#8203;')
-    .replace(/\r?\n/g, ' ');
+  return escapeMarkdown(value).replace(/\r?\n/g, ' ');
 }
 
 const inlineCode = (value) => '`' + String(value ?? '').replace(/[`\r\n]/g, "'").slice(0, 200) + '`';
@@ -72,6 +63,10 @@ export function buildReport(args) {
     try { return fs.statSync(args.ja).size; } catch { return null; }
   })();
   const stopped = /\|\s*止める\s*\|/.test(checks);
+  // Check #6 (gitleaks) is the check whose failure means the pack itself may contain a secret.
+  // Then neither the diff nor the LLM fix text goes to a public Issue/PR, in shadow mode too.
+  const gitleaksFailed = /\|\s*6\s*\|[^|\n]*\|\s*止める\s*\|/.test(checks);
+  const hideDiff = gitleaksFailed || (mode !== 'shadow' && stopped);
 
   const intro = [
     `# Orca ${version} の日本語パック${mode === 'shadow' ? '（shadow・まだ公開していません）' : ''}`,
@@ -87,9 +82,11 @@ export function buildReport(args) {
   let diff;
   if (!prBody) {
     diff = [];
-  } else if (mode !== 'shadow' && stopped) {
+  } else if (hideDiff) {
     diff = ['## 作り直しの結果', '',
-      '確かめで止まったため、訳の差分は載せません（公開前の内容を公開の Issue に出さないため）。', ''];
+      gitleaksFailed
+        ? 'gitleaks（Check #6）が止めたため、訳の差分は載せません（秘密が入っている可能性があるため）。'
+        : '確かめで止まったため、訳の差分は載せません（公開前の内容を公開の Issue に出さないため）。', ''];
   } else {
     diff = ['## 作り直しの結果', '', prBody.trim(), ''];
   }
@@ -103,8 +100,12 @@ export function buildReport(args) {
   else if (fix.status === 'failed') rest.push('- 失敗しました：' + reason(fix.reason) + '。直しなしで続けています。');
   else {
     rest.push(`- 採用：${(fix.accepted ?? []).length}件 / 対象：${fix.requested ?? 0}件 / モデル：${inlineCode(fix.model ?? '?')}${fix.fallback ? '（代替モデル）' : ''}`);
-    for (const item of (fix.accepted ?? []).slice(0, 50)) {
-      rest.push(`  - ${inlineCode(item.key)}：${escapeInline(item.before)} → ${escapeInline(item.after)}（${reason(item.reason) || '理由なし'}）`);
+    if (gitleaksFailed) {
+      rest.push(`- gitleaks（Check #6）が止めたため、採用した直しの本文は載せません（${(fix.accepted ?? []).length}件）。`);
+    } else {
+      for (const item of (fix.accepted ?? []).slice(0, 50)) {
+        rest.push(`  - ${inlineCode(item.key)}：${escapeInline(item.before)} → ${escapeInline(item.after)}（${reason(item.reason) || '理由なし'}）`);
+      }
     }
     if ((fix.rejected ?? []).length) {
       rest.push(`- 捨てた候補：${fix.rejected.length}件（差し込み・長さなどの条件不一致）`);
@@ -136,6 +137,9 @@ export function buildReport(args) {
   rest.push('');
 
   rest.push('## 次にすること', '');
+  if (gitleaksFailed) {
+    rest.push('- gitleaks（Check #6）が止めたため、公開 Issue / PR に訳の差分と直しの本文を載せていません。');
+  }
   if (mode !== 'shadow' && (stopped || !verify.status || verify.status === 'failed' || verify.status === 'critical')) {
     rest.push('- 確かめが通っていないため、ブランチの push・PR 作成・マージ・タグには進みません。');
   }

@@ -26,6 +26,27 @@ test('table escapes HTML, pipes and newlines while preserving placeholder text',
   assert.ok(!body.includes('<code>'));
 });
 
+test('table neutralises mentions, links, issue references and emphasis', () => {
+  const body = render({
+    machine: {
+      added: {
+        source: '@octocat [click](https://evil.example) Closes #1 *b* _i_ ~~x~~ <b>',
+        translation: entries[0].translation,
+      },
+    },
+  });
+  assert.doesNotMatch(body, /@octocat/);
+  assert.doesNotMatch(body, /\]\(https/);
+  assert.doesNotMatch(body, /Closes #1/);
+  assert.doesNotMatch(body, /<b>/);
+  assert.ok(body.includes('@&#8203;octocat'));
+  assert.ok(body.includes('&#91;click&#93;&#40;https://evil.example&#41;'));
+  assert.ok(body.includes('Closes &#35;1'));
+  assert.ok(body.includes('&#42;b&#42;'));
+  assert.ok(body.includes('&#95;i&#95;'));
+  assert.ok(body.includes('&#126;&#126;x&#126;&#126;'));
+});
+
 test('public body omits billing and retains fallback keys and removed-copy warning', () => {
   const body = render({ info: { ...info, deeplTranslatedKeys: 0, deeplBilledCharacters: 0 },
     previousPack: { removed: 'a', changed: 'a' }, pack: { changed: 'b', added: 'a' },

@@ -1,7 +1,7 @@
 // Public review copy: dictionary decisions first, then changed machine translations.
-const cell = (value) => String(value ?? '（英語のまま）')
-  .replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
-  .replaceAll('|', '&#124;').replaceAll('`', '&#96;').replace(/\r?\n/g, '<br>');
+import { escapeMarkdown } from './markdown.mjs';
+
+const cell = (value) => escapeMarkdown(value ?? '（英語のまま）').replace(/\r?\n/g, '<br>');
 
 export function renderPrBody({ previousMachine, machine, previousPack, pack, info, version,
   dictionary = {}, previousDictionary, previousOrcaVersion, maxChars = 60_000 }) {
