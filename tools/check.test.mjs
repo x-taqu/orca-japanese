@@ -51,7 +51,7 @@ test('removed limits grow by patch gap, then stop at 3% / 100', () => {
   assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.298' }),
     { gap: 3, versions: 3, strict: false, ratio: 0.03, absolute: 100 });
   const six = removedLimits({ previousVersion: '1.4.295', version: '1.4.301' });
-  assert.deepEqual(six, { gap: 6, versions: 6, strict: false, ratio: 0.03, absolute: 100 });
+  assert.deepEqual(six, { gap: 6, versions: 3, strict: false, ratio: 0.03, absolute: 100 });
   const long = removedLimits({ previousVersion: '1.4.289', version: '1.4.301' });
   assert.equal(long.gap, 12);
   assert.equal(long.ratio, 0.03);
@@ -84,7 +84,7 @@ test('removal judgements use the measured cap and the residual gate', () => {
   // Exactly 100 entries passes; 101 stops even when the ratio is tiny.
   assert.deepEqual(removedProblems({ removed: 100, previousCount: 1_000_000, previousVersion: '1.4.295', version: '1.4.301' }).problems, []);
   assert.deepEqual(removedProblems({ removed: 101, previousCount: 1_000_000, previousVersion: '1.4.295', version: '1.4.301' }).problems,
-    ['removed=101 > 100（6版分）']);
+    ['removed=101 > 100（3版分）']);
 
   // 2 versions allow 2%; 1.9% passes and 2.1% stops.
   assert.deepEqual(removedProblems({ removed: 19, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.297' }).problems, []);
@@ -159,7 +159,7 @@ test('runChecks reads the previous version from the base build-info', async () =
       finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
     });
     assert.equal(six[0].ok, true, six[0].detail);
-    assert.match(six[0].detail, /for 6 versions/);
+    assert.match(six[0].detail, /for 3 versions/);
     assert.match(six[0].detail, /residual none/);
     const one = await runChecks({
       work: repo.base, base: 'HEAD', only: '4', en: repo.enPath,
