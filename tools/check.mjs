@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readOrcaCatalogs } from './build.mjs';
+import { readOrcaCatalogs, readPackRules } from './build.mjs';
 import { preservesFormat } from './deepl.mjs';
 
 const MAX_JA_BYTES = 2_600_000;
@@ -26,6 +26,7 @@ function parseArgs(argv) {
     ['--status-file', 'statusFile'], ['--prs-file', 'prsFile'], ['--current-pr', 'currentPr'],
     ['--gitleaks', 'gitleaks'], ['--report', 'report'], ['--only', 'only'],
     ['--expect-main', 'expectMain'], ['--info', 'info'],
+    ['--translated-info', 'translatedInfo'], ['--final-info', 'finalInfo'],
   ]);
   const flags = new Set(['--skip-network', '--skip-gitleaks', '--json']);
   for (let i = 0; i < argv.length; i += 1) {
@@ -86,18 +87,53 @@ function parseVersion(text) {
   return match ? match.slice(1).map(Number) : null;
 }
 
+// Check #3 against the final locales/ja.json itself, not only against the build numbers.
+// Every English string (renderer defaults + main catalog) that is not protected must exist
+// as a non-empty, format-preserving Japanese string. A missing, empty or English-only pack
+// is therefore stopped instead of being reported as complete by stale counters.
+export function catalogProblems({ en, ja, rules }) {
+  const problems = [];
+  const missing = [];
+  const empty = [];
+  const invalid = [];
+  if (!rules || typeof rules.isProtected !== 'function' || typeof rules.accepts !== 'function') {
+    return {
+      problems: ['coverage rules unavailable; cannot tell protected keys from translatable keys'],
+      missing, empty, invalid,
+    };
+  }
+  const flat = flatten(ja);
+  for (const [key, source] of Object.entries(en ?? {})) {
+    if (typeof source !== 'string' || source.length === 0) continue;
+    if (rules.isProtected(key)) continue;
+    const value = flat[key];
+    if (value === undefined) { missing.push(key); continue; }
+    if (typeof value !== 'string' || value.trim().length === 0) { empty.push(key); continue; }
+    if (!preservesFormat(source, value) || !rules.accepts(value, source)) invalid.push(key);
+  }
+  const examples = (keys) => keys.slice(0, 3).join(', ');
+  if (missing.length > 0) problems.push(missing.length + ' keys missing from ja.json (e.g. ' + examples(missing) + ')');
+  if (empty.length > 0) problems.push(empty.length + ' empty translations (e.g. ' + examples(empty) + ')');
+  if (invalid.length > 0) problems.push(invalid.length + ' invalid translations (e.g. ' + examples(invalid) + ')');
+  return { problems, missing, empty, invalid };
+}
+
 export async function runChecks(args) {
   const work = args.work;
   const results = [];
   const only = args.only ? new Set(args.only.split(',').map((value) => value.trim())) : null;
   const enabled = (id) => !only || only.has(String(id));
-  const info = (() => {
-    try { return readJson(args.info || path.join(work, 'translations', 'build-info.json')); } catch { return null; }
-  })();
+  const readInfo = (file) => {
+    try { return readJson(file); } catch { return null; }
+  };
+  // Check #3 must judge the final product (after the Gemini fixes and the second build),
+  // while check #4 measures what DeepL did in the first build. Keep the two records apart.
+  const finalInfo = readInfo(args.finalInfo || path.join(work, 'translations', 'build-info.json'));
+  const info = readInfo(args.translatedInfo || args.info) || finalInfo;
   const manifest = (() => {
     try { return readJson(path.join(work, 'orca-plugin.json')); } catch { return null; }
   })();
-  const version = (args.version || info?.orcaVersion || '').replace(/^v/, '');
+  const version = (args.version || finalInfo?.orcaVersion || info?.orcaVersion || '').replace(/^v/, '');
   // Check 6 is also used on its own; do not require git metadata for unrelated checks.
   const changed = enabled(2) ? changedPaths(work, args.base) : [];
   const en = (() => {
@@ -106,6 +142,10 @@ export async function runChecks(args) {
       if (args.app) return flatten(readOrcaCatalogs({ orcaDir: args.app }).en);
     } catch { /* reported by the relevant check */ }
     return null;
+  })();
+  const rules = args.rules ?? (() => {
+    if (!args.app) return null;
+    try { return readPackRules({ orcaDir: args.app }); } catch { return null; }
   })();
 
   // 1. The downloaded package matches latest.yml and the release version.
@@ -116,7 +156,9 @@ export async function runChecks(args) {
       const record = readJson(args.record || path.join(work, 'work', 'fetch-record.json'));
       detail = 'version ' + record.version + ', sha512 ' + String(record.sha512).slice(0, 12) + '…';
       ok = record.verified === true && record.version === version
-        && record.sha512 === record.latestSha512 && record.size === record.latestSize;
+        && typeof record.sha512 === 'string' && record.sha512.length > 0
+        && record.sha512 === record.latestSha512
+        && Number.isSafeInteger(record.size) && record.size > 0 && record.size === record.latestSize;
       if (!ok) detail += ' (does not match latest.yml)';
     } catch (error) {
       detail = String(error.message || error).slice(0, 200);
@@ -142,9 +184,17 @@ export async function runChecks(args) {
         const afterVersion = parseVersion(after.version);
         const { version: _a, ...afterRest } = after;
         const { version: _b, ...beforeRest } = before;
-        versionOk = Boolean(beforeVersion && afterVersion)
-          && afterVersion[0] === beforeVersion[0] && afterVersion[1] === beforeVersion[1]
-          && afterVersion[2] === beforeVersion[2] + 1 && deepEqual(afterRest, beforeRest);
+        const sameManifest = deepEqual(afterRest, beforeRest);
+        // A pack that ships new content must bump the version by one. A version-only
+        // manifest change (nothing published changed, e.g. a force re-run) may keep it.
+        // build-info.json changes on every build, so it does not by itself count as content.
+        const packTouched = changed.some((file) => file === 'locales/ja.json'
+          || file === 'README.md'
+          || (file.startsWith('translations/') && file !== 'translations/build-info.json'));
+        versionOk = Boolean(beforeVersion && afterVersion) && sameManifest
+          && ((afterVersion[0] === beforeVersion[0] && afterVersion[1] === beforeVersion[1]
+            && afterVersion[2] === beforeVersion[2] + 1)
+          || (!packTouched && deepEqual(beforeVersion, afterVersion)));
         if (!versionOk) problems.push('orca-plugin.json version is not +1');
       } catch (error) {
         versionOk = false;
@@ -158,7 +208,7 @@ export async function runChecks(args) {
       detail: problems.length ? problems.join(', ') : changed.length + ' files' });
   }
 
-  // 3. ja.json is valid, complete, and keeps every placeholder and tag.
+  // 3. The final ja.json is valid, complete, and keeps every placeholder and tag.
   if (enabled(3)) {
     let ok = true;
     const problems = [];
@@ -169,27 +219,30 @@ export async function runChecks(args) {
       problems.push('ja.json is not valid JSON: ' + String(error.message || error).slice(0, 120));
     }
     if (ja) {
-      const flat = flatten(ja);
-      if (info?.missing !== 0) problems.push('missing=' + info?.missing);
-      if (info?.missingMain !== 0) problems.push('missingMain=' + info?.missingMain);
-      if (info?.coveragePercent !== 100) problems.push('coverage=' + info?.coveragePercent);
+      const meta = finalInfo ?? info;
+      if (meta?.missing !== 0) problems.push('missing=' + meta?.missing);
+      if (meta?.missingMain !== 0) problems.push('missingMain=' + meta?.missingMain);
+      if (meta?.coveragePercent !== 100) problems.push('coverage=' + meta?.coveragePercent);
       if (!en) {
         ok = false;
         problems.push('English catalog unavailable; cannot compare placeholders');
       } else {
-        const mismatched = Object.keys(flat).filter((key) => typeof en[key] === 'string'
-          && !preservesFormat(en[key], flat[key]));
-        if (mismatched.length > 0) {
+        // The final file is compared key by key against every English string, including the
+        // renderer defaults (rendererEn). This catches a truncated/empty final ja.json even
+        // when the build-info counters were measured before the last rebuild.
+        const structural = catalogProblems({ en, ja, rules });
+        if (structural.problems.length > 0) {
           ok = false;
-          problems.push(mismatched.length + ' placeholder/tag mismatches (e.g. ' + mismatched[0] + ')');
+          problems.push(...structural.problems);
         }
       }
-      if ((info?.formatRejections ?? 0) > 5) problems.push('formatRejections=' + info.formatRejections);
+      if ((meta?.formatRejections ?? 0) > 5) problems.push('formatRejections=' + meta.formatRejections);
     } else {
       ok = false;
     }
     results.push({ id: 3, title: 'ja.json の完全性・差し込み', ok: ok && problems.length === 0,
-      detail: problems.join(', ') || (info ? info.translatedKeys + '/' + info.enKeys + ' keys' : '') });
+      detail: problems.join(', ') || (finalInfo || info
+        ? (finalInfo ?? info).translatedKeys + '/' + (finalInfo ?? info).enKeys + ' keys' : '') });
   }
 
   // 4. The amount of change stays close to an ordinary release.

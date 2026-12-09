@@ -69,6 +69,14 @@ export async function detect({ repo, force = false, previous, version } = {}) {
     const normalized = String(version).replace(/^v/, '');
     const parsed = parseVersion(normalized);
     if (!parsed) throw new Error('Invalid version: ' + version);
+    // A manual dispatch must not move the published pack to an older Orca release by accident.
+    const recorded = previous ? parseVersion(previous) : null;
+    if (!force && recorded && newer(parsed, recorded) <= 0) {
+      return {
+        action: 'skip', version: normalized, tag: 'v' + normalized, previous: previous ?? '',
+        reason: 'requested version ' + normalized + ' is not newer than ' + previous,
+      };
+    }
     return { action: 'update', version: normalized, tag: 'v' + normalized, previous: previous ?? '' };
   }
   const releases = await github(`/repos/${UPSTREAM}/releases?per_page=100`);

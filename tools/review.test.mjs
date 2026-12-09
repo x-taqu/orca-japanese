@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chunkEntries, validateFix } from './review.mjs';
+import { chunkEntries, missingChangedKeys, readCriticalPayload, retryAfterMs, validateFix } from './review.mjs';
 
 const base = {
   source: '<b>Save</b>',
@@ -35,4 +35,32 @@ test('validateFix rejects unknown, duplicate, empty and overlong proposals', () 
     /duplicate/);
   assert.match(validateFix({ ...base, key: 'key', translation: '  ' }), /empty/);
   assert.match(validateFix({ ...base, key: 'key', translation: '<b>' + '長'.repeat(100) + '</b>' }), /length ratio/);
+});
+
+test('a verifier response outside the schema stops the run', () => {
+  const keys = new Set(['ui.save']);
+  assert.equal(readCriticalPayload({ issues: [] }, keys).ok, false);
+  assert.equal(readCriticalPayload({}, keys).ok, false);
+  assert.equal(readCriticalPayload({ critical: 'none' }, keys).ok, false);
+  assert.equal(readCriticalPayload(null, keys).ok, false);
+  assert.equal(readCriticalPayload({ critical: [{ key: 'ui.saev', problem: 'wrong' }] }, keys).ok, false);
+  assert.deepEqual(readCriticalPayload({ critical: [] }, keys), { ok: true, critical: [] });
+  assert.deepEqual(readCriticalPayload({ critical: [{ key: 'ui.save', problem: 'reversed' }] }, keys),
+    { ok: true, critical: [{ key: 'ui.save', problem: 'reversed' }] });
+});
+
+test('changed keys absent from the final files are not silently skipped', () => {
+  assert.deepEqual(missingChangedKeys(['a', 'b', 'c'], { a: 'あ', b: 'い' }, { a: 'A', c: 'C' }), ['b', 'c']);
+  assert.deepEqual(missingChangedKeys([], {}, {}), []);
+  assert.deepEqual(missingChangedKeys(null, {}, {}), []);
+});
+
+test('retry-after understands seconds, HTTP dates and a missing value', () => {
+  assert.equal(retryAfterMs('7'), 7_000);
+  assert.equal(retryAfterMs('999'), 30_000);
+  const now = Date.parse('2026-12-10T00:00:00Z');
+  assert.equal(retryAfterMs('Wed, 10 Dec 2026 00:00:17 GMT', now), 17_000);
+  assert.equal(retryAfterMs('Wed, 10 Dec 2026 00:00:00 GMT', now), 0);
+  assert.equal(retryAfterMs(null), 20_000);
+  assert.equal(retryAfterMs('garbage'), 20_000);
 });

@@ -4,7 +4,7 @@ const cell = (value) => String(value ?? '（英語のまま）')
   .replaceAll('|', '&#124;').replaceAll('`', '&#96;').replace(/\r?\n/g, '<br>');
 
 export function renderPrBody({ previousMachine, machine, previousPack, pack, info, version,
-  dictionary = {}, previousDictionary, previousOrcaVersion }) {
+  dictionary = {}, previousDictionary, previousOrcaVersion, maxChars = 60_000 }) {
   const dictionaryChanges = previousDictionary && Object.keys(dictionary).filter((key) =>
     !previousDictionary[key] || dictionary[key].source !== previousDictionary[key].source
     || dictionary[key].translation !== previousDictionary[key].translation) || [];
@@ -49,5 +49,10 @@ export function renderPrBody({ previousMachine, machine, previousPack, pack, inf
   lines.push(`- 機械翻訳の控えから${removedMachine}件が外れました。`,
     `- 英語のままの文言：${info.missing}件（うち差し込みの書式不一致 ${info.formatRejections}件）。`,
     '', '</details>', '');
-  return lines.join('\n');
+  // GitHub rejects bodies over 65,536 characters. Truncating here keeps a large DeepL
+  // batch from making both `gh pr create` and the failure Issue fail with no notice.
+  const body = lines.join('\n');
+  if (body.length <= maxChars) return body;
+  const note = '\n\n（本文が長すぎるため、ここから先は省略しました。全体は Actions の artifact を見てください。）\n';
+  return body.slice(0, Math.max(0, maxChars - note.length)) + note;
 }

@@ -53,6 +53,36 @@ function authHeader(token) {
   return 'AUTHORIZATION: basic ' + Buffer.from('x-access-token:' + token).toString('base64');
 }
 
+// The token must never appear in a command line: execFileSync puts the whole argument list
+// into error.message when the command fails, and that message goes to the log and the Issue.
+// Pass the header through git's environment-based config instead.
+export function authEnv(token) {
+  return {
+    GIT_CONFIG_COUNT: '1',
+    GIT_CONFIG_KEY_0: 'http.extraheader',
+    GIT_CONFIG_VALUE_0: authHeader(token),
+  };
+}
+
+// Everything that may be remembered from the authentication, for ::add-mask:: and redaction.
+export function secretValues(token) {
+  if (!token) return [];
+  const header = authHeader(token);
+  return [...new Set([token, header, header.slice('AUTHORIZATION: basic '.length)])].filter(Boolean);
+}
+
+export function redactSecrets(text, secrets = []) {
+  let out = String(text ?? '');
+  for (const secret of [...secrets].filter(Boolean).sort((a, b) => b.length - a.length)) {
+    out = out.split(secret).join('[REDACTED]');
+  }
+  return out
+    .replace(/AUTHORIZATION:\s*basic\s+\S+/gi, 'AUTHORIZATION: basic [REDACTED]')
+    .replace(/x-access-token:\S+/gi, 'x-access-token:[REDACTED]')
+    .replace(/https?:\/\/[^\s/@]+:[^\s/@]+@/g, 'https://[REDACTED]@')
+    .replace(/\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b/g, '[REDACTED]');
+}
+
 function parseArgs(argv) {
   const args = {};
   const flags = new Set(['--dry-run', '--no-listing']);
@@ -133,6 +163,9 @@ async function main() {
 
   const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
   if (!token) throw new Error('GH_TOKEN or GITHUB_TOKEN is required');
+  const secrets = secretValues(token);
+  // Register both the raw token and its Base64 form, so an accidental echo is masked too.
+  for (const secret of secrets) console.log('::add-mask::' + secret);
   const headSha = args['head-sha'] || '';
   if (!headSha) throw new Error('Specify --head-sha (the verified PR head commit)');
 
@@ -147,7 +180,14 @@ async function main() {
   let remoteTag = '';
   try {
     remoteTag = git(['ls-remote', '--exit-code', '--tags', 'origin', 'refs/tags/' + tag]).trim();
-  } catch { /* tag does not exist yet */ }
+  } catch (error) {
+    // `--exit-code` returns 2 when no ref matches. A network/authentication failure (128)
+    // must not be mistaken for "tag does not exist yet".
+    const status = Number(error?.status ?? error?.exitCode);
+    if (status !== 2) {
+      throw new Error('タグの確認に失敗しました（git ls-remote の終了コード ' + status + '）');
+    }
+  }
   if (remoteTag) throw new Error('tag ' + tag + ' already exists before merge');
 
   let view = JSON.parse(gh(['pr', 'view', String(pr), '--repo', repo,
@@ -178,7 +218,8 @@ async function main() {
   }
   try { git(['tag', '-d', tag]); } catch { /* no local tag */ }
   git(tagArgs(tag, 'Orca ' + orcaVersion, sha));
-  git(['-c', 'http.extraheader=' + authHeader(token), 'push', 'origin', 'refs/tags/' + tag]);
+  // No credential on the command line: a failing push otherwise prints the Base64 header.
+  git(['push', 'origin', 'refs/tags/' + tag], { env: { ...process.env, ...authEnv(token) } });
   blob = git(['rev-parse', tag + ':locales/ja.json']).trim();
   steps.push('main の ' + sha.slice(0, 8) + ' に ' + tag + ' を付けて push');
 
@@ -200,7 +241,10 @@ async function main() {
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   main().catch((error) => {
-    const message = String(error.message || error).slice(0, 2000);
+    const token = process.env.GH_TOKEN || process.env.GITHUB_TOKEN || '';
+    // Strip anything that looks like the token or its Base64 form before it reaches the
+    // public log or the public Issue. execFileSync embeds failed command arguments here.
+    const message = redactSecrets(String(error.message || error), secretValues(token)).slice(0, 1200);
     console.error('Release failed: ' + message);
     // A failed auto run leaves the PR/Issue for the owner; write a short report when possible.
     const report = process.argv.includes('--report')

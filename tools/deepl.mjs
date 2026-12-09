@@ -237,6 +237,10 @@ export async function translateMissing(entries, catalog, { estimateOnly = false 
   const translations = new Map();
   const key = entries.length ? readAuthKey() : '';
   if (!key) {
+    // 空のまま進むと、未訳のカタログを「成功」として後段へ渡してしまう。鍵が要る場面では止める。
+    if (entries.length > 0 && !estimateOnly) {
+      throw new Error('DEEPL_AUTH_KEY is not set; cannot translate ' + entries.length + ' entries');
+    }
     if (estimateOnly) console.log('DeepL: key unavailable; estimated maximum ' + estimate + ' characters');
     return { translations, billedCharacters: 0 };
   }

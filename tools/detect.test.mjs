@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { decide, detect } from './detect.mjs';
+
+test('a manual dispatch cannot move the pack to an older Orca release', async () => {
+  const older = await detect({ version: '1.4.290', previous: '1.4.295' });
+  assert.equal(older.action, 'skip');
+  assert.match(older.reason, /not newer/);
+  const same = await detect({ version: '1.4.295', previous: '1.4.295' });
+  assert.equal(same.action, 'skip');
+  const newer = await detect({ version: '1.4.299', previous: '1.4.295' });
+  assert.equal(newer.action, 'update');
+  const forced = await detect({ version: '1.4.295', previous: '1.4.295', force: true });
+  assert.equal(forced.action, 'update');
+});
+
+test('decide still skips an already handled release and picks the newest stable one', () => {
+  const releases = [
+    { tag_name: 'v1.4.295', draft: false, prerelease: false },
+    { tag_name: 'v1.4.299', draft: false, prerelease: false },
+    { tag_name: 'v1.4.300-rc1', draft: false, prerelease: true },
+    { tag_name: 'v1.4.301', draft: true, prerelease: false },
+  ];
+  assert.equal(decide({ releases, previous: '1.4.295' }).version, '1.4.299');
+  assert.equal(decide({ releases, previous: '1.4.299' }).action, 'skip');
+  const sameOpen = decide({
+    releases,
+    previous: '1.4.295',
+    issues: [{ state: 'open', title: 'Orca 1.4.299 の日本語パック（shadow）' }],
+  });
+  assert.equal(sameOpen.action, 'skip');
+});

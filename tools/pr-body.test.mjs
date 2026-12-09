@@ -56,3 +56,14 @@ test('dictionary table precedes DeepL table and hides internal comparison metada
   assert.match(dictionarySection, /\| ↑前 \|/);
   assert.ok(dictionarySection.includes(second.translation));
 });
+
+test('a large DeepL batch is cut below the GitHub body limit with a note', () => {
+  const many = {};
+  for (let index = 0; index < 12_000; index += 1) {
+    many['key.' + index] = { source: 'Source text number ' + index, translation: '訳文のテキスト ' + index };
+  }
+  const body = render({ machine: many });
+  assert.ok(body.length <= 60_000, 'body is ' + body.length);
+  assert.ok(body.length < 65_536);
+  assert.match(body, /長すぎるため/);
+});

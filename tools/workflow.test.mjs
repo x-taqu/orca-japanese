@@ -1,0 +1,190 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+
+// Static checks of the workflow conditions, kept as executable assertions: a step that
+// pushes to a public branch must be impossible to reach when verify failed.
+const workflow = fs.readFileSync(
+  fileURLToPath(new URL('../.github/workflows/ja-pack-update.yml', import.meta.url)), 'utf8');
+
+function lineBlock(startPattern, endPattern) {
+  const lines = workflow.split('\n');
+  const start = lines.findIndex((line) => startPattern.test(line));
+  assert.ok(start >= 0, 'block not found: ' + startPattern);
+  let end = start + 1;
+  while (end < lines.length && !endPattern.test(lines[end])) end += 1;
+  return lines.slice(start, end).join('\n');
+}
+
+function stepBlock(name) {
+  return lineBlock(new RegExp('^      - name: ' + name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$'),
+    /^      - |^  \S/);
+}
+
+function jobBlock(name) {
+  return lineBlock(new RegExp('^  ' + name + ':$'), /^  \S/);
+}
+
+function jobIf(name) {
+  const block = jobBlock(name);
+  const match = /^\s+if:\s*(.+)$/m.exec(block);
+  assert.ok(match, 'job ' + name + ' has no if:');
+  return match[1].trim();
+}
+
+function stepIf(name) {
+  const block = stepBlock(name);
+  const match = /^\s+if:\s*(.+)$/m.exec(block);
+  assert.ok(match, 'step ' + name + ' has no if:');
+  return match[1].trim();
+}
+
+function stripOuter(text) {
+  let value = text.trim();
+  for (;;) {
+    if (!value.startsWith('(') || !value.endsWith(')')) return value;
+    let depth = 0;
+    let quote = null;
+    let closesAtEnd = false;
+    for (let i = 0; i < value.length; i += 1) {
+      const char = value[i];
+      if (quote) { if (char === quote) quote = null; continue; }
+      if (char === "'") { quote = char; continue; }
+      if (char === '(') depth += 1;
+      else if (char === ')') {
+        depth -= 1;
+        if (depth === 0) { closesAtEnd = i === value.length - 1; break; }
+      }
+    }
+    if (!closesAtEnd) return value;
+    value = value.slice(1, -1).trim();
+  }
+}
+
+function splitTop(expression, operator) {
+  const parts = [];
+  let depth = 0;
+  let quote = null;
+  let start = 0;
+  for (let i = 0; i < expression.length; i += 1) {
+    const char = expression[i];
+    if (quote) { if (char === quote) quote = null; continue; }
+    if (char === "'") { quote = char; continue; }
+    if (char === '(') depth += 1;
+    else if (char === ')') depth -= 1;
+    else if (depth === 0 && expression.startsWith(operator, i)) {
+      parts.push(expression.slice(start, i));
+      i += operator.length - 1;
+      start = i + 1;
+    }
+  }
+  parts.push(expression.slice(start));
+  return parts.map((part) => part.trim()).filter(Boolean);
+}
+
+function evaluateTerm(term, needs) {
+  const value = stripOuter(term);
+  if (value === 'always()') return true;
+  if (value === 'success()') return true;
+  if (value === 'failure()') return false;
+  let match = /^needs\.([\w-]+)\.result\s*([!=]=)\s*'([^']*)'$/.exec(value);
+  if (match) {
+    const actual = needs[match[1]]?.result;
+    return match[2] === '==' ? actual === match[3] : actual !== match[3];
+  }
+  match = /^needs\.([\w-]+)\.outputs\.([\w-]+)\s*([!=]=)\s*'([^']*)'$/.exec(value);
+  if (match) {
+    const actual = needs[match[1]]?.outputs?.[match[2]];
+    return match[3] === '==' ? actual === match[4] : actual !== match[4];
+  }
+  match = /^steps\.([\w-]+)\.outcome\s*([!=]=)\s*'([^']*)'$/.exec(value);
+  if (match) {
+    const actual = needs.steps?.[match[1]]?.outcome;
+    return match[2] === '==' ? actual === match[3] : actual !== match[3];
+  }
+  throw new Error('unsupported workflow condition term: ' + value);
+}
+
+function evaluate(expression, needs) {
+  const text = stripOuter(expression);
+  const ors = splitTop(text, '||');
+  if (ors.length > 1) return ors.some((part) => evaluate(part, needs));
+  const ands = splitTop(text, '&&');
+  if (ands.length > 1) return ands.every((part) => evaluate(part, needs));
+  return evaluateTerm(text, needs);
+}
+
+const allOk = () => ({
+  detect: { result: 'success', outputs: { action: 'update', mode: 'pr', base: 'abc' } },
+  fetch: { result: 'success' },
+  build: { result: 'success' },
+  verify: { result: 'success' },
+  report: { result: 'success', outputs: { pr: '12', pr_sha: 'deadbeef' } },
+  steps: { pr: { outcome: 'success' } },
+});
+
+test('the push/PR step cannot run when verify failed', () => {
+  const condition = stepIf('ブランチと PR を作る（pr/auto）');
+  const needs = allOk();
+  assert.equal(evaluate(condition, needs), true);
+  needs.verify.result = 'failure';
+  assert.equal(evaluate(condition, needs), false);
+  needs.verify.result = 'cancelled';
+  assert.equal(evaluate(condition, needs), false);
+  needs.verify.result = 'skipped';
+  assert.equal(evaluate(condition, needs), false);
+});
+
+test('the push/PR step is also stopped by a failed build or an unknown mode', () => {
+  const condition = stepIf('ブランチと PR を作る（pr/auto）');
+  const buildFailed = allOk();
+  buildFailed.build.result = 'failure';
+  assert.equal(evaluate(condition, buildFailed), false);
+  const auto = allOk();
+  auto.detect.outputs.mode = 'auto';
+  assert.equal(evaluate(condition, auto), true);
+  const shadow = allOk();
+  shadow.detect.outputs.mode = 'shadow';
+  assert.equal(evaluate(condition, shadow), false);
+  const unexpected = allOk();
+  unexpected.detect.outputs.mode = '';
+  assert.equal(evaluate(condition, unexpected), false);
+});
+
+test('the release job requires a successful verify before merge/tag', () => {
+  const condition = jobIf('release');
+  const needs = allOk();
+  needs.detect.outputs.mode = 'auto';
+  assert.equal(evaluate(condition, needs), true);
+  needs.verify.result = 'failure';
+  assert.equal(evaluate(condition, needs), false);
+  needs.verify.result = 'success';
+  needs.report.outputs.pr = '';
+  assert.equal(evaluate(condition, needs), false);
+});
+
+test('the stopped-run Issue is written for pr/auto after a failed verify', () => {
+  const condition = stepIf('止まった内容を Issue に書く（pr/auto）');
+  const needs = allOk();
+  needs.verify.result = 'failure';
+  assert.equal(evaluate(condition, needs), true);
+  needs.detect.outputs.mode = 'shadow';
+  assert.equal(evaluate(condition, needs), false);
+  assert.match(stepBlock('止まった内容を Issue に書く（pr/auto）'), /PR_OUTCOME: \$\{\{ steps\.pr\.outcome \}\}/);
+});
+
+test('the branch push masks the credential and keeps it out of argv', () => {
+  const block = stepBlock('ブランチと PR を作る（pr/auto）');
+  assert.match(block, /echo "::add-mask::\$AUTH"/);
+  assert.match(block, /echo "::add-mask::\$GH_TOKEN"/);
+  assert.match(block, /export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic \$\{AUTH\}"/);
+  assert.match(block, /git push --force origin "\$BRANCH"/);
+  assert.doesNotMatch(block, /git -c http\.extraheader=/);
+  assert.doesNotMatch(block, /--search "\$TITLE in:title"/);
+});
+
+test('report and release steps use the detected mode, not a re-evaluated env.MODE', () => {
+  assert.doesNotMatch(workflow, /env\.MODE/, 'env.MODE must not gate publish steps');
+  assert.match(stepBlock('報告をまとめる'), /MODE: \$\{\{ needs\.detect\.outputs\.mode \}\}/);
+});

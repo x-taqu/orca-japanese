@@ -93,6 +93,15 @@ function apiBase() {
   return (process.env.GEMINI_API_BASE || 'https://generativelanguage.googleapis.com').replace(/\/$/, '');
 }
 
+export function retryAfterMs(header, now = Date.now()) {
+  const text = String(header ?? '').trim();
+  if (/^\d+$/.test(text)) return Math.min(Number(text) * 1000, 30_000);
+  // RFC 7231 allows an HTTP-date here; Number('Wed, ...') is NaN, which used to mean "retry now".
+  const date = Date.parse(text);
+  if (Number.isFinite(date)) return Math.max(0, Math.min(date - now, 30_000));
+  return 20_000;
+}
+
 async function callGemini({ key, model, prompt, schemaHint }) {
   const url = apiBase() + '/v1beta/models/' + model + ':generateContent';
   const body = {
@@ -105,6 +114,7 @@ async function callGemini({ key, model, prompt, schemaHint }) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
       body: JSON.stringify(body),
+      redirect: 'error',
       signal: AbortSignal.timeout(180_000),
     });
     if (response.ok) {
@@ -115,8 +125,7 @@ async function callGemini({ key, model, prompt, schemaHint }) {
     const detail = (await response.text()).slice(0, 300);
     if (response.status === 429 || response.status >= 500) {
       if (attempt < 2) {
-        const wait = Number(response.headers.get('retry-after') ?? 20) * 1000;
-        await new Promise((resolve) => setTimeout(resolve, Math.min(wait, 30_000)));
+        await new Promise((resolve) => setTimeout(resolve, retryAfterMs(response.headers.get('retry-after'))));
         continue;
       }
     }
@@ -208,8 +217,12 @@ function runLint(lines) {
   fs.writeFileSync(file, lines.map((line) => '- ' + line.replace(/\n/g, ' ')).join('\n') + '\n');
   try {
     const python = process.platform === 'win32' ? 'python' : 'python3';
+    // The reference linter never decides whether a fix is accepted, so it must not inherit the
+    // API keys that are present in this step's environment.
+    const env = Object.fromEntries(Object.entries(process.env)
+      .filter(([name]) => !/(?:KEY|TOKEN|SECRET|PASSWORD|CREDENTIAL)/i.test(name)));
     const output = execFileSync(python, [script, '--json', '--doc-type', 'pr', file],
-      { encoding: 'utf8', timeout: 120_000 });
+      { encoding: 'utf8', timeout: 120_000, env });
     const result = JSON.parse(output);
     return {
       available: true,
@@ -244,9 +257,10 @@ async function fix(args) {
   const baseMachine = args.baseMachine && fs.existsSync(args.baseMachine) ? readJson(args.baseMachine) : {};
   const dictionary = readJson(args.dictionary);
   let rules = null;
+  let rulesError = null;
   if (args.app) {
     try { rules = readPackRules({ orcaDir: args.app }); }
-    catch (error) { console.warn('Pack rules unavailable: ' + String(error.message || error).slice(0, 160)); }
+    catch (error) { rulesError = String(error.message || error).slice(0, 160); }
   }
   const changed = changedKeys(machine, baseMachine);
   const selected = args.changed && fs.existsSync(args.changed)
@@ -261,6 +275,19 @@ async function fix(args) {
   const report = { mode: 'fix', status: 'noop', changedKeys: selected.length, requested: entries.length,
     accepted: [], rejected: [], model: null, usage: null, lint: { available: false } };
   if (entries.length === 0) return report;
+  // Without the pack rules, validateFix would silently lose the bidi/newline checks. A fix
+  // that cannot be fully validated is not applied at all (fail closed, no dictionary write).
+  if (args.app && !rules) {
+    report.status = 'failed';
+    report.reason = 'pack rules unavailable; no fix was applied'
+      + (rulesError ? ': ' + rulesError : '');
+    return report;
+  }
+  if (!args.app) {
+    report.status = 'failed';
+    report.reason = '--app is required to validate fixes; no fix was applied';
+    return report;
+  }
 
   const key = readKey();
   if (!key) {
@@ -320,15 +347,60 @@ async function fix(args) {
   return report;
 }
 
+// The verifier is the last gate before an automatic merge, so an unexpected shape stops the
+// run instead of being read as "no problems found".
+export function missingChangedKeys(changed, ja, en) {
+  return (Array.isArray(changed) ? changed : []).filter((key) => typeof key === 'string'
+    && (typeof ja?.[key] !== 'string' || typeof en?.[key] !== 'string'));
+}
+
+export function readCriticalPayload(payload, chunkKeys) {
+  if (!Array.isArray(payload?.critical)) {
+    return { ok: false, reason: 'response has no "critical" array', critical: [] };
+  }
+  const unknown = payload.critical.filter((item) => !chunkKeys.has(item?.key));
+  if (unknown.length > 0) {
+    return {
+      ok: false,
+      reason: 'response reported keys that are not in this batch (e.g. '
+        + String(unknown[0]?.key ?? '(no key)').slice(0, 80) + ')',
+      critical: [],
+    };
+  }
+  return {
+    ok: true,
+    critical: payload.critical.map((item) => ({
+      key: item.key,
+      problem: String(item.problem ?? '').slice(0, 500),
+    })),
+  };
+}
+
 async function verify(args) {
   const ja = flatten(readJson(args.ja));
   const en = flatten(readJson(args.en));
-  const changedKeysList = readJson(args.changed).filter((key) => typeof ja[key] === 'string' && typeof en[key] === 'string');
-  const entries = changedKeysList.map((key) => ({ key, english: en[key], japanese: ja[key] }));
+  const changed = readJson(args.changed);
   const report = {
-    mode: 'verify', status: 'noop', changedKeys: changedKeysList.length, checked: entries.length,
+    mode: 'verify', status: 'noop', changedKeys: Array.isArray(changed) ? changed.length : 0, checked: 0,
     batches: 0, critical: [], model: null, requestedModel: null, fallback: false, usage: null,
   };
+  if (!Array.isArray(changed)) {
+    report.status = 'failed';
+    report.reason = 'changed.json is not an array';
+    return report;
+  }
+  // A key that DeepL changed but that cannot be found in the final files was not verified at
+  // all. That is a broken input, not a reason to report "nothing to check" (noop).
+  const absent = missingChangedKeys(changed, ja, en);
+  if (absent.length > 0) {
+    report.status = 'failed';
+    report.reason = absent.length + ' changed keys are missing from ja.json or en.json (e.g. '
+      + absent.slice(0, 3).join(', ') + ')';
+    return report;
+  }
+  const changedKeysList = changed.filter((key) => typeof ja[key] === 'string' && typeof en[key] === 'string');
+  const entries = changedKeysList.map((key) => ({ key, english: en[key], japanese: ja[key] }));
+  report.checked = entries.length;
   if (entries.length === 0) return report;
   if (entries.length > MAX_VERIFY_ENTRIES) {
     report.status = 'failed';
@@ -372,11 +444,13 @@ async function verify(args) {
       return report;
     }
     const chunkKeys = new Set(chunk.map((entry) => entry.key));
-    for (const item of Array.isArray(payload.critical) ? payload.critical : []) {
-      if (chunkKeys.has(item?.key)) {
-        critical.push({ key: item.key, problem: String(item.problem ?? '').slice(0, 500) });
-      }
+    const classified = readCriticalPayload(payload, chunkKeys);
+    if (!classified.ok) {
+      report.status = 'failed';
+      report.reason = 'batch ' + (index + 1) + '/' + chunks.length + ': ' + classified.reason;
+      return report;
     }
+    critical.push(...classified.critical);
   }
   report.model = [...usedModels].join(', ');
   report.fallback = [...usedModels].some((model) => model !== models[0]);

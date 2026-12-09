@@ -5,11 +5,9 @@ import { renderPrBody } from './pr-body.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import os from 'node:os';
-import { createRequire } from 'node:module';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
 
-const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BUNDLED_PATH = path.join(ROOT, 'translations', 'dictionary.ja.json');
 const MACHINE_PATH = path.join(ROOT, 'translations', 'machine.ja.json');
@@ -109,43 +107,18 @@ function setPath(target, dotted, value) {
   node[leaf] = value;
 }
 
-// ミニファイされた JS の文字列（バッククォート/シングル/ダブル）を飛ばしながら
-// 対応する閉じ波括弧を探し、オブジェクトリテラルを切り出す。
-function extractObjectLiteral(source, openBrace) {
-  let depth = 0;
-  for (let i = openBrace; i < source.length; i += 1) {
-    const c = source[i];
-    if (c === '`' || c === '"' || c === "'") {
-      const quote = c;
-      i += 1;
-      while (i < source.length) {
-        if (source[i] === '\\') { i += 2; continue; }
-        if (source[i] === quote) break;
-        i += 1;
-      }
-      continue;
-    }
-    if (c === '{') depth += 1;
-    else if (c === '}') {
-      depth -= 1;
-      if (depth === 0) return source.slice(openBrace, i + 1);
-    }
-  }
-  throw new Error('英語カタログのオブジェクト終端が見つかりません');
-}
-
 // i18n-*.js に埋め込まれた eager 英語カタログ（例: De={...}）を取り出す。
-function readEnglishFromRendererJs(file) {
+// 上流のファイルはデータとしてだけ読み、JavaScript として評価しない。式や関数呼び出しが
+// 混ざっていたら読めないものとして止める（実行はしない）。
+export function readEnglishFromRendererJs(file) {
   const source = fs.readFileSync(file, 'utf8');
   const ref = /englishResources\s*:\s*([A-Za-z_$][\w$]*)/.exec(source);
   if (!ref) return null;
-  const name = ref[1];
-  const def = new RegExp(`(?:^|[^\\w$])${name.replace(/\$/g, '\\$')}\\s*=\\s*\\{`, 'm').exec(source);
-  if (!def) return null;
-  const open = source.indexOf('{', def.index);
-  const literal = extractObjectLiteral(source, open);
-  // Orca 自身のバンドルなので、データリテラルとして安全に評価する。
-  return Function(`"use strict";return (${literal});`)();
+  const declaration = readDataDeclaration(source, ref[1]);
+  if (declaration === null || typeof declaration !== 'object' || Array.isArray(declaration)) {
+    throw new Error('英語カタログがデータリテラルではありません: ' + path.basename(file));
+  }
+  return assertStringCatalog(resolveDataRefs(declaration, source), 'Renderer English catalog');
 }
 
 // ミニファイされた JS のバッククォート文字列に含まれるエスケープを復元する。
@@ -194,7 +167,7 @@ function readChunkDefaults(assets) {
   return { defaults, fileCount };
 }
 
-function readEnglishCatalog(assets, explicitAssets) {
+export function readEnglishCatalog(assets, explicitAssets) {
   // 将来のバージョンで en-*.json が同梱されるようになった場合はそれを優先。
   const jsonEn = fs.readdirSync(assets).filter((f) => /^en-[A-Za-z0-9_-]+\.json$/.test(f));
   let eager = null;
@@ -280,8 +253,6 @@ function openOrcaArchive(orcaDir) {
       chunkNames: [...new Set([...unpacked, ...packed])],
       // 1.4.295 以降は英語カタログが out/main/chunks のデータファイル（en-*.json）になる。
       chunkFileNames: [...new Set([...unpackedFiles, ...packedFiles])],
-      // require で実行できるのは展開済みのファイルだけ（asar の中には届かない）。
-      unpackedChunkNames: unpacked,
       chunkSource(name) {
         const local = path.join(chunks, name);
         if (fs.existsSync(local)) return fs.readFileSync(local, 'utf8');
@@ -512,27 +483,11 @@ function readLocaleCatalogs(archive) {
   };
 }
 
-function readMainCatalogs(archive) {
-  // 旧経路は require でチャンクを実行するので、asar の中の名前は候補にしない
-  // （展開済みのフォルダにしか届かないため）。
-  const files = archive.unpackedChunkNames.filter((file) => /^ja-[\w-]+\.js$/.test(file));
-  // 1.4.280 までは en-*.js の参照のすぐ後ろに translatablePaths があった。1.4.285 では参照だけが
-  // 残って規則が別チャンクへ移ったので、参照 → chunks 直下の en-*.js の順に探す。
-  const referenced = /chunks\/(en-[\w-]+\.js).{0,60}translatablePaths:/.exec(archive.main)?.[1]
-    ?? /chunks\/(en-[\w-]+\.js)/.exec(archive.main)?.[1];
-  const listed = archive.unpackedChunkNames.filter((file) => /^en-[\w-]+\.js$/.test(file));
-  const englishes = files.length === 1 ? [referenced, ...listed] : [];
-  // require で読む前に、展開済みのフォルダに実際にあるかをもう一度確かめる。
-  const english = englishes.find((file) => file && fs.existsSync(path.join(archive.chunks, file)));
-  if (english) {
-    return {
-      en: flatten(require(path.join(archive.chunks, english)).default),
-      ja: flatten(require(path.join(archive.chunks, files[0])).default),
-      enFile: english,
-    };
-  }
-  // 1.4.290 以降は en-*.js / ja-*.js のチャンクが無くなり、言語ごとのデータが
-  // 遅延読み込みのチャンクへ移った。同じ版のファイルから読む。
+export function readMainCatalogs(archive) {
+  // 1.4.290 以降は言語ごとのカタログが遅延読み込みのチャンクにデータとして埋め込まれる。
+  // 1.4.279〜1.4.285 の en-*.js / ja-*.js チャンクは require でしか読めず、上流のコードを
+  // DeepL/Gemini の鍵と同じ job で実行することになる。その経路は持たない。
+  // 該当する古い版は手作業で作り直す（docs/automation.md）。
   return readLocaleCatalogs(archive);
 }
 
@@ -643,6 +598,7 @@ function writePackageFiles(outDir, orcaVersion, versionOverride) {
   if (versionOverride) manifest.version = versionOverride;
   fs.writeFileSync(published, JSON.stringify(manifest, null, 2) + '\n');
   fs.cpSync(path.join(TEMPLATES, 'assets'), path.join(outDir, 'assets'), { recursive: true });
+  return manifest.version;
 }
 
 // Read the catalogs without building, for the comparison and verification tools.
@@ -650,9 +606,14 @@ export function readOrcaCatalogs({ orcaDir, assets: explicitAssets } = {}) {
   const inputs = findOrcaInputs(explicitAssets, orcaDir);
   const archive = openOrcaArchive(inputs.orcaDir);
   const main = readMainCatalogs(archive);
+  // The build translates the renderer defaults as well as the main catalog, so the
+  // verification tools must see the same set. Keep the renderer keys separately too.
+  const renderer = readEnglishCatalog(inputs.assets, explicitAssets);
+  const rendererEn = flatten(renderer.catalog);
   return {
     version: archive.version,
-    en: main.en,
+    en: { ...rendererEn, ...main.en },
+    rendererEn,
     ja: main.ja,
     enFile: main.enFile,
     assets: inputs.assets,
@@ -811,7 +772,7 @@ export async function build(args = {}) {
 
   writeJson(MACHINE_PATH, machine);
   writeJson(MISSING_PATH, missing);
-  writeJson(INFO_PATH, {
+  const nextInfo = {
     orcaVersion: archive.version,
     jaCatalog: path.basename(jaBest.file),
     enCatalog: main.enFile,
@@ -829,14 +790,22 @@ export async function build(args = {}) {
     deeplBilledCharacters: billedCharacters,
     formatRejections,
     rejectedMachine,
-  });
-  writePackageFiles(outDir, archive.version, args.version);
+  };
+  // A rebuild that produced the same record must not dirty the file just to change builtAt;
+  // otherwise a force re-run of the same version would need a version bump for nothing.
+  const previousInfo = (() => {
+    try { return JSON.parse(fs.readFileSync(INFO_PATH, 'utf8')); } catch { return null; }
+  })();
+  const unchanged = previousInfo
+    && JSON.stringify({ ...nextInfo, builtAt: previousInfo.builtAt }) === JSON.stringify(previousInfo);
+  writeJson(INFO_PATH, unchanged ? previousInfo : nextInfo);
+  const packVersion = writePackageFiles(outDir, archive.version, args.version);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   writeJson(outPath, pack, { compact: true });
   const info = JSON.parse(fs.readFileSync(INFO_PATH, 'utf8'));
   fs.mkdirSync(path.dirname(prBodyPath), { recursive: true });
   fs.writeFileSync(prBodyPath, renderPrBody({ previousMachine: reportBase?.machine ?? previous, machine,
-    previousPack: reportBase?.pack ?? previousPack, pack: packFlat, info, version: manifest.version,
+    previousPack: reportBase?.pack ?? previousPack, pack: packFlat, info, version: packVersion,
     dictionary: bundled, previousDictionary: reportBase?.dictionary,
     previousOrcaVersion: reportBase?.orcaVersion }));
   console.log('PR body: ' + prBodyPath);

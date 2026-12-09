@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { runChecks } from './check.mjs';
+import { catalogProblems, runChecks } from './check.mjs';
 
 const gitleaks = process.env.GITLEAKS || 'gitleaks';
 let available = true;
@@ -32,6 +32,67 @@ test('gitleaks still detects a root secret under a /work/ runner path', { skip: 
     assert.equal(results[0].id, 6);
     assert.equal(results[0].ok, false);
     assert.match(results[0].detail, /^1 findings: github-pat/);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+const stubRules = {
+  isProtected: (key) => key.startsWith('__'),
+  accepts: (value, source) => typeof value === 'string' && value.trim().length > 0
+    && value.length <= Math.max(10, source.length * 3),
+};
+
+test('check 3 compares the final ja.json with every renderer and main key', () => {
+  const en = { 'main.save': 'Save', 'renderer.open': 'Open', '__protected': 'Skip' };
+  const good = catalogProblems({
+    en, rules: stubRules,
+    ja: { main: { save: '保存' }, renderer: { open: '開く' } },
+  });
+  assert.deepEqual(good.problems, []);
+
+  // rendererEn-only key missing: the old check (which iterated ja.json keys only) passed this.
+  const missingRenderer = catalogProblems({ en, rules: stubRules, ja: { main: { save: '保存' } } });
+  assert.ok(missingRenderer.missing.includes('renderer.open'));
+  assert.match(missingRenderer.problems.join(' '), /keys missing from ja\.json/);
+
+  const empty = catalogProblems({
+    en, rules: stubRules,
+    ja: { main: { save: '保存' }, renderer: { open: '   ' } },
+  });
+  assert.ok(empty.empty.includes('renderer.open'));
+  assert.match(empty.problems.join(' '), /empty translations/);
+
+  // A protected key may stay in English and is not reported.
+  assert.equal(catalogProblems({ en, rules: stubRules, ja: {} }).missing.includes('__protected'), false);
+
+  // No rules means the protected/translatable split is unknown; that must stop, not pass.
+  const noRules = catalogProblems({ en, rules: null, ja: {} });
+  assert.match(noRules.problems.join(' '), /coverage rules unavailable/);
+});
+
+test('check 3 fails when the final file is missing or empty even if build-info says 100%', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-check3-test-'));
+  try {
+    fs.mkdirSync(path.join(base, 'locales'), { recursive: true });
+    fs.mkdirSync(path.join(base, 'translations'), { recursive: true });
+    const enFile = path.join(base, 'en.json');
+    fs.writeFileSync(enFile, JSON.stringify({ 'main.save': 'Save', 'renderer.open': 'Open' }));
+    // The old build-info is from before the final rebuild and claims everything is fine.
+    fs.writeFileSync(path.join(base, 'translations', 'build-info.json'), JSON.stringify({
+      orcaVersion: '1.4.299', missing: 0, missingMain: 0, coveragePercent: 100,
+      translatedKeys: 2, enKeys: 2, formatRejections: 0,
+    }));
+    fs.writeFileSync(path.join(base, 'locales', 'ja.json'), JSON.stringify({ main: { save: '保存' } }));
+    const results = await runChecks({ work: base, base: 'HEAD', only: '3', en: enFile, rules: stubRules });
+    assert.equal(results[0].id, 3);
+    assert.equal(results[0].ok, false);
+    assert.match(results[0].detail, /renderer\.open/);
+
+    fs.writeFileSync(path.join(base, 'locales', 'ja.json'), '{}');
+    const empty = await runChecks({ work: base, base: 'HEAD', only: '3', en: enFile, rules: stubRules });
+    assert.equal(empty[0].ok, false);
+    assert.match(empty[0].detail, /keys missing/);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
   }
