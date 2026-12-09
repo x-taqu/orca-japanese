@@ -149,6 +149,32 @@ test('missing verifier/fix records are reported as missing, not as a clear resul
   assert.doesNotMatch(body, /重大な誤りなし/);
 });
 
+test('the verifier model and fallback appear for critical results', () => {
+  const dir = fixture({
+    'pr-body.md': '',
+    'checks.md': checksOk,
+    'verify.json': JSON.stringify({
+      status: 'critical', checked: 332, model: 'gemini-3.8-flash',
+      requestedModel: 'gemini-4-hydrogen', fallback: true,
+      critical: [{ key: 'wslMove.repair.confirmAction', problem: 'reversed' }],
+    }),
+    'info.json': '{}',
+    'ja.json': '{}',
+  });
+  try {
+    const body = buildReport({
+      mode: 'pr', version: '1.4.302',
+      prBody: path.join(dir, 'pr-body.md'), checks: path.join(dir, 'checks.md'),
+      verify: path.join(dir, 'verify.json'), info: path.join(dir, 'info.json'),
+      ja: path.join(dir, 'ja.json'),
+    });
+    assert.match(body, /確かめ役：`gemini-3\.8-flash`（希望 `gemini-4-hydrogen` から代替）/);
+    assert.match(body, /重大 1件/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('escapeInline neutralises Markdown structure and mentions', () => {
   const escaped = escapeInline('<b>@user</b> [x](https://y) #1 `code`');
   assert.equal(escaped, '&lt;b&gt;@&#8203;user&lt;/b&gt; &#91;x&#93;&#40;https://y&#41; &#35;1 &#96;code&#96;');

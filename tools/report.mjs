@@ -117,19 +117,31 @@ export function buildReport(args) {
   rest.push('## 訳の確認', '');
   if (!verify.status) {
     rest.push('- 記録なし');
-  } else if (verify.status === 'failed') {
-    rest.push('- 失敗：' + reason(verify.reason) + '。自動マージなし。');
-  } else if (verify.status === 'critical') {
-    rest.push(`- 重大 ${verify.critical.length}件`);
-    for (const item of verify.critical) {
-      rest.push(`  - ${inlineCode(item.key)}：${reason(item.problem)}`);
-    }
-  } else if (verify.status === 'noop') {
-    rest.push('- 変更なし。確認は未実行。');
-  } else if (verify.status === 'clear') {
-    rest.push(`- ${verify.checked ?? 0}件を確認。重大な誤りなし。モデル ${inlineCode(verify.model ?? '?')}${verify.fallback ? '（代替）' : ''}`);
   } else {
-    rest.push('- 結果：' + escapeInline(verify.status));
+    if (verify.model) {
+      const first = verify.firstModel && verify.firstModel !== verify.model
+        ? `。初回：${inlineCode(verify.firstModel)}${verify.firstFallback ? '（代替）' : ''}` : '';
+      rest.push(`- 確かめ役：${inlineCode(verify.model)}${verify.fallback
+        ? `（希望 ${inlineCode(verify.requestedModel ?? '?')} から代替）` : ''}${first}`);
+    }
+    if (verify.skippedEnglish) rest.push(`- 英語のまま ${verify.skippedEnglish}件（検索キーワード）`);
+    if (verify.retried) {
+      rest.push(`- 再確認：${verify.retried.keys}件を直し、${verify.retried.accepted}件を採用（${verify.retried.status}）`);
+    }
+    if (verify.status === 'failed') {
+      rest.push('- 失敗：' + reason(verify.reason) + '。自動マージなし。');
+    } else if (verify.status === 'critical') {
+      rest.push(`- 重大 ${verify.critical.length}件`);
+      for (const item of verify.critical) {
+        rest.push(`  - ${inlineCode(item.key)}：${reason(item.problem)}`);
+      }
+    } else if (verify.status === 'noop') {
+      rest.push('- 変更なし。確認は未実行。');
+    } else if (verify.status === 'clear') {
+      rest.push(`- ${verify.checked ?? 0}件を確認。重大な誤りなし。`);
+    } else {
+      rest.push('- 結果：' + escapeInline(verify.status));
+    }
   }
   rest.push('');
 

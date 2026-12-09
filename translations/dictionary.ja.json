@@ -507,31 +507,38 @@
   },
   "auto.components.status.bar.StatusBar.claudeUseSingleKindTooltip": {
     "source": "Uses 1 of {{count}} {{kind}}",
-    "translation": "{{kind}}（残り {{count}}）を1つ使います"
+    "translation": "{{kind}}（残り {{count}}）を1回使います",
+    "override": true
   },
   "auto.components.status.bar.StatusBar.claudeUseMultiKindTooltip": {
-    "source": "Uses 1 of {{count}} limit resets",
-    "translation": "上限リセット（残り {{count}}）を1つ使います"
+    "source": "Uses 1 of {{count}} resets",
+    "translation": "リセット（残り {{count}}回）を1回使います",
+    "override": true
   },
   "auto.components.status.bar.StatusBar.claudeUseMultiKindTooltip_one": {
-    "source": "Uses 1 of {{count}} limit reset",
-    "translation": "上限リセット（残り {{count}}）を1つ使います"
+    "source": "Uses 1 of {{count}} reset",
+    "translation": "リセット（残り {{count}}回）を1回使います",
+    "override": true
   },
   "auto.components.status.bar.StatusBar.claudeUseMultiKindTooltip_other": {
-    "source": "Uses 1 of {{count}} limit resets",
-    "translation": "上限リセット（残り {{count}}）を1つ使います"
+    "source": "Uses 1 of {{count}} resets",
+    "translation": "リセット（残り {{count}}回）を1回使います",
+    "override": true
   },
   "auto.components.status.bar.StatusBar.useResetTooltip": {
-    "source": "Uses 1 of {{count}} reset credits",
-    "translation": "リセットクレジット（残り {{count}}）を1つ使います"
+    "source": "Uses 1 of {{count}} resets",
+    "translation": "リセット（残り {{count}}回）を1回使います",
+    "override": true
   },
   "auto.components.status.bar.StatusBar.useResetTooltip_one": {
-    "source": "Uses 1 of {{count}} reset credit",
-    "translation": "リセットクレジット（残り {{count}}）を1つ使います"
+    "source": "Uses 1 of {{count}} reset",
+    "translation": "リセット（残り {{count}}回）を1回使います",
+    "override": true
   },
   "auto.components.status.bar.StatusBar.useResetTooltip_other": {
-    "source": "Uses 1 of {{count}} reset credits",
-    "translation": "リセットクレジット（残り {{count}}）を1つ使います"
+    "source": "Uses 1 of {{count}} resets",
+    "translation": "リセット（残り {{count}}回）を1回使います",
+    "override": true
   },
   "auto.components.status.bar.StatusBar.claudeConfirmAccountResetCount": {
     "source": "This uses one of {{count}} {{kind}} for {{account}} and {{effect}}.",
@@ -773,5 +780,20 @@
   "components.native-chat.mcp.summary.needsAuth_one": {
     "source": "{{count}} needs sign-in",
     "translation": "{{count}}件はサインインが必要です"
+  },
+  "wslMove.repair.confirmAction": {
+    "source": "Repair for the move",
+    "translation": "修復して移動できるようにする",
+    "override": true
+  },
+  "components.settings.RepositoryHooksSection.keywordTrust": {
+    "source": "trust",
+    "translation": "信頼",
+    "override": true
+  },
+  "components.settings.RepositoryHooksSection.keywordRevoke": {
+    "source": "revoke",
+    "translation": "取り消し",
+    "override": true
   }
 }

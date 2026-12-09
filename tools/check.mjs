@@ -555,7 +555,10 @@ export async function runChecks(args) {
         ok = true;
         detail = 'no changed entries to verify';
       } else {
-        detail = report.status + ': ' + String(report.reason ?? (report.critical ?? []).map((item) => item.key).join(', ')).slice(0, 200);
+        const model = report.model
+          ? '; model ' + report.model + (report.fallback ? ' (fallback from ' + (report.requestedModel ?? 'requested model') + ')' : '')
+          : '';
+        detail = report.status + ': ' + String(report.reason ?? (report.critical ?? []).map((item) => item.key).join(', ')).slice(0, 160) + model;
       }
     } catch (error) {
       detail = String(error.message || error).slice(0, 200);
