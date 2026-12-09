@@ -21,6 +21,36 @@ test('rejects a missing, an extra, or a duplicated tag', () => {
   assert.equal(preservesFormat(en, 'Open <b>{{file}}</b> in <i><i>{{app}}</i></i>'), false);
 });
 
+test('allows reordering whole independent tag pairs', () => {
+  const source = '<tool>{{tool}}</tool> for <task>{{task}}</task>';
+  const ja = '<task>{{task}}</task> の <tool>{{tool}}</tool>';
+  assert.equal(preservesFormat(source, ja), true);
+});
+
+test('rejects a closing tag before its opening tag', () => {
+  assert.equal(preservesFormat('<b>保存</b>', '</b>保存<b>'), false);
+});
+
+test('rejects crossed opening and closing tags', () => {
+  assert.equal(preservesFormat('<b>A</b> <i>B</i>', '<b>A</i> <i>B</b>'), false);
+});
+
+test('rejects swapped attribute values on same-name tags', () => {
+  const source = '<a href="x">A</a> <a href="y">B</a>';
+  const ja = '<a href="y">A</a> <a href="x">B</a>';
+  assert.equal(preservesFormat(source, ja), false);
+  assert.equal(preservesFormat('<a href="x" title="t">A</a>', '<a title="t" href="x">A</a>'), false);
+});
+
+test('rejects swapping nested blocks even when each tag is balanced', () => {
+  assert.equal(preservesFormat('<b><i>A</i></b>', '<i><b>A</b></i>'), false);
+});
+
+test('allows reordering standalone and self-closing tags', () => {
+  assert.equal(preservesFormat('<actor/> <count>', '<count> <actor/>'), true);
+  assert.equal(preservesFormat('op://<vault>/x <count>', '<count> op://<vault>/x'), true);
+});
+
 test('rejects changed newline counts and non-string translations', () => {
   assert.equal(preservesFormat('one\ntwo', '一\n二'), true);
   assert.equal(preservesFormat('one\ntwo', '一二'), false);

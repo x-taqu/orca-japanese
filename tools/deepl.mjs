@@ -1,7 +1,7 @@
 import { execFileSync } from 'node:child_process';
 
 const PLACEHOLDER = /\{\{[\s\S]*?\}\}|\$\{[\s\S]*?\}/g;
-const TAG = /<\/?[A-Za-z](?:"[^"]*"|'[^']*'|[^'"<>])*>/g;
+const TAG = /<\/?([A-Za-z][\w:.-]*)(?:"[^"]*"|'[^']*'|[^'"<>])*>/g;
 const PROTECTED_TOKEN = new RegExp([PLACEHOLDER.source, TAG.source, '\n'].join('|'), 'g');
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
@@ -10,10 +10,63 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 // 集合ではなく多重集合（並べ替えた配列）で比べるので、タグの重複や欠落は検出できる。
 const sortedMatches = (text, pattern) => JSON.stringify((text.match(pattern) ?? []).sort());
 
+// 位置の入れ替えは許しても、閉じる前に開く・交差する・属性が入れ替わるのは壊れた書式。
+// タグ名ごとの並び（属性込み）と、開いているタグの親子関係を原文と比べる。
+const tagTokens = (text) => [...text.matchAll(TAG)].map((match) => ({
+  raw: match[0],
+  name: match[1],
+  closing: match[0].startsWith('</'),
+  selfClosing: match[0].endsWith('/>'),
+}));
+
+function tagStructure(text) {
+  const tokens = tagTokens(text);
+  const opens = new Set(tokens.filter((tag) => !tag.closing && !tag.selfClosing).map((tag) => tag.name));
+  const closes = new Set(tokens.filter((tag) => tag.closing).map((tag) => tag.name));
+  const paired = new Set([...opens].filter((name) => closes.has(name)));
+  const stack = [];
+  const parents = {};
+  const seen = {};
+  for (const tag of tokens) {
+    if (tag.selfClosing || !paired.has(tag.name)) continue;
+    if (tag.closing) {
+      if (stack.at(-1) !== tag.name) return null;
+      stack.pop();
+    } else {
+      const index = seen[tag.name] = (seen[tag.name] ?? -1) + 1;
+      parents[tag.name + '#' + index] = stack.at(-1) ?? '';
+      stack.push(tag.name);
+    }
+  }
+  if (stack.length > 0) return null;
+  return parents;
+}
+
+function sameParents(a, b) {
+  const keys = Object.keys(a).sort();
+  const other = Object.keys(b).sort();
+  return keys.length === other.length
+    && keys.every((key, index) => key === other[index] && a[key] === b[key]);
+}
+
+function preservesTagStructure(source, value) {
+  const sourceTags = tagTokens(source);
+  const valueTags = tagTokens(value);
+  const names = new Set([...sourceTags, ...valueTags].map((tag) => tag.name));
+  for (const name of names) {
+    const ordered = (tags) => JSON.stringify(tags.filter((tag) => tag.name === name).map((tag) => tag.raw));
+    if (ordered(sourceTags) !== ordered(valueTags)) return false;
+  }
+  const sourceParents = tagStructure(source);
+  const valueParents = tagStructure(value);
+  return Boolean(sourceParents && valueParents && sameParents(sourceParents, valueParents));
+}
+
 export function preservesFormat(source, value) {
   if (typeof source !== 'string' || typeof value !== 'string') return false;
   return sortedMatches(source, PLACEHOLDER) === sortedMatches(value, PLACEHOLDER)
     && sortedMatches(source, TAG) === sortedMatches(value, TAG)
+    && preservesTagStructure(source, value)
     && (source.match(/\n/g)?.length ?? 0) === (value.match(/\n/g)?.length ?? 0);
 }
 

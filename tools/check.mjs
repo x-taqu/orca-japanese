@@ -11,6 +11,8 @@ import { preservesFormat } from './deepl.mjs';
 
 const MAX_JA_BYTES = 2_600_000;
 const MAX_FIXES = 50;
+// 仕様どおり「50 件以下かつ 1% 以下」。2026-12-08 の build-info にある removed=90 は
+// 1.4.295 を作り直す前の控えが多かったときの記録で、次の 1.4.299 は 15/1,972（0.76%）で通る。
 const MAX_REMOVED = 50;
 const MAX_REMOVED_RATIO = 0.01;
 const MAX_DEEPL_KEYS = 1000;
@@ -237,9 +239,25 @@ export async function runChecks(args) {
       detail = 'skipped on purpose';
     } else {
       const report = path.join(os.tmpdir(), 'ja-pack-gitleaks-' + process.pid + '.json');
+      // app/ is the unpacked Orca app and work/ holds run artifacts; neither is published.
+      // Scan only what ships (and the tools/docs), so a scratch file cannot trip the gate.
+      const config = path.join(os.tmpdir(), 'ja-pack-gitleaks-' + process.pid + '.toml');
+      fs.writeFileSync(config, [
+        '[extend]',
+        'useDefault = true',
+        '',
+        '[allowlist]',
+        "description = 'unpublished scratch folders'",
+        'paths = [',
+        "  '''(^|/)app/''',",
+        "  '''(^|/)work/''',",
+        ']',
+        '',
+      ].join('\n'));
       try {
         execFileSync(args.gitleaks || 'gitleaks',
-          ['detect', '--source', work, '--no-git', '--report-format', 'json', '--report-path', report, '--exit-code', '0'],
+          ['detect', '--source', work, '--config', config, '--no-git',
+            '--report-format', 'json', '--report-path', report, '--exit-code', '0'],
           { encoding: 'utf8', timeout: 300_000, stdio: 'pipe' });
         const findings = fs.existsSync(report) ? JSON.parse(fs.readFileSync(report, 'utf8')) : [];
         const count = Array.isArray(findings) ? findings.length : 0;
@@ -249,6 +267,7 @@ export async function runChecks(args) {
         detail = 'gitleaks could not run: ' + String(error.message || error).slice(0, 160);
       } finally {
         fs.rmSync(report, { force: true });
+        fs.rmSync(config, { force: true });
       }
     }
     results.push({ id: 6, title: 'gitleaks 0件', ok, detail });
@@ -306,7 +325,8 @@ export async function runChecks(args) {
       const report = readJson(args.verify);
       if (report.status === 'clear') {
         ok = true;
-        detail = report.checked + ' entries, model ' + report.model;
+        detail = report.checked + ' entries, model ' + report.model
+          + (report.fallback ? ' (fallback from ' + (report.requestedModel ?? 'requested model') + ')' : '');
       } else if (report.status === 'noop') {
         ok = true;
         detail = 'no changed entries to verify';
@@ -333,7 +353,8 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       ...results.map((result) => `| ${result.id} | ${result.title} | ${result.ok ? 'OK' : '止める'} | ${String(result.detail).replace(/\|/g, '\\|')} |`),
     ];
     const markdown = lines.join('\n');
-    console.log(markdown);
+    // --json is used by the workflow as a machine-readable file: keep stdout pure JSON.
+    if (!args.json) console.log(markdown);
     if (args.report) {
       fs.mkdirSync(path.dirname(path.resolve(args.report)), { recursive: true });
       fs.writeFileSync(args.report, markdown + '\n');

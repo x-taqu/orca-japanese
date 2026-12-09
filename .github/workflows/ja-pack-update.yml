@@ -1,6 +1,6 @@
 name: 日本語パックの版追従
 
-# 毎朝 7:30 JST（22:30 UTC）に最新の正式リリースを見る。いまは shadow（Issue に書くだけ）で動く。
+# 毎朝 7:30 JST（22:30 UTC）に最新の正式リリースを見る。既定は shadow（Issue に書くだけ）。
 on:
   schedule:
     - cron: '30 22 * * *'
@@ -11,21 +11,21 @@ on:
         required: false
         default: ''
       mode:
-        description: 'shadow は Issue に結果だけ書く。pr は公開用の PR を作る。'
+        description: 'shadow は Issue だけ。pr は PR まで。auto は条件が揃えばマージ・タグ・掲載確認まで。'
         type: choice
         options:
           - shadow
           - pr
+          - auto
         default: shadow
       force:
         description: '同じ版でも作り直す'
         type: boolean
         default: false
 
+# 既定は読み取りだけ。書き込みは report と release の job にだけ与える。
 permissions:
-  contents: write
-  pull-requests: write
-  issues: write
+  contents: read
 
 concurrency:
   group: ja-pack-update
@@ -46,6 +46,8 @@ jobs:
       base: ${{ steps.base.outputs.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - id: detect
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -68,6 +70,8 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - name: 7-Zip を用意する
         run: |
           if ! command -v 7z >/dev/null 2>&1; then
@@ -88,12 +92,15 @@ jobs:
           retention-days: 2
 
   # 鍵を使う段：DeepL で新規・変更分を訳し、Gemini で直す。
+  # この job は読み取りトークンだけを持つ（鍵と書き込み権限を同じ job に置かない）。
   build:
     needs: [detect, fetch]
     runs-on: ubuntu-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: orca-app
@@ -134,7 +141,7 @@ jobs:
             work/
           retention-days: 2
 
-  # 確かめ：鍵を使わず、機械で決まる条件だけを見る。AI の確かめ役だけ Gemini を呼ぶ。
+  # 確かめ：AI の前に決定論的チェックを回す。AI は鍵が要るので別 step。
   verify:
     needs: [detect, build]
     runs-on: ubuntu-latest
@@ -145,6 +152,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.detect.outputs.base }}
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: ja-pack
@@ -153,19 +161,32 @@ jobs:
         with:
           name: orca-app
           path: .
-      - name: gitleaks を用意する
+      - name: gitleaks を用意する（チェックサム確認つき）
         run: |
           VERSION=8.30.1
-          curl -sSL "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/gitleaks_${VERSION}_linux_x64.tar.gz" \
-            | sudo tar -xz -C /usr/local/bin gitleaks
+          ARCHIVE="gitleaks_${VERSION}_linux_x64.tar.gz"
+          curl -fsSL -o "$ARCHIVE" "https://github.com/gitleaks/gitleaks/releases/download/v${VERSION}/${ARCHIVE}"
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  ${ARCHIVE}" | sha256sum -c -
+          sudo tar -xzf "$ARCHIVE" -C /usr/local/bin gitleaks
+          rm -f "$ARCHIVE"
           gitleaks version
       - name: 英語の一覧を取り出す
         run: node tools/en-catalog.mjs --orca-dir app --out work/en.json
+      # 費用のかかる AI の前に、機械で決まる条件を先に落とす。
+      - name: 決定論的チェック（AI より先）
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BASE: ${{ needs.detect.outputs.base }}
+        run: |
+          git fetch --no-tags origin main
+          node tools/check.mjs --base "$BASE" --only 1,2,3,4,5,6,7 --app app \
+            --record work/fetch-record.json --info work/build-info-translated.json \
+            --review work/fix-report.json --expect-main "$BASE" --report work/checks.md
       - name: 訳を確かめる（Gemini・確かめ役。直し役の理由は見せない）
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: node tools/review.mjs --mode verify --ja locales/ja.json --en work/en.json --changed work/changed.json --report work/verify-report.json
-      - name: 決定論的チェック
+      - name: 決定論的チェック（AI の結果を含む最終版）
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           BASE: ${{ needs.detect.outputs.base }}
@@ -188,21 +209,29 @@ jobs:
     if: always() && needs.detect.outputs.action == 'update'
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    outputs:
+      pr: ${{ steps.pr.outputs.number }}
     steps:
       # GITHUB_TOKEN では PR を作れない設定のリポジトリがあるため、PAT があれば優先する。
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           token: ${{ secrets.JA_PACK_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
+          persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
           name: ja-pack
           path: .
+      # ja-pack-verify の artifact は work/ の中身を直下に持つ。work/ に下ろして揃える。
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         continue-on-error: true
         with:
           name: ja-pack-verify
-          path: .
+          path: work
       - name: 報告をまとめる
         env:
           VERSION: ${{ needs.detect.outputs.version }}
@@ -229,8 +258,9 @@ jobs:
           else
             gh issue create --title "$TITLE" --body-file work/report.md
           fi
-      - name: ブランチと PR を作る（pr）
-        if: env.MODE == 'pr'
+      - name: ブランチと PR を作る（pr/auto）
+        id: pr
+        if: env.MODE != 'shadow' && needs.build.result == 'success'
         env:
           # PR 作成を許可していないリポジトリでは JA_PACK_PUSH_TOKEN を使う。
           GH_TOKEN: ${{ secrets.JA_PACK_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
@@ -241,18 +271,27 @@ jobs:
           git config user.name "x-taqu"
           git config user.email "x-taqu@users.noreply.github.com"
           git checkout -B "$BRANCH"
-          git add -A
-          git commit -m "Orca ${VERSION} に合わせて日本語パックを更新" || echo "変更なし"
-          git push origin "$BRANCH"
+          # artifact の中身を丸ごと足さず、公開してよいファイルだけをコミットする。
+          git add locales/ja.json README.md orca-plugin.json translations
+          if git diff --cached --quiet; then
+            echo "変更なし"
+            echo "number=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git commit -m "Orca ${VERSION} に合わせて日本語パックを更新"
+          AUTH=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic ${AUTH}" push origin "$BRANCH"
           TITLE="Orca ${VERSION} に合わせて日本語パックを更新"
           NUMBER=$(gh pr list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
           if [ -n "$NUMBER" ]; then
             gh pr edit "$NUMBER" --body-file work/report.md
           else
-            gh pr create --title "$TITLE" --body-file work/report.md --base main --head "$BRANCH"
+            URL=$(gh pr create --title "$TITLE" --body-file work/report.md --base main --head "$BRANCH")
+            NUMBER=${URL##*/}
           fi
-      - name: 止まった内容を Issue に書く（pr）
-        if: always() && env.MODE == 'pr'
+          echo "number=$NUMBER" >> "$GITHUB_OUTPUT"
+      - name: 止まった内容を Issue に書く（pr/auto）
+        if: always() && env.MODE != 'shadow'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           VERSION: ${{ needs.detect.outputs.version }}
@@ -265,4 +304,57 @@ jobs:
             else
               gh issue create --title "$TITLE" --body-file work/report.md
             fi
+          fi
+
+  # auto のときだけ、①〜⑦と確かめ役が通った PR をマージし、タグと掲載確認まで進む。
+  release:
+    needs: [detect, build, verify, report]
+    if: always() && needs.detect.outputs.action == 'update' && inputs.mode == 'auto' && needs.report.outputs.pr != '' && needs.build.result == 'success' && needs.verify.result == 'success' && needs.report.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.JA_PACK_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ja-pack
+          path: .
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ja-pack-verify
+          path: work
+      - name: 自動マージ・タグ・掲載確認
+        env:
+          GH_TOKEN: ${{ secrets.JA_PACK_PUSH_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR: ${{ needs.report.outputs.pr }}
+          VERSION: ${{ needs.detect.outputs.version }}
+          BASE: ${{ needs.detect.outputs.base }}
+        run: |
+          node tools/release.mjs --pr "$PR" --orca-version "$VERSION" --base "$BASE" \
+            --checks work/checks.json --verify work/verify-report.json \
+            --report work/release-report.md
+      - name: 止まった内容を Issue に書く（auto）
+        if: failure()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.detect.outputs.version }}
+        run: |
+          TITLE="Orca ${VERSION} の日本語パック（自動処理が止まりました）"
+          if [ ! -f work/release-report.md ]; then
+            printf '# 自動リリース\n\n- 結果：止まりました\n- 理由：Actions のログを見てください。\n' > work/release-report.md
+          fi
+          NUMBER=$(gh issue list --state open --search "$TITLE in:title" --json number --jq '.[0].number // empty')
+          if [ -n "$NUMBER" ]; then
+            gh issue comment "$NUMBER" --body-file work/release-report.md
+          else
+            gh issue create --title "$TITLE" --body-file work/release-report.md
           fi

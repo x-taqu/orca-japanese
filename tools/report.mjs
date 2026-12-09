@@ -47,7 +47,7 @@ lines.push('## 訳の直し（Gemini）', '');
 if (fix.status === 'skipped') lines.push('- 動きませんでした（' + (fix.reason ?? '鍵なし') + '）。直しなしで続けています。');
 else if (fix.status === 'failed') lines.push('- 失敗しました：' + (fix.reason ?? '').slice(0, 400) + '。直しなしで続けています。');
 else {
-  lines.push(`- 採用：${(fix.accepted ?? []).length}件 / 対象：${fix.requested ?? 0}件 / モデル：${fix.model ?? '?'}`);
+  lines.push(`- 採用：${(fix.accepted ?? []).length}件 / 対象：${fix.requested ?? 0}件 / モデル：${fix.model ?? '?'}${fix.fallback ? '（代替モデル）' : ''}`);
   for (const item of (fix.accepted ?? []).slice(0, 50)) {
     lines.push(`  - \`${item.key}\`：${item.before} → ${item.after}（${item.reason || '理由なし'}）`);
   }
@@ -66,13 +66,16 @@ if (verify.status === 'failed') lines.push('- 動きませんでした：' + (ve
 else if (verify.status === 'critical') {
   lines.push(`- 重大と判断：${verify.critical.length}件`);
   for (const item of verify.critical) lines.push(`  - \`${item.key}\`：${item.problem}`);
-} else lines.push(`- ${verify.checked ?? 0}件を見て、重大な誤りはありません（モデル：${verify.model ?? '?'}）。`);
+} else lines.push(`- ${verify.checked ?? 0}件を見て、重大な誤りはありません（モデル：${verify.model ?? '?'}${verify.fallback ? '・代替モデル' : ''}）。`);
 lines.push('');
 
 lines.push('## 次にすること', '');
 if (mode === 'shadow') {
   lines.push('- これは影運転です。パックは公開していません。結果を見て、問題なければこの Issue を閉じてください。');
   lines.push('- 公開するときは、同じ版を `mode=pr` で手動実行します（最初の2版はオーナーがマージ）。');
+} else if (mode === 'auto') {
+  lines.push('- auto のため、条件がすべて揃えば自動でマージ・タグ・掲載確認まで進みます。');
+  lines.push('- 途中で止まったときは PR を残し、Issue に理由を書きます。');
 } else {
   lines.push('- PR のチェックが緑になったら、オーナーが内容を見てマージします。');
 }

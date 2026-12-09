@@ -8,9 +8,9 @@
 
 | 段階 | 何をするか | 鍵 |
 |---|---|---|
-| shadow（いま） | 最新の正式リリースを見て、作り直した結果と確かめを Issue に書く。パックは公開しない | DeepL と Gemini の鍵が要る |
+| shadow（既定） | 最新の正式リリースを見て、作り直した結果と確かめを Issue に書く。パックは公開しない | DeepL と Gemini の鍵が要る |
 | pr | 同じ内容をブランチにコミットして PR を作る。最初の2版はオーナーがマージする | 上と同じ |
-| auto（あとで） | PR のチェックが緑なら自動でマージする | 上と同じ＋マージ用の権限 |
+| auto | PR の条件がすべて通ったときだけ、マージ・タグ・掲載確認まで進む | 上と同じ＋書き込み権限 |
 
 `workflow_dispatch` の `mode` で選びます。既定は `shadow` です。
 
@@ -23,11 +23,15 @@
 3. **build**（鍵あり）— 新規・変更分だけ DeepL で訳し、`locales/ja.json` を作る。
    そのあと Gemini の直し役に渡し、通った直しだけを辞書に足して作り直す。
    `orca-plugin.json` の版を1つ上げる。
-4. **verify** — 英語の一覧を取り出し、Gemini の確かめ役（直し役とは別の呼び出し）に通す。
-   そのあと決定論的チェックを全部回す。
-5. **report** — shadow は Issue、pr は PR にまとめる。
+4. **verify** — 英語の一覧を取り出し、決定論的チェック 1〜7 を先に回す。
+   通ったときだけ Gemini の確かめ役（直し役とは別の呼び出し）に通し、最後に 1〜8 を回す。
+5. **report** — shadow は Issue、pr/auto は PR にまとめる。止まったときは Issue にも書く。
+6. **release**（auto だけ）— 条件がすべて通ったら PR をマージし、`v<パックの版>` のタグを
+   打ち、コミュニティ一覧と mirror の `locales/ja.json` の blob が一致するまで待つ。
 
 鍵を使う job と使わない job は分けてあります。detect と fetch は秘密を渡しません。
+書き込み権限（`contents` / `pull-requests` / `issues` の write）は report と release の job
+だけに与え、checkout は `persist-credentials: false` にしています。
 
 いまの取得は Windows 版（`orca-windows-setup.exe`）だけです。1.4.295 で macOS 版
 （`--platform mac`）から取った英語の一覧と比べ、26,707件がすべて一致したためです。
@@ -41,12 +45,26 @@
 2. 変わってよいファイルだけ（`locales/ja.json`、`README.md`、`orca-plugin.json` の版+1、
    `translations/`）。`tools/` や `.github/` が変わったら止める
 3. `ja.json` が正しい JSON で、欠けが 0、`{{…}}` とタグが英語と一致する
-   （タグは日本語の語順で前後するので、順番ではなく種類と数を比べる）
+   （タグは日本語の語順で前後するので位置は問わないが、種類・数・属性・開閉の入れ子は原文と同じ）
 4. 量が普段どおり（消えた鍵 ≤50 かつ ≤1%、DeepL の新規・変更 ≤1000、課金 ≤100,000 文字、直し ≤50）
 5. `ja.json` が 2.6MB 以下
 6. gitleaks が 0 件
 7. 前の版が掲載済みで、同じ種類の PR がなく、main が動いていない
 8. Gemini の確かめ役が重大な誤りを報告していない
+
+## auto の条件
+
+`mode=auto` でも、次がすべて通ったときだけマージします。1つでも外れたら PR を残し、
+Issue に理由を書きます。
+
+1. 決定論的チェック 1〜7 がすべて OK
+2. 確かめ役（チェック 8）が `clear`（変更がなければ `noop`）
+3. PR が作られていて、build と verify の job が成功している
+4. マージ直前の main が PR の元のままで、`v<パックの版>` のタグがまだ無い
+5. 掲載確認が `listed` になり、mirror の `locales/ja.json` の blob がタグのものと一致する
+
+タグは `v<パックの版>`（例 `v0.2.8`）を main のマージコミットに付けます。
+掲載確認は最長 90 分待ちます（10 分ごと）。`held` / `rejected` はすぐ止めます。
 
 ## 手元で動かす
 
@@ -67,7 +85,11 @@ GEMINI_API_KEY=... node tools/review.mjs --mode verify --ja locales/ja.json --en
   --changed work/changed.json --report work/verify-report.json
 node tools/check.mjs --base origin/main --app app --record work/fetch-record.json \
   --info translations/build-info.json --review work/fix-report.json --verify work/verify-report.json \
-  --report work/checks.md
+  --report work/checks.md --json > work/checks.json
+# auto の判断だけを手元で確かめる（マージ・タグはしない）
+node tools/release.mjs --pr <PR番号> --orca-version 1.4.299 \
+  --checks work/checks.json --verify work/verify-report.json --dry-run
+node tools/listing.mjs --version 0.2.8 --tag v0.2.8 --wait-seconds 0
 ```
 
 詳しくは各ファイルの先頭のコメントを見てください。
@@ -82,13 +104,17 @@ node tools/check.mjs --base origin/main --app app --record work/fetch-record.jso
 通らない候補は捨てます。`tools/yomiyasu/scripts/yomiyasu_lint.py` は参考の記録だけで、
 採用・不採用の条件にはしません。
 
+確かめ役は 300 件ずつに分けて呼び、最大 1,000 件まで見ます。1 回の呼び出しの結果が
+`clear` でも、別のバッチが失敗したら `failed` として自動マージを止めます。
+Hydrogen が使えず代替モデルに切り替わったときは、レポートにモデル名と「代替」を出します。
+
 ## 必要な秘密
 
 | 名前 | 用途 |
 |---|---|
 | `DEEPL_AUTH_KEY` | 新規・変更分の訳 |
 | `GEMINI_API_KEY` | 訳の直し役と確かめ役（無料枠） |
-| `JA_PACK_PUSH_TOKEN`（任意） | pr 段階のブランチ push と PR 作成 |
+| `JA_PACK_PUSH_TOKEN`（任意） | pr/auto 段階のブランチ push、PR 作成、タグの push |
 
 `GITHUB_TOKEN` は Actions が自動で渡します。ただし、リポジトリの設定
 （Settings → Actions → General → Workflow permissions）で

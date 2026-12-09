@@ -12,6 +12,20 @@ const MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash'];
 const MAX_FIXES = 50;
 const MIN_RATIO = 0.3;
 const MAX_RATIO = 3;
+const VERIFY_BATCH_SIZE = 300;
+const MAX_VERIFY_ENTRIES = 1000;
+
+function modelList(args) {
+  if (args.model) return [args.model];
+  const fromEnv = (process.env.GEMINI_MODELS ?? '').split(',').map((model) => model.trim()).filter(Boolean);
+  return fromEnv.length > 0 ? fromEnv : MODELS;
+}
+
+export function chunkEntries(entries, size = VERIFY_BATCH_SIZE) {
+  const chunks = [];
+  for (let start = 0; start < entries.length; start += size) chunks.push(entries.slice(start, start + size));
+  return chunks;
+}
 
 function parseArgs(argv) {
   const args = {};
@@ -215,7 +229,7 @@ async function callWithFallback({ key, models, prompt, schemaHint }) {
   for (const model of models) {
     try {
       const result = await callGemini({ key, model, prompt, schemaHint });
-      return { model, ...result };
+      return { model, requestedModel: models[0], fallback: model !== models[0], ...result };
     } catch (error) {
       lastError = error;
       // A missing model or a refused model key moves on; a rate limit or outage is worth retrying elsewhere too.
@@ -255,9 +269,7 @@ async function fix(args) {
     return report;
   }
 
-  const models = args.model ? [args.model] : (process.env.GEMINI_MODELS ?? '').split(',').filter(Boolean).length
-    ? (process.env.GEMINI_MODELS).split(',').filter(Boolean)
-    : MODELS;
+  const models = modelList(args);
   let result;
   try {
     result = await callWithFallback({
@@ -269,6 +281,8 @@ async function fix(args) {
     return report;
   }
   report.model = result.model;
+  report.requestedModel = result.requestedModel;
+  report.fallback = result.fallback;
   report.usage = result.usage;
 
   let payload;
@@ -310,11 +324,17 @@ async function verify(args) {
   const ja = flatten(readJson(args.ja));
   const en = flatten(readJson(args.en));
   const changedKeysList = readJson(args.changed).filter((key) => typeof ja[key] === 'string' && typeof en[key] === 'string');
-  const entries = changedKeysList
-    .slice(0, 300)
-    .map((key) => ({ key, english: en[key], japanese: ja[key] }));
-  const report = { mode: 'verify', status: 'noop', checked: entries.length, critical: [], model: null, usage: null };
+  const entries = changedKeysList.map((key) => ({ key, english: en[key], japanese: ja[key] }));
+  const report = {
+    mode: 'verify', status: 'noop', changedKeys: changedKeysList.length, checked: entries.length,
+    batches: 0, critical: [], model: null, requestedModel: null, fallback: false, usage: null,
+  };
   if (entries.length === 0) return report;
+  if (entries.length > MAX_VERIFY_ENTRIES) {
+    report.status = 'failed';
+    report.reason = entries.length + ' entries exceed the verification limit of ' + MAX_VERIFY_ENTRIES;
+    return report;
+  }
 
   const key = readKey();
   if (!key) {
@@ -322,32 +342,46 @@ async function verify(args) {
     report.reason = 'GEMINI_API_KEY is not set';
     return report;
   }
-  const models = args.model ? [args.model] : MODELS;
-  let result;
-  try {
-    result = await callWithFallback({
-      key, models, prompt: verifyPrompt(entries), schemaHint: VERIFY_SCHEMA,
-    });
-  } catch (error) {
-    report.status = 'failed';
-    report.reason = String(error.message || error).slice(0, 500);
-    return report;
+  const models = modelList(args);
+  report.requestedModel = models[0];
+  const chunks = chunkEntries(entries);
+  report.batches = chunks.length;
+  const usedModels = new Set();
+  const critical = [];
+  for (const [index, chunk] of chunks.entries()) {
+    let result;
+    try {
+      result = await callWithFallback({
+        key, models, prompt: verifyPrompt(chunk), schemaHint: VERIFY_SCHEMA,
+      });
+    } catch (error) {
+      report.status = 'failed';
+      report.reason = 'batch ' + (index + 1) + '/' + chunks.length + ': '
+        + String(error.message || error).slice(0, 450);
+      return report;
+    }
+    usedModels.add(result.model);
+    report.usage = result.usage ?? report.usage;
+    let payload;
+    try {
+      payload = parseJsonArray(result.text);
+    } catch (error) {
+      report.status = 'failed';
+      report.reason = 'batch ' + (index + 1) + '/' + chunks.length
+        + ' unparseable response: ' + String(error.message || error).slice(0, 250);
+      return report;
+    }
+    const chunkKeys = new Set(chunk.map((entry) => entry.key));
+    for (const item of Array.isArray(payload.critical) ? payload.critical : []) {
+      if (chunkKeys.has(item?.key)) {
+        critical.push({ key: item.key, problem: String(item.problem ?? '').slice(0, 500) });
+      }
+    }
   }
-  report.model = result.model;
-  report.usage = result.usage;
-  let payload;
-  try {
-    payload = parseJsonArray(result.text);
-  } catch (error) {
-    report.status = 'failed';
-    report.reason = 'unparseable response: ' + String(error.message || error).slice(0, 300);
-    return report;
-  }
-  const changedSet = new Set(changedKeysList);
-  report.critical = (Array.isArray(payload.critical) ? payload.critical : [])
-    .filter((item) => changedSet.has(item?.key))
-    .map((item) => ({ key: item.key, problem: String(item.problem ?? '').slice(0, 500) }));
-  report.status = report.critical.length === 0 ? 'clear' : 'critical';
+  report.model = [...usedModels].join(', ');
+  report.fallback = [...usedModels].some((model) => model !== models[0]);
+  report.critical = critical;
+  report.status = critical.length === 0 ? 'clear' : 'critical';
   return report;
 }
 
