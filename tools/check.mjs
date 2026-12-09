@@ -11,14 +11,27 @@ import { preservesFormat } from './deepl.mjs';
 
 const MAX_JA_BYTES = 2_600_000;
 const MAX_FIXES = 50;
-// A single Orca patch may churn 1% / 50 machine entries. When several releases were missed
-// (e.g. 1.4.295 -> 1.4.301), the deletions arrive together, so the allowance grows with the
-// patch gap. It stops growing after 6 versions: a longer gap must not loosen the guard further.
+// Measured on 1.4.295 -> 1.4.301: 34 of 1,972 machine entries (1.72%) over 6 releases. A single
+// patch may churn 1% / 50 entries. The widened allowance stops at 3% / 100 entries, about 1.7x
+// and 3x the measured case. The old 6% would have let a broken extraction pass after a few more
+// releases, because the version gap grows while the recorded version stays put.
 const MAX_REMOVED_PER_VERSION = 50;
 const MAX_REMOVED_RATIO_PER_VERSION = 0.01;
+const MAX_REMOVED_RATIO_CAP = 0.03;
+const MAX_REMOVED_ABSOLUTE_CAP = 100;
 const MAX_REMOVED_VERSIONS = 6;
+const MAX_ENKEY_DROP_RATIO = 0.02;
 const MAX_DEEPL_KEYS = 1000;
 const MAX_DEEPL_CHARS = 100_000;
+
+const BINARY_EXTENSIONS = new Set([
+  '.png', '.jpg', '.jpeg', '.gif', '.webp', '.ico', '.icns', '.bmp', '.tiff',
+  '.woff', '.woff2', '.ttf', '.otf', '.eot', '.mp3', '.mp4', '.webm', '.wav', '.ogg',
+  '.pdf', '.zip', '.gz', '.7z', '.bz2', '.xz', '.dll', '.exe', '.node', '.wasm',
+  '.pak', '.bin', '.dat', '.db', '.so', '.dylib', '.pfx', '.p12', '.jar', '.class',
+  '.o', '.a', '.lib', '.msi', '.dmg', '.crx', '.blob', '.snapshot',
+]);
+const KEY_CHAR = /[A-Za-z0-9_.$-]/;
 
 function parseArgs(argv) {
   const args = { only: null };
@@ -92,26 +105,32 @@ function parseVersion(text) {
 // How many patch releases were skipped between the recorded pack (base) and this build.
 // Only same major.minor versions are compared; anything else (or a missing record) is
 // treated as a single-version change, which keeps the strict 1% / 50 limit.
-export function removedLimits({ previousVersion, version } = {}) {
+// `strict` is used when a removed key can still be found in the extracted app; that looks like
+// an extraction miss, so the widened allowance is not applied no matter how old the base is.
+export function removedLimits({ previousVersion, version, strict = false } = {}) {
   const previous = parseVersion(previousVersion ?? '');
   const current = parseVersion(version ?? '');
   let gap = 1;
   if (previous && current && previous[0] === current[0] && previous[1] === current[1]) {
     gap = Math.max(1, current[2] - previous[2]);
   }
-  const versions = Math.min(gap, MAX_REMOVED_VERSIONS);
+  const versions = strict ? 1 : Math.min(gap, MAX_REMOVED_VERSIONS);
   return {
     gap,
     versions,
-    ratio: MAX_REMOVED_RATIO_PER_VERSION * versions,
-    absolute: MAX_REMOVED_PER_VERSION * versions,
+    strict,
+    ratio: strict ? MAX_REMOVED_RATIO_PER_VERSION
+      : Math.min(MAX_REMOVED_RATIO_PER_VERSION * versions, MAX_REMOVED_RATIO_CAP),
+    absolute: strict ? MAX_REMOVED_PER_VERSION
+      : Math.min(MAX_REMOVED_PER_VERSION * versions, MAX_REMOVED_ABSOLUTE_CAP),
   };
 }
 
-export function removedProblems({ removed, previousCount, previousVersion, version }) {
-  const limits = removedLimits({ previousVersion, version });
+export function removedProblems({ removed, previousCount, previousVersion, version, strict = false }) {
+  const limits = removedLimits({ previousVersion, version, strict });
   const problems = [];
-  const scale = limits.versions > 1 ? '（' + limits.versions + '版分）' : '';
+  const scale = limits.strict ? '（取り出し漏れの疑い・1版基準）'
+    : limits.versions > 1 ? '（' + limits.versions + '版分）' : '';
   if (removed > limits.absolute) {
     problems.push('removed=' + removed + ' > ' + limits.absolute + scale);
   }
@@ -120,6 +139,68 @@ export function removedProblems({ removed, previousCount, previousVersion, versi
       + (limits.ratio * 100) + '%' + scale);
   }
   return { problems, limits };
+}
+
+function isScannable(file) {
+  return !BINARY_EXTENSIONS.has(path.extname(file).toLowerCase());
+}
+
+function containsBounded(text, key) {
+  let at = text.indexOf(key);
+  while (at !== -1) {
+    const before = at === 0 ? '' : text[at - 1];
+    const after = at + key.length >= text.length ? '' : text[at + key.length];
+    if (!KEY_CHAR.test(before) && !KEY_CHAR.test(after)) return true;
+    at = text.indexOf(key, at + 1);
+  }
+  return false;
+}
+
+// If a key vanished from the parsed catalog but its name is still present in the extracted app,
+// the extraction probably missed it. Scanning the actual app (app.asar and app.asar.unpacked)
+// keeps this judgement independent of the version gap.
+export function findKeyResiduals(appDir, keys) {
+  const wanted = [...new Set(keys)].filter((key) => typeof key === 'string' && key.length > 0);
+  const result = { checked: wanted.length, found: [], files: 0, scanned: wanted.length === 0 };
+  if (!appDir || wanted.length === 0 || !fs.existsSync(appDir)) return result;
+  const files = [];
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      let stat;
+      try { stat = fs.statSync(full); } catch { continue; }
+      if (stat.isDirectory()) walk(full);
+      else if (stat.isFile() && isScannable(full)) files.push(full);
+    }
+  };
+  try { walk(path.resolve(appDir)); } catch { return result; }
+  if (files.length === 0) return result;
+  result.scanned = true;
+  result.files = files.length;
+  const found = new Set();
+  for (const file of files) {
+    let text;
+    try { text = fs.readFileSync(file).toString('latin1'); } catch { continue; }
+    for (const key of wanted) {
+      if (found.has(key)) continue;
+      if (containsBounded(text, key)) found.add(key);
+    }
+    if (found.size === wanted.length) break;
+  }
+  result.found = [...found];
+  return result;
+}
+
+// Extraction can also fail in a way that drops English strings that were never machine
+// translated. A large drop in the main catalog count is a second signal, independent of #3
+// (which compares against the same parsed catalog).
+export function enKeyProblems({ baseInfo, info } = {}) {
+  const base = Number(baseInfo?.enKeys);
+  const now = Number(info?.enKeys);
+  if (!Number.isFinite(base) || base <= 0 || !Number.isFinite(now)) return [];
+  const floor = Math.floor(base * (1 - MAX_ENKEY_DROP_RATIO));
+  if (now < floor) return ['enKeys ' + now + ' < ' + floor + '（2%超の減少）'];
+  return [];
 }
 
 // Check #3 against the final locales/ja.json itself, not only against the build numbers.
@@ -292,26 +373,45 @@ export async function runChecks(args) {
       const cache = info.machineCache ?? {};
       let previousCount = 0;
       let previousVersion = '';
+      let baseInfo = null;
+      let baseMachine = null;
       try {
-        previousCount = Object.keys(JSON.parse(git(work, ['show', args.base + ':translations/machine.ja.json']))).length;
-        previousVersion = JSON.parse(git(work, ['show', args.base + ':translations/build-info.json'])).orcaVersion ?? '';
+        baseInfo = JSON.parse(git(work, ['show', args.base + ':translations/build-info.json']));
+        previousVersion = baseInfo.orcaVersion ?? '';
+      } catch { /* first build */ }
+      try {
+        baseMachine = JSON.parse(git(work, ['show', args.base + ':translations/machine.ja.json']));
+        previousCount = Object.keys(baseMachine).length;
       } catch { /* first build */ }
       const removed = cache.removed ?? 0;
-      const removal = removedProblems({ removed, previousCount, previousVersion, version });
+      // A machine key that is no longer in the parsed catalog but is still in the app points to
+      // an extraction miss. Do not trust the version-gap allowance in that case.
+      const vanished = baseMachine && en ? Object.keys(baseMachine).filter((key) => !Object.hasOwn(en, key)) : [];
+      const residual = vanished.length > 0 ? findKeyResiduals(args.app, vanished)
+        : { checked: 0, found: [], files: 0, scanned: true };
+      const strict = removed > 0 && (Boolean(baseMachine && en) === false
+        || residual.found.length > 0 || residual.scanned === false);
+      const removal = removedProblems({ removed, previousCount, previousVersion, version, strict });
       problems.push(...removal.problems);
-      if (removal.problems.length === 0) {
-        detail = 'removed ' + removed + '/' + previousCount + ' (limit '
-          + removal.limits.absolute + ' / ' + (removal.limits.ratio * 100).toFixed(0) + '% '
-          + (removal.limits.versions > 1 ? 'for ' + removal.limits.versions + ' versions' : 'per version') + ')';
-      }
+      const enInfo = Number.isFinite(Number(finalInfo?.enKeys)) ? finalInfo : info;
+      problems.push(...enKeyProblems({ baseInfo, info: enInfo }));
+      const residualText = vanished.length === 0 ? 'residual none'
+        : residual.found.length > 0 ? 'residual ' + residual.found.length + '/' + residual.checked
+          + ' (e.g. ' + residual.found[0] + ')'
+          : residual.scanned ? 'residual 0/' + residual.checked : 'residual unchecked';
       if ((info.deeplTranslatedKeys ?? 0) > MAX_DEEPL_KEYS) problems.push('DeepL keys=' + info.deeplTranslatedKeys);
       if ((info.deeplBilledCharacters ?? 0) > MAX_DEEPL_CHARS) problems.push('DeepL chars=' + info.deeplBilledCharacters);
       let fixes = 0;
       try { fixes = readJson(args.review).accepted.length; } catch { /* no fix run */ }
       if (fixes > MAX_FIXES) problems.push('fixes=' + fixes);
+      const limitsText = removal.limits.absolute + ' / ' + (removal.limits.ratio * 100).toFixed(0) + '% '
+        + (removal.limits.versions > 1 ? 'for ' + removal.limits.versions + ' versions' : 'per version')
+        + (removal.limits.strict ? ', strict' : '');
+      detail = (problems.length > 0 ? problems.join(', ') + '; ' : '')
+        + 'removed ' + removed + '/' + previousCount + ' (limit ' + limitsText + '); ' + residualText;
     }
     results.push({ id: 4, title: '量が普段どおり', ok: ok && problems.length === 0,
-      detail: problems.join(', ') || detail });
+      detail: detail || problems.join(', ') });
   }
 
   // 5. The published translation stays under the listing size that has worked.

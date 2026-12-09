@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { catalogProblems, removedLimits, removedProblems, runChecks } from './check.mjs';
+import { catalogProblems, enKeyProblems, findKeyResiduals, removedLimits, removedProblems, runChecks } from './check.mjs';
 
 const gitleaks = process.env.GITLEAKS || 'gitleaks';
 let available = true;
@@ -43,43 +43,152 @@ const stubRules = {
     && value.length <= Math.max(10, source.length * 3),
 };
 
-test('removed limits cover the patch gap and stop growing after 6 versions', () => {
+test('removed limits grow by patch gap, then stop at 3% / 100', () => {
   assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.296' }),
-    { gap: 1, versions: 1, ratio: 0.01, absolute: 50 });
+    { gap: 1, versions: 1, strict: false, ratio: 0.01, absolute: 50 });
+  assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.297' }),
+    { gap: 2, versions: 2, strict: false, ratio: 0.02, absolute: 100 });
+  assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.298' }),
+    { gap: 3, versions: 3, strict: false, ratio: 0.03, absolute: 100 });
   const six = removedLimits({ previousVersion: '1.4.295', version: '1.4.301' });
-  assert.equal(six.gap, 6);
-  assert.equal(six.versions, 6);
-  assert.equal(six.ratio, 0.06);
-  assert.equal(six.absolute, 300);
+  assert.deepEqual(six, { gap: 6, versions: 6, strict: false, ratio: 0.03, absolute: 100 });
   const long = removedLimits({ previousVersion: '1.4.289', version: '1.4.301' });
   assert.equal(long.gap, 12);
-  assert.equal(long.versions, 6);
-  // A different major/minor (or a missing record) is treated as a single version: strict side.
+  assert.equal(long.ratio, 0.03);
+  assert.equal(long.absolute, 100);
+  // A different major/minor, a missing record, or an older manual version: strict side.
   assert.deepEqual(removedLimits({ previousVersion: '1.3.999', version: '1.4.301' }),
-    { gap: 1, versions: 1, ratio: 0.01, absolute: 50 });
+    { gap: 1, versions: 1, strict: false, ratio: 0.01, absolute: 50 });
   assert.deepEqual(removedLimits({ version: '1.4.301' }),
-    { gap: 1, versions: 1, ratio: 0.01, absolute: 50 });
+    { gap: 1, versions: 1, strict: false, ratio: 0.01, absolute: 50 });
+  assert.equal(removedLimits({ previousVersion: '1.4.305', version: '1.4.301' }).gap, 1);
+  // A residual key keeps the single-version limits even after a long gap.
+  assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.301', strict: true }),
+    { gap: 6, versions: 1, strict: true, ratio: 0.01, absolute: 50 });
 });
 
-test('one-version 1.72% removal stops, six-version 1.72% passes, caps still stop', () => {
+test('removal judgements use the measured cap and the residual gate', () => {
   const one = removedProblems({ removed: 34, previousCount: 1972, previousVersion: '1.4.295', version: '1.4.296' });
   assert.ok(one.problems.some((problem) => /1\.72% > 1%/.test(problem)));
 
   const six = removedProblems({ removed: 34, previousCount: 1972, previousVersion: '1.4.295', version: '1.4.301' });
   assert.deepEqual(six.problems, []);
-  assert.equal(six.limits.absolute, 300);
+  assert.equal(six.limits.ratio, 0.03);
+  assert.equal(six.limits.absolute, 100);
 
-  // 6.5% over six versions is above the widened ratio limit.
-  const ratio = removedProblems({ removed: 65, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.301' });
-  assert.ok(ratio.problems.some((problem) => /6\.50% > 6%/.test(problem)));
+  // Exactly at 3% passes; a hair over stops.
+  assert.deepEqual(removedProblems({ removed: 30, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.301' }).problems, []);
+  assert.ok(removedProblems({ removed: 301, previousCount: 10_000, previousVersion: '1.4.295', version: '1.4.301' })
+    .problems.some((problem) => /3\.01% > 3%/.test(problem)));
 
-  // 301 entries is above the absolute cap even when the ratio is small.
-  const absolute = removedProblems({ removed: 301, previousCount: 100_000, previousVersion: '1.4.295', version: '1.4.301' });
-  assert.deepEqual(absolute.problems, ['removed=301 > 300（6版分）']);
+  // Exactly 100 entries passes; 101 stops even when the ratio is tiny.
+  assert.deepEqual(removedProblems({ removed: 100, previousCount: 1_000_000, previousVersion: '1.4.295', version: '1.4.301' }).problems, []);
+  assert.deepEqual(removedProblems({ removed: 101, previousCount: 1_000_000, previousVersion: '1.4.295', version: '1.4.301' }).problems,
+    ['removed=101 > 100（6版分）']);
 
-  // A longer backlog is still judged as 6 versions.
-  const long = removedProblems({ removed: 61, previousCount: 1000, previousVersion: '1.4.289', version: '1.4.301' });
-  assert.ok(long.problems.some((problem) => /6\.10% > 6%/.test(problem)));
+  // 2 versions allow 2%; 1.9% passes and 2.1% stops.
+  assert.deepEqual(removedProblems({ removed: 19, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.297' }).problems, []);
+  assert.ok(removedProblems({ removed: 21, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.297' })
+    .problems.some((problem) => /2\.10% > 2%/.test(problem)));
+
+  // A residual key forces the 1-version judgement.
+  const residual = removedProblems({ removed: 20, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.301', strict: true });
+  assert.ok(residual.problems.some((problem) => /2\.00% > 1%/.test(problem)));
+  assert.match(residual.problems.join(' '), /取り出し漏れの疑い/);
+});
+
+test('findKeyResiduals checks key boundaries in the extracted app', () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-residual-test-'));
+  const chunks = path.join(base, 'resources', 'app.asar.unpacked', 'out', 'main', 'chunks');
+  fs.mkdirSync(chunks, { recursive: true });
+  fs.writeFileSync(path.join(chunks, 'x.js'), 't("ui.save","Save"); t("ui.saveUpdated","Updated");');
+  try {
+    const found = findKeyResiduals(base, ['ui.save', 'ui.sav', 'ui.gone']);
+    assert.equal(found.scanned, true);
+    assert.equal(found.checked, 3);
+    assert.deepEqual(found.found, ['ui.save']);
+    assert.ok(found.files >= 1);
+    assert.equal(findKeyResiduals(path.join(base, 'missing'), ['ui.save']).scanned, false);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('a large drop in enKeys is reported independently of the removed count', () => {
+  assert.deepEqual(enKeyProblems({ baseInfo: { enKeys: 1000 }, info: { enKeys: 980 } }), []);
+  assert.deepEqual(enKeyProblems({ baseInfo: { enKeys: 1000 }, info: { enKeys: 979 } }),
+    ['enKeys 979 < 980（2%超の減少）']);
+  assert.deepEqual(enKeyProblems({ baseInfo: null, info: { enKeys: 1 } }), []);
+});
+
+async function makeBaseRepo({ machineKeys, version = '1.4.295', enMissing = [] }) {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-check4-test-'));
+  execFileSync('git', ['init', '-q'], { cwd: base });
+  fs.mkdirSync(path.join(base, 'translations'), { recursive: true });
+  const machine = {};
+  for (const key of machineKeys) machine[key] = { source: 'English ' + key, translation: '訳 ' + key };
+  const parsedKeys = machineKeys.filter((key) => !enMissing.includes(key));
+  fs.writeFileSync(path.join(base, 'translations', 'machine.ja.json'), JSON.stringify(machine));
+  fs.writeFileSync(path.join(base, 'translations', 'build-info.json'),
+    JSON.stringify({ orcaVersion: version, enKeys: parsedKeys.length }));
+  execFileSync('git', ['add', '-A'], { cwd: base });
+  execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'base'], { cwd: base });
+  const enPath = path.join(base, 'en.json');
+  fs.writeFileSync(enPath, JSON.stringify(Object.fromEntries(parsedKeys.map((key) => [key, 'English ' + key]))));
+  const writeInfo = (name, orcaVersion) => {
+    const file = path.join(base, name);
+    fs.writeFileSync(file, JSON.stringify({
+      orcaVersion, enKeys: parsedKeys.length, machineCache: { removed: 20 },
+      deeplTranslatedKeys: 0, deeplBilledCharacters: 0,
+    }));
+    return file;
+  };
+  return {
+    base, enPath,
+    infoPath: writeInfo('info.json', '1.4.301'),
+    infoOne: writeInfo('info-one.json', '1.4.296'),
+  };
+}
+
+test('runChecks reads the previous version from the base build-info', async () => {
+  const repo = await makeBaseRepo({ machineKeys: Array.from({ length: 1000 }, (_, i) => 'ui.' + i) });
+  try {
+    // 20/1000 = 2%: passes with a 6-version gap, stops when the base is only one version old.
+    const six = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath,
+      finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
+    });
+    assert.equal(six[0].ok, true, six[0].detail);
+    assert.match(six[0].detail, /for 6 versions/);
+    assert.match(six[0].detail, /residual none/);
+    const one = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath,
+      finalInfo: repo.infoOne, translatedInfo: repo.infoOne,
+    });
+    assert.equal(one[0].ok, false);
+    assert.match(one[0].detail, /2\.00% > 1%/);
+  } finally {
+    fs.rmSync(repo.base, { recursive: true, force: true });
+  }
+});
+
+test('a residual key in the app forces the strict limit in runChecks', async () => {
+  const keys = Array.from({ length: 1000 }, (_, i) => 'ui.' + i);
+  const repo = await makeBaseRepo({ machineKeys: [...keys, 'legacy.removed'], enMissing: ['legacy.removed'] });
+  const app = path.join(repo.base, 'app');
+  fs.mkdirSync(path.join(app, 'resources', 'out'), { recursive: true });
+  fs.writeFileSync(path.join(app, 'resources', 'out', 'x.js'), 't("legacy.removed","Old text");');
+  try {
+    const result = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath, app,
+      finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
+    });
+    assert.equal(result[0].ok, false);
+    assert.match(result[0].detail, /residual 1\/1/);
+    assert.match(result[0].detail, /取り出し漏れの疑い/);
+  } finally {
+    fs.rmSync(repo.base, { recursive: true, force: true });
+  }
 });
 
 test('check 3 compares the final ja.json with every renderer and main key', () => {
