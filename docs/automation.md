@@ -39,7 +39,7 @@ artifact は公開リポジトリでは誰でも読めます。作成の artifac
 | `translations/dictionary.ja.json` | 人が決めた訳 |
 | `translations/machine.ja.json` | 機械翻訳の控え |
 | `tools/` | 取得・作成・確認の道具 |
-| `.github/workflows/ja-pack-update.yml` | 毎朝の更新 |
+| `.github/workflows/ja-pack-update.yml` | 毎朝の確認 |
 
 ## チェック
 
