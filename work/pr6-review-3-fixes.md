@@ -144,13 +144,16 @@
 - actionlint 1.7.12（SHA256 確認済み）→ **エラー 0**。
 - gitleaks 8.30.1（worktree、`--no-git`）→ **0件**。
 
-`/home/runner/work` 相当のパス（Windows の `C:\Users\tky20\runner\work\ja-pack-review\repo`）で通し再現:
+`/home/runner/work` 相当のパス（Windows の `C:\home\runner\work\ja-pack-review\repo`）で通し再現:
 
 - detect: `1.4.295`（`--force`）→ update。
 - fetch: 実リリースを取得。`orca-windows-setup.exe` 226,408,152 bytes、sha512 検証 OK、展開成功。
 - 上流ファイルに副作用のある JS（`out/main/chunks/en-evil.js` / `ja-evil.js`）を置いて build:
   **実行されず**（マーカー無し）、ビルド成功。renderer の `i18n-evil.js` に式を置くと
   「データリテラルではありません」で停止（マーカー無し）。
+  参考: 修正前の `0eb52ff` の build.mjs で同じ app を build すると、置いた `en-evil.js` が
+  `require()` 経由で実際に実行され、マーカーへの書き込みが ENOENT で失敗した
+  （＝実行されていた）。修正後の `7aa6bf7` では実行されなかった。
 - build（1.4.295、控え再利用）: DeepL 0回、カバレッジ 100%（24,169/24,169）、
   `locales/ja.json` 1,921,900 bytes。2回目は build-info の `builtAt` も変わらず、
   同じ版の再実行で余計な版上げが要らないことを確認。
@@ -162,6 +165,9 @@
 - 同じパスで `node --test` 61件、actionlint 0、gitleaks（`app/`・`work/` 除外）0件。
 - 認証情報の伏せ字: 失敗メッセージ中のトークン・Base64 が `[REDACTED]` になり、
   push は argv ではなく `GIT_CONFIG_*` 環境変数で渡ることを確認。
+- なお、ベース（main 相当）に `tools/` や `.github/` の差分が残った状態で check を回すと、
+  Check #2 がその 2 ファイルを挙げて止まることも確認した（公開物以外はコミットしない側に倒れる）。
+
 
 ## 残り
 
