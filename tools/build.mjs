@@ -349,6 +349,17 @@ function readDataLiteral(source, start) {
       if (primitive[0] === 'null') return null;
       return Number(primitive[0]);
     }
+    // 値の位置に置かれた JSON.parse(`...`)（1.4.304 の auto / bots などの節）をデータとして読む。
+    // 文字列リテラルを JSON として読むだけで、上流の JavaScript は実行しない。
+    const jsonParse = /^JSON\.parse\(\s*[`'"]/.exec(source.slice(at));
+    if (jsonParse) {
+      at += jsonParse[0].length - 1;
+      const raw = quoted();
+      skipSpace();
+      if (source[at] !== ')') fail();
+      at += 1;
+      try { return JSON.parse(raw); } catch { return fail(); }
+    }
     // 別の定数を指す参照（1.4.290 の auto / bots セクションなど）。呼び出し側で差し替える。
     const identifier = /^[A-Za-z_$][\w$]*/.exec(source.slice(at));
     if (identifier) { at += identifier[0].length; return { ref: identifier[0] }; }
@@ -389,7 +400,9 @@ function readDataDeclaration(source, name) {
 function resolveDataRefs(value, source, seen = new Set()) {
   if (Array.isArray(value)) return value.map((item) => resolveDataRefs(item, source, seen));
   if (value && typeof value === 'object') {
-    if (Object.hasOwn(value, 'ref') && Object.keys(value).length === 1) {
+    // 参照は識別子（文字列）のときだけ。1.4.304 の auto には ref という名前の節
+    // （auto.components.sidebar.local.base.ref）があり、これはデータとして読む。
+    if (Object.hasOwn(value, 'ref') && typeof value.ref === 'string' && Object.keys(value).length === 1) {
       const name = value.ref;
       if (seen.has(name)) throw new Error('Orca のカタログ参照が循環しています: ' + name);
       const declaration = readDataDeclaration(source, name);

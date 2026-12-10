@@ -39,6 +39,33 @@ test('README template fills the version and optional counts', () => {
   assert.throws(() => renderReadme('{{ORCA_VERSION}}{{JA_COUNT}}{{JA_COUNT}}', values), /at most one \{\{JA_COUNT\}\}/);
 });
 
+test('renderer i18n JS keeps reading sections stored as JSON.parse literals', () => {
+  const dir = tempDir();
+  try {
+    // 1.4.304 の i18n-*.js と同じ形。auto / bots などの節は JSON 文字列を JSON.parse して入る。
+    fs.writeFileSync(path.join(dir, 'i18n-y.js'), [
+      'var Te={"ui.save":"Save","settings":{"ui.open":"Open"},',
+      '"local":{"base":{"ref":{"suggestion":{"a.b":"A"}}}},',
+      '"alias":RefData,',
+      'auto:JSON.parse(`{\\"components\\":{\\"a.b\\":\\"A\\"}}`),',
+      'bots:JSON.parse(\'{"c.d":"B"}\')};',
+      'var RefData={"c":"C"};',
+      'const cfg={englishResources:Te};',
+    ].join(''));
+    const { catalog } = readEnglishCatalog(dir, true);
+    assert.equal(catalog['ui.save'], 'Save');
+    assert.equal(catalog['settings.ui.open'], 'Open');
+    assert.equal(catalog['auto.components.a.b'], 'A');
+    assert.equal(catalog['bots.c.d'], 'B');
+    // 1.4.304 の auto にある ref という名前の節はデータで、参照ではない。
+    assert.equal(catalog['local.base.ref.suggestion.a.b'], 'A');
+    // 文字列を指す参照は従来どおり展開する。
+    assert.equal(catalog['alias.c'], 'C');
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('an expression in the renderer catalog stops the read without running it', () => {
   const dir = tempDir();
   const marker = path.join(dir, 'executed.txt');
