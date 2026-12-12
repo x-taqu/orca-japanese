@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  builtinJapaneseAudit, builtinJapaneseProblems, needsJapanese, readEnglishCatalog, readMainCatalogs,
-  removedBreakdown, renderReadme,
+  builtinJapaneseAudit, builtinJapaneseProblems, needsJapanese, NOT_JAPANESE_LIMIT, readEnglishCatalog,
+  readMainCatalogs, removedBreakdown, renderReadme,
 } from './build.mjs';
 
 // Upstream release files are untrusted. Neither the renderer i18n bundle nor the old
@@ -163,4 +163,47 @@ test('built-in values are checked for real Japanese, not identifiers', () => {
   assert.match(problems[0], /d/);
   assert.deepEqual(builtinJapaneseProblems({ englishLeft: 0 }), []);
   assert.match(builtinJapaneseProblems({}).join(' '), /確認結果がありません/);
+});
+
+test('punctuation and two-letter words still make a value English', () => {
+  // 直す前は、句読点つきの語（stopped.）と2文字の語（to / it）だけの文が対象外だった。
+  assert.equal(needsJapanese('Distro stopped. Start it to connect.'), true);
+  assert.equal(needsJapanese('Slack linked.'), true);
+  assert.equal(needsJapanese('Connecting to {{hostName}}…'), true);
+  assert.equal(needsJapanese('Seen in {{server}}'), true);
+  assert.equal(needsJapanese('Got it'), true);
+  // 差し込み・タグ・記号だけの書式、製品名・識別子は対象外のまま。
+  assert.equal(needsJapanese('{{agents}} · {{status}}'), false);
+  assert.equal(needsJapanese('<branch/>：<reason/>'), false);
+  assert.equal(needsJapanese('{{count}}'), false);
+  assert.equal(needsJapanese('AWS Secrets Manager'), false);
+  assert.equal(needsJapanese('1Password'), false);
+});
+
+test('an English sentence in a built-in value stops, brand names do not', () => {
+  const audit = (...values) => builtinJapaneseAudit(values.map((value, index) =>
+    ({ key: 'k' + index, english: value, value })));
+  // 1.4.308 で英語のままが正しかった値（製品名・短い応答・書式だけ）は止めない。
+  const brand = audit('GitHub Copilot', 'AWS Secrets Manager', 'Okay', '{{action}}、{{name}}');
+  assert.deepEqual(brand.englishLeft, []);
+  assert.equal(brand.notJapanese.length, 4);
+  assert.deepEqual(builtinJapaneseProblems(brand), []);
+  // 句読点つきの英文と2文字の語だけの文は、英語に戻れば止める。
+  const sentence = audit('Distro stopped. Start it to connect.', 'Slack linked.');
+  assert.deepEqual(sentence.englishLeft, ['k0', 'k1']);
+  const problems = builtinJapaneseProblems(sentence);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /内蔵の訳が英語のまま 2件/);
+});
+
+test('too many built-in values without Japanese stops the check', () => {
+  assert.equal(NOT_JAPANESE_LIMIT, 100);
+  // 1.4.308 の実測 54件（製品名・識別子・書式だけ）は通る。
+  assert.deepEqual(builtinJapaneseProblems({ checked: 1769, notJapanese: 54, englishLeft: 0 }), []);
+  const over = { checked: 1769, notJapanese: NOT_JAPANESE_LIMIT + 1, englishLeft: 0 };
+  assert.equal(builtinJapaneseProblems(over).length, 1);
+  assert.match(builtinJapaneseProblems(over)[0], /上限を超えました（101件 > 上限 100件/);
+  // 英語のままの件数は、上限とは別に1件でも止める。
+  const both = { checked: 1769, notJapanese: NOT_JAPANESE_LIMIT + 1, englishLeft: ['a'] };
+  assert.equal(builtinJapaneseProblems(both).length, 2);
 });

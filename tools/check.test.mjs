@@ -294,6 +294,25 @@ test('identifiers and placeholders in the built-in catalog do not stop the check
   }
 });
 
+test('too many built-in values left in English stops the change check', async () => {
+  const keys = uiKeys(1000);
+  const dropped = keys.slice(899); // 101件: 上限100を1件超える
+  // 1語のラベルは語の形では英文と見分けられない。まとめて英語に戻ったら件数で止める。
+  const builtin = Object.fromEntries(dropped.map((key) => [key, 'Close']));
+  const repo = await makeBaseRepo({ machineKeys: keys, dropped, builtin });
+  try {
+    const results = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath, builtin: repo.builtin, rules: notProtected,
+      finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
+    });
+    assert.equal(results[0].ok, false, results[0].detail);
+    assert.match(results[0].detail, /内蔵の値が日本語でない 101\/101/);
+    assert.match(results[0].detail, /上限を超えました（101件 > 上限 100件/);
+  } finally {
+    fs.rmSync(repo.base, { recursive: true, force: true });
+  }
+});
+
 test('the recorded built-in audit must match the downloaded app', async () => {
   const keys = uiKeys(1000);
   const dropped = keys.slice(900);

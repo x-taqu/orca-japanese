@@ -101,13 +101,16 @@ test('the change-amount breakdown and the built-in Japanese audit are printed', 
         removed: 19, removedTotal: 1788, builtinCovered: 1769,
         removedProtected: 12, removedEnglishGone: 7,
       },
-      builtinJapanese: { checked: 1769, japanese: 1715, notJapanese: 54, englishLeft: 0 },
+      builtinJapanese: { checked: 1769, japanese: 1715, notJapanese: 54, englishLeft: 0, limit: 100 },
     },
   });
   assert.match(body, /機械翻訳の控え：1件削除/);
   assert.match(body, /Orca 内蔵の日本語で足りるようになった分 1769件（変化量に数えない）・その他 19件/);
   assert.match(body, /英語カタログから消失 7件・翻訳の対象外（保護） 12件/);
   assert.match(body, /1769件を確認、日本語でない値 54件（英文が残る 0件）/);
+  // 上限と、その根拠（英語のままで正しい値は止めない）を本文に残す。
+  assert.match(body, /日本語でない値の上限：100件/);
+  assert.match(body, /製品名・入力例・識別子・書式だけの値は英語のままが正しい/);
   // A build-info without the new fields (older record) still renders.
   const older = render({ info: { ...info, machineCache: undefined, builtinJapanese: undefined } });
   assert.doesNotMatch(older, /控えから落ちた内訳/);

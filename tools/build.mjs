@@ -696,12 +696,20 @@ export function removedBreakdown({ previous = {}, candidateKeys = new Set(), en 
 // 内蔵の日本語が日本語の文字（かな・漢字）を含むか。値が英語のまま残っていないかを見る。
 const JAPANESE_SCRIPT = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
 
+// `{{count}}` のような差し込みと `<tag>` は語として数えない。
+// 句読点つきの語（`stopped.`）と2文字の語（`to`）も、記号を取れば英文の語として数える。
+const PLACEHOLDER_OR_TAG = /\{\{[^{}]*\}\}|<\/?[A-Za-z][^<>]*>/g;
+
 // 訳す必要のある英文か。1語のラベルや識別子、`{{count}}` だけの書式は、
 // 固有名詞・プレースホルダーとして英語のまま置かれることがあるので対象外にする。
 export function needsJapanese(english) {
   if (typeof english !== 'string') return false;
+  // 語数は見た目のままで数える（`{{count}} items` は2語）。英文かどうかは、
+  // 差し込みとタグを外し、語の前後の記号を取った形で見る。
   const words = english.split(/\s+/).filter(Boolean);
-  return words.length >= 2 && words.some((word) => /^[a-z]{3,}$/.test(word));
+  const letters = words.map((word) => word.replace(PLACEHOLDER_OR_TAG, ' ')
+    .replace(/^[^\p{L}]+|[^\p{L}]+$/gu, '')).filter(Boolean);
+  return words.length >= 2 && letters.some((word) => /^[a-z]{2,}$/.test(word));
 }
 
 // 内蔵の日本語で足りるようになった訳を、値が本当に日本語か確かめる。
@@ -721,16 +729,29 @@ export function builtinJapaneseAudit(entries = []) {
   return audit;
 }
 
-export function builtinJapaneseProblems(audit) {
-  const count = Array.isArray(audit?.englishLeft) ? audit.englishLeft.length : Number(audit?.englishLeft);
+// 内蔵の値を英語のまま置いてよいのは、製品名・サービス名・入力例・識別子・書式だけの値
+// （1.4.308 では 1,769件中 54件）。1語のラベルやタイトルケースは語の形では英文と
+// 見分けられないので、まとめて英語に戻ったときに止めるための上限をここに置く。
+// 実測の 54件に対しては余裕があり、カタログが英語に戻れば数百件規模になるので止まる。
+export const NOT_JAPANESE_LIMIT = 100;
+
+export function builtinJapaneseProblems(audit, { limit = NOT_JAPANESE_LIMIT } = {}) {
+  const countOf = (value) => (Array.isArray(value) ? value.length : Number(value));
+  const count = countOf(audit?.englishLeft);
   if (!Number.isFinite(count)) return ['内蔵の日本語の確認結果がありません'];
+  const problems = [];
   const sample = Array.isArray(audit?.englishLeftSample) ? audit.englishLeftSample
     : Array.isArray(audit?.englishLeft) ? audit.englishLeft : [];
   if (count > 0) {
-    return ['内蔵の訳が英語のまま ' + count + '件'
-      + (sample.length > 0 ? '（例: ' + sample.slice(0, 3).join(', ') + '）' : '')];
+    problems.push('内蔵の訳が英語のまま ' + count + '件'
+      + (sample.length > 0 ? '（例: ' + sample.slice(0, 3).join(', ') + '）' : ''));
   }
-  return [];
+  const notJapanese = countOf(audit?.notJapanese);
+  if (Number.isFinite(notJapanese) && notJapanese > limit) {
+    problems.push('内蔵の値が日本語でない件数が上限を超えました（' + notJapanese + '件 > 上限 '
+      + limit + '件。内蔵の訳が英語に戻った疑い）');
+  }
+  return problems;
 }
 
 export async function build(args = {}) {
@@ -916,6 +937,8 @@ export async function build(args = {}) {
       japanese: builtinAudit.japanese,
       notJapanese: builtinAudit.notJapanese.length,
       englishLeft: builtinAudit.englishLeft.length,
+      // 日本語でない値をこの件数まで許す（超えたら check 4 が止める）。PR 本文にも出す。
+      limit: NOT_JAPANESE_LIMIT,
       notJapaneseSample: builtinAudit.notJapanese.slice(0, 20),
       englishLeftSample: builtinAudit.englishLeft.slice(0, 10),
     },

@@ -59,7 +59,11 @@ export function renderPrBody({ previousMachine, machine, previousPack, pack, inf
   }
   const builtin = info.builtinJapanese ?? null;
   if (builtin && Number.isFinite(Number(builtin.checked))) {
+    const limit = Number(builtin.limit);
     lines.push(`- 内蔵の訳が日本語か：${Number(builtin.checked)}件を確認、日本語でない値 ${Number(builtin.notJapanese) || 0}件（英文が残る ${Number(builtin.englishLeft) || 0}件）`);
+    if (Number.isFinite(limit)) {
+      lines.push(`- 日本語でない値の上限：${limit}件。製品名・入力例・識別子・書式だけの値は英語のままが正しいので止めず、まとめて英語に戻ったときだけ止める`);
+    }
   }
   lines.push(`- 英語のまま：${info.missing}件。うち書式不一致 ${info.formatRejections}件`,
     '', '</details>', '');

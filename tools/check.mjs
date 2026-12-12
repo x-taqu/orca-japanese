@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readBuiltinJapanese, readOrcaCatalogs, readPackRules, removedBreakdown, builtinJapaneseAudit, builtinJapaneseProblems } from './build.mjs';
+import { readBuiltinJapanese, readOrcaCatalogs, readPackRules, removedBreakdown, builtinJapaneseAudit, builtinJapaneseProblems, NOT_JAPANESE_LIMIT } from './build.mjs';
 import { preservesFormat } from './deepl.mjs';
 
 const MAX_JA_BYTES = 2_600_000;
@@ -295,6 +295,12 @@ function builtinJapaneseCheck({ work, info, baseMachine, en, rules, builtin, cac
     problems.push('内蔵の訳が英語のままの件数が記録と取得物で違います（記録 ' + recorded.englishLeft
       + ' / 取得物 ' + recomputed.audit.englishLeft.length + '）');
   }
+  // 上限は、この数で判定する。記録と取得物で食い違えば、そのまま信じない。
+  if (recomputed && Number.isFinite(Number(recorded?.notJapanese))
+    && Number(recorded.notJapanese) !== recomputed.audit.notJapanese.length) {
+    problems.push('内蔵の値が日本語でない件数が記録と取得物で違います（記録 ' + recorded.notJapanese
+      + ' / 取得物 ' + recomputed.audit.notJapanese.length + '）');
+  }
   const count = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
   const checked = recomputed ? recomputed.audit.checked : count(recorded?.checked, null);
   const notJapanese = recomputed ? recomputed.audit.notJapanese.length : count(recorded?.notJapanese, null);
@@ -306,7 +312,8 @@ function builtinJapaneseCheck({ work, info, baseMachine, en, rules, builtin, cac
   return {
     problems,
     detail: (checked === null ? '内蔵の日本語：記録なし' : '内蔵の値が日本語でない '
-      + (notJapanese ?? '?') + '/' + checked + '（英文が残る ' + (englishLeft ?? '?') + '）'),
+      + (notJapanese ?? '?') + '/' + checked + '（上限 ' + NOT_JAPANESE_LIMIT + '、英文が残る '
+      + (englishLeft ?? '?') + '）'),
     counts: supported === null ? null : '内蔵で足りる ' + supported
       + (protectedCount === null ? '' : '・保護 ' + protectedCount)
       + (englishGoneCount === null ? '' : '・英語に無い ' + englishGoneCount),
