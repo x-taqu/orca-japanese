@@ -6,18 +6,17 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readOrcaCatalogs, readPackRules } from './build.mjs';
+import { readBuiltinJapanese, readOrcaCatalogs, readPackRules, removedBreakdown, builtinJapaneseAudit, builtinJapaneseProblems } from './build.mjs';
 import { preservesFormat } from './deepl.mjs';
 
 const MAX_JA_BYTES = 2_600_000;
 const MAX_FIXES = 50;
 // Measured on 1.4.295 -> 1.4.301: 34 of 1,972 machine entries (1.72%) over 6 releases. A single
-// patch may churn 1% / 50 entries. The widened allowance stops at 3% / 100 entries, about 1.7x
-// and 3x the measured case. The old 6% would have let a broken extraction pass after a few more
-// releases, because the version gap grows while the recorded version stays put.
+// patch may churn 50 entries; the allowance grows by patch gap and stops at 100 entries. The
+// judge is the count only: the machine cache shrinks as Orca ships its own Japanese, so the
+// same absolute churn is a growing share of a smaller cache. A ratio limit would tighten by
+// itself and stop a normal release (owner decision, 1.4.308: 1,788 removals of 2,210 = 80.9%).
 const MAX_REMOVED_PER_VERSION = 50;
-const MAX_REMOVED_RATIO_PER_VERSION = 0.01;
-const MAX_REMOVED_RATIO_CAP = 0.03;
 const MAX_REMOVED_ABSOLUTE_CAP = 100;
 const MAX_REMOVED_VERSIONS = 3;
 const MAX_ENKEY_DROP_RATIO = 0.02;
@@ -113,7 +112,7 @@ export function updatePrVersion(title) {
 
 // How many patch releases were skipped between the recorded pack (base) and this build.
 // Only same major.minor versions are compared; anything else (or a missing record) is
-// treated as a single-version change, which keeps the strict 1% / 50 limit.
+// treated as a single-version change, which keeps the strict 50 limit.
 // `strict` is used when a removed key can still be found in the extracted app; that looks like
 // an extraction miss, so the widened allowance is not applied no matter how old the base is.
 export function removedLimits({ previousVersion, version, strict = false } = {}) {
@@ -128,13 +127,13 @@ export function removedLimits({ previousVersion, version, strict = false } = {})
     gap,
     versions,
     strict,
-    ratio: strict ? MAX_REMOVED_RATIO_PER_VERSION
-      : Math.min(MAX_REMOVED_RATIO_PER_VERSION * versions, MAX_REMOVED_RATIO_CAP),
     absolute: strict ? MAX_REMOVED_PER_VERSION
       : Math.min(MAX_REMOVED_PER_VERSION * versions, MAX_REMOVED_ABSOLUTE_CAP),
   };
 }
 
+// 件数だけで判定する。割合は見ない（キャッシュが小さくなっても上限を変えないため）。
+// previousCount は記録用で、判定には使わない。
 export function removedProblems({ removed, previousCount, previousVersion, version, strict = false }) {
   const limits = removedLimits({ previousVersion, version, strict });
   const problems = [];
@@ -142,10 +141,6 @@ export function removedProblems({ removed, previousCount, previousVersion, versi
     : limits.versions > 1 ? '（' + limits.versions + '版分）' : '';
   if (removed > limits.absolute) {
     problems.push('removed=' + removed + ' > ' + limits.absolute + scale);
-  }
-  if (previousCount > 0 && removed / previousCount > limits.ratio) {
-    problems.push('removed ratio ' + (removed / previousCount * 100).toFixed(2) + '% > '
-      + (limits.ratio * 100) + '%' + scale);
   }
   return { problems, limits };
 }
@@ -260,6 +255,64 @@ export function catalogProblems({ en, ja, rules }) {
   return { problems, missing, empty, invalid };
 }
 
+// 「内蔵の日本語で足りる」ようになった分を、build の記録と取得物の両方から確かめる。
+// 値が英語のまま残っていれば止める。件数が記録と取得物で食い違うときも止める
+// （古い記録や別の版の build-info を、そのまま信じないため）。
+function builtinJapaneseCheck({ work, info, baseMachine, en, rules, builtin, cache }) {
+  const problems = [];
+  const recorded = info?.builtinJapanese ?? null;
+  let recomputed = null;
+  if (baseMachine && en && rules && builtin) {
+    let currentMachine = null;
+    try { currentMachine = readJson(path.join(work, 'translations', 'machine.ja.json')); } catch { /* 記録だけでも判定する */ }
+    if (currentMachine) {
+      const dictionary = (() => {
+        try { return readJson(path.join(work, 'translations', 'dictionary.ja.json')); } catch { return {}; }
+      })();
+      const breakdown = removedBreakdown({
+        previous: baseMachine, candidateKeys: new Set(Object.keys(currentMachine)), en, builtin, dictionary, rules,
+      });
+      recomputed = {
+        breakdown,
+        audit: builtinJapaneseAudit(breakdown.builtin.map((key) => ({ key, english: en[key], value: builtin[key] }))),
+      };
+    }
+  }
+  const audit = recomputed?.audit ?? (recorded
+    ? { checked: Number(recorded.checked), japanese: Number(recorded.japanese),
+      notJapanese: Number(recorded.notJapanese), englishLeft: Number(recorded.englishLeft),
+      englishLeftSample: recorded.englishLeftSample }
+    : null);
+  if (!recorded && !recomputed) problems.push('内蔵の日本語の確認記録がありません');
+  problems.push(...builtinJapaneseProblems(audit));
+  if (recomputed && Number.isFinite(Number(recorded?.checked))
+    && Number(recorded.checked) !== recomputed.audit.checked) {
+    problems.push('内蔵で足りる件数が記録と取得物で違います（記録 ' + recorded.checked
+      + ' / 取得物 ' + recomputed.audit.checked + '）');
+  }
+  if (recomputed && Number.isFinite(Number(recorded?.englishLeft))
+    && Number(recorded.englishLeft) !== recomputed.audit.englishLeft.length) {
+    problems.push('内蔵の訳が英語のままの件数が記録と取得物で違います（記録 ' + recorded.englishLeft
+      + ' / 取得物 ' + recomputed.audit.englishLeft.length + '）');
+  }
+  const count = (value, fallback) => (Number.isFinite(Number(value)) ? Number(value) : fallback);
+  const checked = recomputed ? recomputed.audit.checked : count(recorded?.checked, null);
+  const notJapanese = recomputed ? recomputed.audit.notJapanese.length : count(recorded?.notJapanese, null);
+  const englishLeft = recomputed ? recomputed.audit.englishLeft.length : count(recorded?.englishLeft, null);
+  const breakdown = recomputed?.breakdown ?? null;
+  const supported = breakdown ? breakdown.builtin.length : count(cache?.builtinCovered, null);
+  const protectedCount = breakdown ? breakdown.protected.length : count(cache?.removedProtected, null);
+  const englishGoneCount = breakdown ? breakdown.englishGone.length : count(cache?.removedEnglishGone, null);
+  return {
+    problems,
+    detail: (checked === null ? '内蔵の日本語：記録なし' : '内蔵の値が日本語でない '
+      + (notJapanese ?? '?') + '/' + checked + '（英文が残る ' + (englishLeft ?? '?') + '）'),
+    counts: supported === null ? null : '内蔵で足りる ' + supported
+      + (protectedCount === null ? '' : '・保護 ' + protectedCount)
+      + (englishGoneCount === null ? '' : '・英語に無い ' + englishGoneCount),
+  };
+}
+
 export async function runChecks(args) {
   const work = args.work;
   const results = [];
@@ -288,6 +341,12 @@ export async function runChecks(args) {
   const rules = args.rules ?? (() => {
     if (!args.app) return null;
     try { return readPackRules({ orcaDir: args.app }); } catch { return null; }
+  })();
+  // `--app` があれば内蔵の日本語カタログも読む。読めない (undefined) は止める材料にする。
+  const builtin = (() => {
+    if (args.builtin && typeof args.builtin === 'object') return args.builtin;
+    if (!args.app) return null;
+    try { return readBuiltinJapanese({ orcaDir: args.app }).builtin; } catch { return undefined; }
   })();
 
   // 1. The downloaded package matches latest.yml and the release version.
@@ -426,16 +485,24 @@ export async function runChecks(args) {
         : residual.found.length > 0 ? 'residual ' + residual.found.length + '/' + residual.checked
           + ' (e.g. ' + residual.found[0] + ')'
           : residual.scanned ? 'residual 0/' + residual.checked : 'residual unchecked';
+      // 内蔵の日本語で足りる分を removed に数えない代わりに、その値が日本語か確かめる。
+      if (builtin === undefined) problems.push('内蔵の日本語カタログを読めません');
+      const builtinCheck = builtinJapaneseCheck({
+        work, info, baseMachine, en, rules, builtin: builtin === undefined ? null : builtin, cache,
+      });
+      problems.push(...builtinCheck.problems);
       if ((info.deeplTranslatedKeys ?? 0) > MAX_DEEPL_KEYS) problems.push('DeepL keys=' + info.deeplTranslatedKeys);
       if ((info.deeplBilledCharacters ?? 0) > MAX_DEEPL_CHARS) problems.push('DeepL chars=' + info.deeplBilledCharacters);
       let fixes = 0;
       try { fixes = readJson(args.review).accepted.length; } catch { /* no fix run */ }
       if (fixes > MAX_FIXES) problems.push('fixes=' + fixes);
-      const limitsText = removal.limits.absolute + ' / ' + (removal.limits.ratio * 100).toFixed(0) + '% '
-        + (removal.limits.versions > 1 ? 'for ' + removal.limits.versions + ' versions' : 'per version')
+      const limitsText = removal.limits.absolute + ' 件'
+        + (removal.limits.versions > 1 ? ' for ' + removal.limits.versions + ' versions' : ' per version')
         + (removal.limits.strict ? ', strict' : '');
       detail = (problems.length > 0 ? problems.join(', ') + '; ' : '')
-        + 'removed ' + removed + '/' + previousCount + ' (limit ' + limitsText + '); ' + residualText;
+        + 'removed ' + removed + '/' + previousCount + ' (limit ' + limitsText + ')'
+        + (builtinCheck.counts ? '; ' + builtinCheck.counts : '')
+        + '; ' + builtinCheck.detail + '; ' + residualText;
     }
     results.push({ id: 4, title: '変化量', ok: ok && problems.length === 0,
       detail: detail || problems.join(', ') });

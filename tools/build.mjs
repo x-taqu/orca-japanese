@@ -26,12 +26,12 @@ function parseArgs(argv) {
   ]);
   const options = new Map([
     ['--orca-dir', 'orcaDir'], ['--assets', 'assets'], ['--out', 'out'], ['--pr-body', 'prBody'],
-    ['--pr-base', 'prBase'], ['--version', 'version'],
+    ['--pr-base', 'prBase'], ['--version', 'version'], ['--report-info', 'reportInfo'],
   ]);
   for (let i = 0; i < argv.length; i += 1) {
     const arg = argv[i];
     if (arg === '--help' || arg === '-h') {
-      console.log('node tools/build.mjs --out <dir> [--pr-body <file>] [--pr-base <git-ref>] [--no-translate] [--orca-dir <dir>] [--assets <dir>] [--estimate] [--retranslate-all]');
+      console.log('node tools/build.mjs --out <dir> [--pr-body <file>] [--pr-base <git-ref>] [--report-info <file>] [--no-translate] [--orca-dir <dir>] [--assets <dir>] [--estimate] [--retranslate-all]');
       process.exit(0);
     }
     if (flags.has(arg)) args[flags.get(arg)] = true;
@@ -656,6 +656,83 @@ export function readPackRules({ orcaDir, assets: explicitAssets } = {}) {
   return readCoverageRules(openOrcaArchive(inputs.orcaDir));
 }
 
+// Orca 本体に同梱された日本語（renderer の ja-*.json と本体カタログ）を、build と同じ形にまとめる。
+// 「内蔵の日本語で足りる」かの判定を、build と check が同じ取得物から数え直せるようにする。
+export function readBuiltinJapanese({ orcaDir, assets: explicitAssets } = {}) {
+  const inputs = findOrcaInputs(explicitAssets, orcaDir);
+  const main = readMainCatalogs(openOrcaArchive(inputs.orcaDir));
+  const jaFiles = fs.readdirSync(inputs.assets).filter((file) => /^ja-[A-Za-z0-9_-]+\.json$/.test(file));
+  if (jaFiles.length === 0) throw new Error('Cannot find the built-in Japanese catalog: ' + inputs.assets);
+  const jaBest = pickLatest(jaFiles.map((file) => path.join(inputs.assets, file)),
+    (file) => JSON.parse(fs.readFileSync(file, 'utf8')));
+  const rendererJa = flatten(jaBest.value);
+  const builtin = { ...rendererJa };
+  for (const [key, value] of Object.entries(main.ja)) {
+    if (!Object.hasOwn(builtin, key) && typeof value === 'string' && value.length > 0) builtin[key] = value;
+  }
+  return { builtin, rendererJa, file: path.basename(jaBest.file) };
+}
+
+// 機械翻訳の控えから落ちた訳を理由ごとに分ける。build と check が同じ分類を使う。
+// 「Orca 内蔵の日本語で足りる」ようになった分は builtin に入れ、変化量の removed には数えない。
+// 数えるのは、英語キーが消えた・保護に変わったなど、それ以外の理由で落ちた分だけ。
+export function removedBreakdown({ previous = {}, candidateKeys = new Set(), en = {}, builtin = {},
+  dictionary = {}, rules = null } = {}) {
+  const result = { total: 0, builtin: [], protected: [], englishGone: [], other: [] };
+  const keptByDictionary = (key) => Object.hasOwn(dictionary, key) && Object.hasOwn(en, key);
+  for (const key of Object.keys(previous)) {
+    if (candidateKeys.has(key) || keptByDictionary(key)) continue;
+    result.total += 1;
+    const english = en[key];
+    const translatable = typeof english === 'string' && english.length > 0;
+    if (!translatable) result.englishGone.push(key);
+    else if (rules?.isProtected(key)) result.protected.push(key);
+    else if (Object.hasOwn(builtin, key)) result.builtin.push(key);
+    else result.other.push(key);
+  }
+  return result;
+}
+
+// 内蔵の日本語が日本語の文字（かな・漢字）を含むか。値が英語のまま残っていないかを見る。
+const JAPANESE_SCRIPT = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
+
+// 訳す必要のある英文か。1語のラベルや識別子、`{{count}}` だけの書式は、
+// 固有名詞・プレースホルダーとして英語のまま置かれることがあるので対象外にする。
+export function needsJapanese(english) {
+  if (typeof english !== 'string') return false;
+  const words = english.split(/\s+/).filter(Boolean);
+  return words.length >= 2 && words.some((word) => /^[a-z]{3,}$/.test(word));
+}
+
+// 内蔵の日本語で足りるようになった訳を、値が本当に日本語か確かめる。
+// notJapanese は英語のままの値（識別子などを含む）で、englishLeft が止める対象。
+export function builtinJapaneseAudit(entries = []) {
+  const audit = { checked: 0, japanese: 0, notJapanese: [], englishLeft: [] };
+  for (const { key, english, value } of Array.isArray(entries) ? entries : []) {
+    if (typeof key !== 'string' || key.length === 0) continue;
+    audit.checked += 1;
+    if (typeof value === 'string' && JAPANESE_SCRIPT.test(value)) {
+      audit.japanese += 1;
+      continue;
+    }
+    audit.notJapanese.push(key);
+    if (needsJapanese(english)) audit.englishLeft.push(key);
+  }
+  return audit;
+}
+
+export function builtinJapaneseProblems(audit) {
+  const count = Array.isArray(audit?.englishLeft) ? audit.englishLeft.length : Number(audit?.englishLeft);
+  if (!Number.isFinite(count)) return ['内蔵の日本語の確認結果がありません'];
+  const sample = Array.isArray(audit?.englishLeftSample) ? audit.englishLeftSample
+    : Array.isArray(audit?.englishLeft) ? audit.englishLeft : [];
+  if (count > 0) {
+    return ['内蔵の訳が英語のまま ' + count + '件'
+      + (sample.length > 0 ? '（例: ' + sample.slice(0, 3).join(', ') + '）' : '')];
+  }
+  return [];
+}
+
 export async function build(args = {}) {
   if (!args.out && !args.estimateOnly) throw new Error('Specify --out <orca-japanese worktree>');
   const outDir = args.out ? path.resolve(args.out) : null;
@@ -718,7 +795,10 @@ export async function build(args = {}) {
   const builtin = flatten(pack);
   const bundled = readDictionary(BUNDLED_PATH);
   const previous = fs.existsSync(MACHINE_PATH) ? JSON.parse(fs.readFileSync(MACHINE_PATH, 'utf8')) : {};
-  const cache = { reused: 0, reusedFallbacks: 0, new: 0, changed: 0, removed: 0, retranslated: 0 };
+  const cache = {
+    reused: 0, reusedFallbacks: 0, new: 0, changed: 0, removed: 0,
+    removedTotal: 0, builtinCovered: 0, removedProtected: 0, removedEnglishGone: 0, retranslated: 0,
+  };
   const candidates = [];
   const machine = {};
   const rejectedMachine = [];
@@ -763,9 +843,21 @@ export async function build(args = {}) {
 
   const candidateKeys = new Set(candidates.map(([key]) => key));
   // A key that moved into the reviewed dictionary still ships, so it is not "removed".
-  const keptByDictionary = (key) => Object.hasOwn(bundled, key) && Object.hasOwn(en, key);
-  cache.removed = Object.keys(previous)
-    .filter((key) => !candidateKeys.has(key) && !keptByDictionary(key)).length;
+  // 「内蔵の日本語で足りる」ようになった分も、訳が消えたわけではないので removed に数えない。
+  // 数えるのは、英語キーが消えた・保護に変わったなど、それ以外の理由で機械訳の控えから落ちた分だけ。
+  const breakdown = removedBreakdown({
+    previous, candidateKeys, en, builtin, dictionary: bundled, rules,
+  });
+  cache.removedTotal = breakdown.total;
+  cache.builtinCovered = breakdown.builtin.length;
+  cache.removedProtected = breakdown.protected.length;
+  cache.removedEnglishGone = breakdown.englishGone.length;
+  cache.removed = cache.removedProtected + cache.removedEnglishGone + breakdown.other.length;
+  // 内蔵の日本語を理由に控えから外した訳は、値が本当に日本語か確かめる。
+  // 英語のまま残っていれば check 4 が止める（件数と例を build-info に残す）。
+  const builtinAudit = builtinJapaneseAudit(breakdown.builtin.map((key) => ({
+    key, english: en[key], value: builtin[key],
+  })));
   for (const [key, english] of candidates) {
     const prior = Object.hasOwn(previous, key) ? previous[key] : undefined;
     const cached = !args.retranslateAll && prior?.source === english ? prior : undefined;
@@ -793,6 +885,11 @@ export async function build(args = {}) {
 
   const formatRejections = rejectedMachine.filter(({ reason }) => reason === 'format').length;
   console.log('Machine cache: ' + JSON.stringify(cache) + '; DeepL results: ' + translations.size);
+  console.log('Built-in Japanese: ' + builtinAudit.checked + ' removed keys; not Japanese '
+    + builtinAudit.notJapanese.length + '; English left ' + builtinAudit.englishLeft.length);
+  for (const key of builtinAudit.englishLeft.slice(0, 10)) {
+    console.warn('Built-in Japanese is still English: ' + key);
+  }
   console.log('DeepL billed characters: ' + billedCharacters);
   for (const { key, reason } of rejectedMachine) console.warn('English fallback (' + reason + '): ' + key);
   console.log('Coverage: ' + coverage + '% (' + translatedCoverage + '/' + mainKeys.length + ')');
@@ -811,6 +908,17 @@ export async function build(args = {}) {
     translatedKeys: translatedCoverage,
     machineKeys: Object.keys(machine).length - rejectedMachine.length,
     machineCache: cache,
+    // 「内蔵の日本語で足りる」と判定した訳の数と、その値が日本語だったか。
+    // 少数の識別子・固有名詞・書式だけの値は notJapanese に入る（止めない）。
+    // 2語以上の英文がそのまま残った englishLeft が 1件でもあれば check 4 が止める。
+    builtinJapanese: {
+      checked: builtinAudit.checked,
+      japanese: builtinAudit.japanese,
+      notJapanese: builtinAudit.notJapanese.length,
+      englishLeft: builtinAudit.englishLeft.length,
+      notJapaneseSample: builtinAudit.notJapanese.slice(0, 20),
+      englishLeftSample: builtinAudit.englishLeft.slice(0, 10),
+    },
     deeplTranslatedKeys: translations.size,
     missing: Object.keys(missing).length,
     missingMain: missingMain.length,
@@ -835,9 +943,13 @@ export async function build(args = {}) {
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   writeJson(outPath, pack, { compact: true });
   const info = JSON.parse(fs.readFileSync(INFO_PATH, 'utf8'));
+  // 2 回目の build（--no-translate）は、1 回目が DeepL で埋めた控えをそのまま使うので
+  // 変化量は 0 になる。PR 本文に出す数字は 1 回目の記録（--report-info）から取る。
+  const reportInfo = args.reportInfo
+    ? JSON.parse(fs.readFileSync(path.resolve(args.reportInfo), 'utf8')) : info;
   fs.mkdirSync(path.dirname(prBodyPath), { recursive: true });
   fs.writeFileSync(prBodyPath, renderPrBody({ previousMachine: reportBase?.machine ?? previous, machine,
-    previousPack: reportBase?.pack ?? previousPack, pack: packFlat, info, version: packVersion,
+    previousPack: reportBase?.pack ?? previousPack, pack: packFlat, info: reportInfo, version: packVersion,
     dictionary: bundled, previousDictionary: reportBase?.dictionary,
     previousOrcaVersion: reportBase?.orcaVersion }));
   console.log('PR body: ' + prBodyPath);

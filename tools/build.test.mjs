@@ -4,7 +4,10 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readEnglishCatalog, readMainCatalogs, renderReadme } from './build.mjs';
+import {
+  builtinJapaneseAudit, builtinJapaneseProblems, needsJapanese, readEnglishCatalog, readMainCatalogs,
+  removedBreakdown, renderReadme,
+} from './build.mjs';
 
 // Upstream release files are untrusted. Neither the renderer i18n bundle nor the old
 // en-*.js / ja-*.js chunks may ever be evaluated next to the DeepL/Gemini keys.
@@ -113,4 +116,51 @@ test('build.mjs holds no code-execution path for upstream files', () => {
   assert.doesNotMatch(source, /\beval\s*\(/, 'eval() must not be used');
   assert.doesNotMatch(source, /createRequire/, 'no require() of upstream files');
   assert.doesNotMatch(source, /\brequire\s*\(/, 'no require() of upstream files');
+});
+
+test('removed reasons split built-in Japanese from the rest', () => {
+  const rules = { isProtected: (key) => key.startsWith('__') };
+  const previous = { 'a.one': 1, 'a.two': 1, 'a.three': 1, 'a.four': 1, '__five': 1, 'a.kept': 1 };
+  const breakdown = removedBreakdown({
+    previous,
+    // `a.kept` stays a candidate; `a.dictionary` moved into the reviewed dictionary and still ships.
+    candidateKeys: new Set(['a.kept']),
+    en: {
+      'a.one': 'One', 'a.two': 'Two', 'a.three': 'Three', '__five': 'Five',
+      'a.kept': 'Kept', 'a.dictionary': 'Dict',
+    },
+    builtin: { 'a.two': '二', 'a.three': '三' },
+    dictionary: { 'a.dictionary': { source: 'Dict', translation: '辞書' } },
+    rules,
+  });
+  // `a.two` and `a.three` left the machine cache because Orca's own Japanese covers them.
+  assert.deepEqual(breakdown.builtin.sort(), ['a.three', 'a.two']);
+  assert.deepEqual(breakdown.englishGone, ['a.four']);
+  assert.deepEqual(breakdown.protected, ['__five']);
+  assert.deepEqual(breakdown.other, ['a.one']);
+  assert.equal(breakdown.total, 5);
+});
+
+test('built-in values are checked for real Japanese, not identifiers', () => {
+  assert.equal(needsJapanese('Open in bot'), true);
+  assert.equal(needsJapanese('{{count}} items'), true);
+  assert.equal(needsJapanese('Close'), false);
+  assert.equal(needsJapanese('GitHub Copilot'), false);
+  assert.equal(needsJapanese('{{agents}} · {{status}}'), false);
+
+  const audit = builtinJapaneseAudit([
+    { key: 'a', english: 'Save', value: '保存' },
+    { key: 'b', english: 'Close', value: '閉じる' },
+    { key: 'c', english: 'copilot', value: 'copilot' },
+    { key: 'd', english: 'Open in bot', value: 'Open in bot' },
+  ]);
+  assert.equal(audit.checked, 4);
+  assert.equal(audit.japanese, 2);
+  assert.deepEqual(audit.notJapanese, ['c', 'd']);
+  assert.deepEqual(audit.englishLeft, ['d']);
+  const problems = builtinJapaneseProblems(audit);
+  assert.equal(problems.length, 1);
+  assert.match(problems[0], /d/);
+  assert.deepEqual(builtinJapaneseProblems({ englishLeft: 0 }), []);
+  assert.match(builtinJapaneseProblems({}).join(' '), /確認結果がありません/);
 });

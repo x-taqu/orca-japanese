@@ -46,8 +46,22 @@ export function renderPrBody({ previousMachine, machine, previousPack, pack, inf
     if (removed) lines.push(`- 消えた${removed}件は、${previousOrcaVersion ? 'Orca ' + previousOrcaVersion + ' 以前' : '旧版'}では日本語にならない場合があります。`);
   } else lines.push(`- 文言：${Object.keys(pack).length.toLocaleString('en-US')}（前回の出力なし）`);
   const removedMachine = Object.keys(previousMachine).filter((key) => !Object.hasOwn(machine, key)).length;
-  lines.push(`- 機械翻訳の控え：${removedMachine}件削除`,
-    `- 英語のまま：${info.missing}件。うち書式不一致 ${info.formatRejections}件`,
+  lines.push(`- 機械翻訳の控え：${removedMachine}件削除`);
+  // 変化量チェックに渡す removed の内訳。内蔵の日本語で足りるようになった分は数えない。
+  const cache = info.machineCache ?? {};
+  if (Number.isFinite(Number(cache.builtinCovered)) || Number.isFinite(Number(cache.removed))) {
+    const builtinCovered = Number.isFinite(Number(cache.builtinCovered)) ? Number(cache.builtinCovered) : '?';
+    const other = Number.isFinite(Number(cache.removed)) ? Number(cache.removed) : '?';
+    lines.push(`- 控えから落ちた内訳：Orca 内蔵の日本語で足りるようになった分 ${builtinCovered}件（変化量に数えない）・その他 ${other}件`);
+    if (Number.isFinite(Number(cache.removedEnglishGone)) || Number.isFinite(Number(cache.removedProtected))) {
+      lines.push(`- その他の内訳：英語カタログから消失 ${Number(cache.removedEnglishGone) || 0}件・翻訳の対象外（保護） ${Number(cache.removedProtected) || 0}件`);
+    }
+  }
+  const builtin = info.builtinJapanese ?? null;
+  if (builtin && Number.isFinite(Number(builtin.checked))) {
+    lines.push(`- 内蔵の訳が日本語か：${Number(builtin.checked)}件を確認、日本語でない値 ${Number(builtin.notJapanese) || 0}件（英文が残る ${Number(builtin.englishLeft) || 0}件）`);
+  }
+  lines.push(`- 英語のまま：${info.missing}件。うち書式不一致 ${info.formatRejections}件`,
     '', '</details>', '');
   // GitHub rejects bodies over 65,536 characters. Truncating here keeps a large DeepL
   // batch from making both `gh pr create` and the failure Issue fail with no notice.
