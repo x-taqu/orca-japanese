@@ -18,7 +18,7 @@
 2. **取得**（鍵なし）: リリースの `latest.yml` を読み、installer の sha512 と大きさを確かめてから app を取り出します。app は次の job に artifact で渡します。
 3. **作成**（鍵あり）: 新規・変更分だけ DeepL で訳し、`locales/ja.json` を作ります。そのあと Gemini の修正に渡し、通った訳だけを辞書に足して作り直します。作り直しの前に `orca-plugin.json` の版を1つ上げます。gitleaks を通ったファイルだけを `upload/` に写して artifact にします。`work/` は artifact に載せません。
 4. **確かめ**: 英語の一覧を取り出し、機械チェック 1〜7 を先に回します。通ったときだけ Gemini の AI 確認に通し、最後に 1〜8 を回します。訳本文を含む `work/` の記録は、全チェックが通ったときだけ artifact にします。失敗した run はチェック表だけを `ja-pack-checks` に残します。
-5. **報告**: `shadow` は Issue、`pr` と `auto` は PR にまとめます。停止したときは Issue にも書きます。同じ版のやり直しは結果 Issue を書き換え、新しい版の結果 Issue を作ったら古い版の結果 Issue を閉じます。確かめが通っていない run では、ブランチの push と PR 作成を行いません。Issue だけを書きます。gitleaks が停止したときは、`shadow` を含むどのモードでも訳の差分と修正内容を Issue や PR に載せません。
+5. **報告**: `shadow` は Issue、`pr` と `auto` は PR にまとめます。停止したときは Issue にも書きます。同じ版のやり直しは結果 Issue を書き換え、新しい版の結果 Issue を作ったら古い版の結果 Issue を閉じます。停止 Issue も、新しい版のものを書いたときに古い版のものを閉じます。確かめが通っていない run では、ブランチの push と PR 作成を行いません。Issue だけを書きます。gitleaks が停止したときは、`shadow` を含むどのモードでも訳の差分と修正内容を Issue や PR に載せません。
 6. **公開**（`auto` だけ）: 条件がすべて通ったら PR をマージし、`v<パックの版>` のタグを打ちます。コミュニティ一覧と mirror の `locales/ja.json` の blob が一致するまで待ちます。
 
 鍵を使う job と使わない job は分けてあります。検知と取得は秘密を渡しません。書き込み権限は報告と公開の job だけに与え、checkout は `persist-credentials: false` にしています。checkout に書き込みトークンは渡しません。push とマージの step にだけ `JA_PACK_PUSH_TOKEN`、未設定なら `GITHUB_TOKEN` を渡します。Node.js は `actions/setup-node` の v7.2.0 を SHA で固定し、24 にしています。

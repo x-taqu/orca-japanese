@@ -461,8 +461,20 @@ jobs:
             if [ -n "$NUMBER" ]; then
               gh issue comment "$NUMBER" --body-file work/report.md
             else
-              gh issue create --title "$TITLE" --body-file work/report.md
+              URL=$(gh issue create --title "$TITLE" --body-file work/report.md)
+              NUMBER=${URL##*/}
             fi
+            # A new version's stop Issue replaces the older open ones. Only bot-created stop
+            # titles and versions older than this run are touched; the selection is tested.
+            gh issue list --state open --search "日本語パック in:title" --json number,title,author \
+              > work/close-stop-issues.json
+            node tools/issue-close.mjs --kind stop --version "$VERSION" --input work/close-stop-issues.json \
+              > work/close-stop-issues.tsv
+            while IFS=$'\t' read -r OLD_NUMBER OLD_TITLE; do
+              [ -n "$OLD_NUMBER" ] || continue
+              gh issue close "$OLD_NUMBER" --reason completed \
+                --comment "日本語パック ${VERSION} に置き換え（#${NUMBER}）"
+            done < work/close-stop-issues.tsv
           fi
 
   # auto のときだけ、①〜⑦と確かめ役が通った PR をマージし、タグと掲載確認まで進む。
