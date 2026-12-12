@@ -178,23 +178,67 @@ function readAuthKey() {
   ], { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] }).trim();
 }
 
-async function request(host, key, endpoint, body) {
-  const response = await fetch('https://' + host + '/v2/' + endpoint, {
-    method: body ? 'POST' : 'GET',
-    headers: { Authorization: 'DeepL-Auth-Key ' + key, 'Content-Type': 'application/json' },
-    body,
-    redirect: 'error',
-    signal: AbortSignal.timeout(60_000),
-  });
-  if (!response.ok) {
-    const retry = response.headers.get('retry-after');
-    const retryDate = retry && (/^\d+$/.test(retry)
-      ? new Date(Date.now() + Number(retry) * 1000) : new Date(retry));
-    const reset = retryDate && Number.isFinite(retryDate.getTime()) ? retryDate.toISOString() : null;
-    throw new Error('DeepL HTTP ' + response.status + ' ' + response.statusText
-      + ([429, 456].includes(response.status) ? ' (解除時刻: ' + (reset ?? 'API 応答に記載なし') + ')' : ''));
+// 429（レート制限）と 5xx の一部は一時的なものとして待ってやり直す。
+// 456（枠切れ）とその他の 4xx はやり直しても直らないので、そのまま止める。
+const RETRYABLE_STATUS = new Set([429, 500, 502, 503, 504]);
+const MAX_RETRIES = 5;
+const RETRY_BASE_MS = 2_000;
+// 揺らぎは待ち時間を短くしない方向だけに足す（Retry-After を下回らない）。
+const RETRY_JITTER = 0.2;
+// 連続で投げると 429 になるので、リクエストの間は 0.5〜1 秒あける。
+const REQUEST_GAP_MIN_MS = 500;
+const REQUEST_GAP_MAX_MS = 1_000;
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+
+function retryAfterMs(response) {
+  const header = response.headers?.get?.('retry-after')?.trim();
+  if (!header) return null;
+  // 秒数のほか、HTTP 日付で返ることもある。
+  if (/^\d+$/.test(header)) return Number(header) * 1000;
+  const date = Date.parse(header);
+  return Number.isFinite(date) ? Math.max(0, date - Date.now()) : null;
+}
+
+function retryDelayMs(response, attempt, random) {
+  const base = retryAfterMs(response) ?? RETRY_BASE_MS * 2 ** attempt;
+  return Math.round(base + base * RETRY_JITTER * random());
+}
+
+function deepLError(response) {
+  const retry = response.headers?.get?.('retry-after');
+  const retryDate = retry && (/^\d+$/.test(retry)
+    ? new Date(Date.now() + Number(retry) * 1000) : new Date(retry));
+  const reset = retryDate && Number.isFinite(retryDate.getTime()) ? retryDate.toISOString() : null;
+  return new Error('DeepL HTTP ' + response.status + ' ' + response.statusText
+    + ([429, 456].includes(response.status) ? ' (解除時刻: ' + (reset ?? 'API 応答に記載なし') + ')' : ''));
+}
+
+// 待ち時間はテストから差し替えられるようにしておく（テストを遅くしない）。
+async function request(client, endpoint, body) {
+  for (let attempt = 0; ; attempt += 1) {
+    // 通信エラーはやり直さない。POST がサーバー側で処理されていた場合、投げ直すと
+    // 請求が二重になり得るため。
+    const response = await fetch('https://' + client.host + '/v2/' + endpoint, {
+      method: body ? 'POST' : 'GET',
+      headers: { Authorization: 'DeepL-Auth-Key ' + client.key, 'Content-Type': 'application/json' },
+      body,
+      redirect: 'error',
+      signal: AbortSignal.timeout(60_000),
+    });
+    if (response.ok) {
+      const result = await response.json();
+      await client.sleep(REQUEST_GAP_MIN_MS
+        + (REQUEST_GAP_MAX_MS - REQUEST_GAP_MIN_MS) * client.random());
+      return result;
+    }
+    if (!RETRYABLE_STATUS.has(response.status) || attempt >= MAX_RETRIES) throw deepLError(response);
+    const wait = retryDelayMs(response, attempt, client.random);
+    // 失敗した応答は課金されない。請求文字数は成功した応答だけから数える。
+    console.log('DeepL HTTP ' + response.status + '。' + wait + ' ms 待ってやり直します（'
+      + (attempt + 1) + '/' + MAX_RETRIES + '）');
+    await client.sleep(wait);
   }
-  return response.json();
 }
 
 function requestBody(text, context) {
@@ -255,12 +299,12 @@ function batchesFor(entries, catalog) {
   return batches;
 }
 
-async function retryMaskedTranslation(host, key, item) {
+async function retryMaskedTranslation(client, item) {
   const masked = maskPlaceholders(item.source);
   if (masked.replacements.length === 0) return { value: '', billedCharacters: 0 };
   const body = requestBody([toXml(masked.text)],
     'Translate this software UI string. Keep every <ph> marker exactly as it is.');
-  const { translations: results } = await request(host, key, 'translate', body);
+  const { translations: results } = await request(client, 'translate', body);
   const result = results?.[0];
   if (typeof result?.text !== 'string' || !Number.isSafeInteger(result.billed_characters)
     || result.billed_characters < 0) {
@@ -272,12 +316,13 @@ async function retryMaskedTranslation(host, key, item) {
   };
 }
 
-export async function translateMissing(entries, catalog, { estimateOnly = false } = {}) {
+export async function translateMissing(entries, catalog, options = {}) {
+  const estimateOnly = options.estimateOnly ?? false;
   const batches = batchesFor(entries, catalog);
   const baseEstimate = batches.reduce((sum, batch) =>
     sum + batch.items.reduce((size, { xml }) => size + [...xml].length, 0), 0);
-  // A format failure can trigger one masked retry for that entry; reserve a second pass so the
-  // usage check does not eat into the 5% margin.
+  // 予約するのは「初回 + 形が崩れたときの 1 回だけの作り直し」の 2 回分。
+  // 429/5xx のやり直しは課金されないので、ここをレート制限の回数で増やさない。
   const estimate = baseEstimate * 2;
   const translations = new Map();
   const key = entries.length ? readAuthKey() : '';
@@ -291,7 +336,13 @@ export async function translateMissing(entries, catalog, { estimateOnly = false 
   }
 
   const host = key.endsWith(':fx') ? 'api-free.deepl.com' : 'api.deepl.com';
-  const usage = await request(host, key, 'usage');
+  const client = {
+    host,
+    key,
+    sleep: options.sleep ?? defaultSleep,
+    random: options.random ?? Math.random,
+  };
+  const usage = await request(client, 'usage');
   const used = usage.api_key_character_count ?? usage.character_count;
   const limit = Math.min(1_000_000, usage.api_key_character_limit ?? usage.character_limit);
   const remaining = Math.min(limit - used, usage.character_limit - usage.character_count);
@@ -305,7 +356,7 @@ export async function translateMissing(entries, catalog, { estimateOnly = false 
 
   let billedCharacters = 0;
   for (const { items, body } of batches) {
-    const { translations: results } = await request(host, key, 'translate', body);
+    const { translations: results } = await request(client, 'translate', body);
     if (!Array.isArray(results) || results.length !== items.length
       || results.some((result) => typeof result?.text !== 'string'
         || !Number.isSafeInteger(result.billed_characters) || result.billed_characters < 0)) {
@@ -315,7 +366,7 @@ export async function translateMissing(entries, catalog, { estimateOnly = false 
       let value = fromXml(result.text);
       let billed = result.billed_characters;
       if (!preservesFormat(items[index].source, value)) {
-        const retry = await retryMaskedTranslation(host, key, items[index]);
+        const retry = await retryMaskedTranslation(client, items[index]);
         billed += retry.billedCharacters;
         if (preservesFormat(items[index].source, retry.value)) {
           console.log('DeepL format retry: ' + items[index].key);

@@ -4,6 +4,33 @@ import { maskPlaceholders, preservesFormat, restorePlaceholders, translateMissin
 
 const en = 'Open <b>{{file}}</b> in <i>{{app}}</i>';
 
+// 待ち時間はテストで差し替える。実時間を待たずに、やり直しと間隔だけを確かめる。
+const noSleep = { sleep: async () => {} };
+
+function fakeResponse(body, { status = 200, statusText = 'OK', retryAfter = null } = {}) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    statusText,
+    headers: { get: (name) => (String(name).toLowerCase() === 'retry-after' ? retryAfter : null) },
+    json: async () => body,
+  };
+}
+
+async function withDeepLFetch(handler, run) {
+  const originalFetch = globalThis.fetch;
+  const originalKey = process.env.DEEPL_AUTH_KEY;
+  process.env.DEEPL_AUTH_KEY = 'test-key';
+  globalThis.fetch = handler;
+  try {
+    return await run();
+  } finally {
+    globalThis.fetch = originalFetch;
+    if (originalKey === undefined) delete process.env.DEEPL_AUTH_KEY;
+    else process.env.DEEPL_AUTH_KEY = originalKey;
+  }
+}
+
 test('keeps equal placeholders and tags when the translation reorders them', () => {
   // 日本語では <i> 側が先に来ることがある。順番だけで誤検出しない。
   const ja = '<i>{{app}}</i>で<b>{{file}}</b>を開く';
@@ -37,7 +64,7 @@ test('a dropped repeated placeholder is retried with unique placeholders', async
     };
   };
   try {
-    const result = await translateMissing([['key', source]], { key: source });
+    const result = await translateMissing([['key', source]], { key: source }, noSleep);
     const value = result.translations.get('key');
     assert.equal(value.includes('{{targetAgent}}'), true);
     assert.equal(value.split('{{targetAgent}}').length - 1, 2);
@@ -67,7 +94,7 @@ test('a retry that still breaks the format leaves the first translation', async 
       json: async () => ({ translations: [{ text: '<text>Sign in to {{targetAgent}}, then again.</text>', billed_characters: 10 }] }) };
   };
   try {
-    const result = await translateMissing([['key', source]], { key: source });
+    const result = await translateMissing([['key', source]], { key: source }, noSleep);
     const value = result.translations.get('key');
     assert.equal(value.split('{{targetAgent}}').length - 1, 1);
     assert.equal(preservesFormat(source, value), false);
@@ -95,7 +122,7 @@ test('a format failure without placeholders is not retried', async () => {
       json: async () => ({ translations: [{ text: '<text>Line one Line two</text>', billed_characters: 10 }] }) };
   };
   try {
-    const result = await translateMissing([['key', source]], { key: source });
+    const result = await translateMissing([['key', source]], { key: source }, noSleep);
     assert.equal(result.translations.get('key'), 'Line one Line two');
     assert.equal(translateCalls, 1);
   } finally {
@@ -197,4 +224,135 @@ test('rejects changed newline counts and non-string translations', () => {
   assert.equal(preservesFormat('one\ntwo', '一二'), false);
   assert.equal(preservesFormat(en, undefined), false);
   assert.equal(preservesFormat(en, { text: en }), false);
+});
+
+// 2026-12-12 の run 48971376771 は、82 リクエストを間をあけずに送って 429 で止まった。
+// 429 は待ってやり直し、課金は成功した応答だけで数える。
+
+test('a 429 is waited out with backoff and then succeeds', async () => {
+  const sleeps = [];
+  let translateCalls = 0;
+  await withDeepLFetch(async (url) => {
+    if (String(url).endsWith('/usage')) {
+      return fakeResponse({ character_count: 0, character_limit: 1_000_000 });
+    }
+    translateCalls += 1;
+    if (translateCalls === 1) return fakeResponse({}, { status: 429, statusText: 'Too Many Requests' });
+    return fakeResponse({ translations: [{ text: '<text>こんにちは</text>', billed_characters: 5 }] });
+  }, async () => {
+    const result = await translateMissing([['key', 'Hello']], { key: 'Hello' }, {
+      sleep: async (ms) => { sleeps.push(ms); },
+      random: () => 0,
+    });
+    assert.equal(result.translations.get('key'), 'こんにちは');
+    assert.equal(translateCalls, 2);
+    // 間隔 0.5 秒、429 のあと 2 秒、成功後の間隔 0.5 秒。
+    assert.deepEqual(sleeps, [500, 2000, 500]);
+    // 429 は課金されないので、成功した応答の文字数だけを数える。
+    assert.equal(result.billedCharacters, 5);
+  });
+});
+
+test('a 429 that keeps failing stops after five retries', async () => {
+  const sleeps = [];
+  let translateCalls = 0;
+  await withDeepLFetch(async (url) => {
+    if (String(url).endsWith('/usage')) {
+      return fakeResponse({ character_count: 0, character_limit: 1_000_000 });
+    }
+    translateCalls += 1;
+    return fakeResponse({}, { status: 429, statusText: 'Too Many Requests' });
+  }, async () => {
+    await assert.rejects(
+      translateMissing([['key', 'Hello']], { key: 'Hello' }, {
+        sleep: async (ms) => { sleeps.push(ms); },
+        random: () => 0,
+      }),
+      /DeepL HTTP 429/,
+    );
+    assert.equal(translateCalls, 6, '初回 + 5 回のやり直し');
+    assert.deepEqual(sleeps.filter((ms) => ms >= 2000), [2000, 4000, 8000, 16000, 32000]);
+  });
+});
+
+test('Retry-After is honored before the retry', async () => {
+  const sleeps = [];
+  let translateCalls = 0;
+  await withDeepLFetch(async (url) => {
+    if (String(url).endsWith('/usage')) {
+      return fakeResponse({ character_count: 0, character_limit: 1_000_000 });
+    }
+    translateCalls += 1;
+    if (translateCalls === 1) return fakeResponse({}, { status: 429, retryAfter: '7' });
+    return fakeResponse({ translations: [{ text: '<text>こんにちは</text>', billed_characters: 5 }] });
+  }, async () => {
+    const result = await translateMissing([['key', 'Hello']], { key: 'Hello' }, {
+      sleep: async (ms) => { sleeps.push(ms); },
+      random: () => 0,
+    });
+    assert.equal(result.translations.get('key'), 'こんにちは');
+    assert.deepEqual(sleeps, [500, 7000, 500]);
+  });
+});
+
+test('a 503 is retried as a transient failure', async () => {
+  const sleeps = [];
+  let translateCalls = 0;
+  await withDeepLFetch(async (url) => {
+    if (String(url).endsWith('/usage')) {
+      return fakeResponse({ character_count: 0, character_limit: 1_000_000 });
+    }
+    translateCalls += 1;
+    if (translateCalls === 1) return fakeResponse({}, { status: 503, statusText: 'Service Unavailable' });
+    return fakeResponse({ translations: [{ text: '<text>こんにちは</text>', billed_characters: 5 }] });
+  }, async () => {
+    const result = await translateMissing([['key', 'Hello']], { key: 'Hello' }, {
+      sleep: async (ms) => { sleeps.push(ms); },
+      random: () => 0,
+    });
+    assert.equal(result.translations.get('key'), 'こんにちは');
+    assert.deepEqual(sleeps.filter((ms) => ms >= 2000), [2000]);
+  });
+});
+
+test('456 (quota exceeded) is not retried', async () => {
+  const sleeps = [];
+  let translateCalls = 0;
+  await withDeepLFetch(async (url) => {
+    if (String(url).endsWith('/usage')) {
+      return fakeResponse({ character_count: 0, character_limit: 1_000_000 });
+    }
+    translateCalls += 1;
+    return fakeResponse({}, { status: 456, statusText: 'Quota Exceeded' });
+  }, async () => {
+    await assert.rejects(
+      translateMissing([['key', 'Hello']], { key: 'Hello' }, {
+        sleep: async (ms) => { sleeps.push(ms); },
+        random: () => 0,
+      }),
+      /DeepL HTTP 456/,
+    );
+    assert.equal(translateCalls, 1);
+    assert.deepEqual(sleeps.filter((ms) => ms >= 2000), []);
+  });
+});
+
+test('the backoff jitter only lengthens the wait', async () => {
+  const sleeps = [];
+  let translateCalls = 0;
+  await withDeepLFetch(async (url) => {
+    if (String(url).endsWith('/usage')) {
+      return fakeResponse({ character_count: 0, character_limit: 1_000_000 });
+    }
+    translateCalls += 1;
+    if (translateCalls === 1) return fakeResponse({}, { status: 429, statusText: 'Too Many Requests' });
+    return fakeResponse({ translations: [{ text: '<text>こんにちは</text>', billed_characters: 5 }] });
+  }, async () => {
+    await translateMissing([['key', 'Hello']], { key: 'Hello' }, {
+      sleep: async (ms) => { sleeps.push(ms); },
+      random: () => 0.5,
+    });
+    // 間隔 0.75 秒、429 のあと 2 秒 + 揺らぎ 0.2 秒。
+    assert.deepEqual(sleeps, [750, 2200, 750]);
+  });
 });
