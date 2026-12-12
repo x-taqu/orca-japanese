@@ -241,6 +241,15 @@ test('same-version result issues are edited and old bot issues are closed', () =
   assert.ok(workflow.includes('に置き換え（#${NUMBER}）'));
 });
 
+test('a new stop Issue closes older bot stop Issues with its number', () => {
+  const block = stepBlock('停止通知');
+  assert.match(block, /URL=\$\(gh issue create --title "\$TITLE"/);
+  assert.match(block, /NUMBER=\$\{URL##\*\/\}/);
+  assert.match(block, /node tools\/issue-close\.mjs --kind stop --version "\$VERSION"/);
+  assert.match(block, /gh issue close "\$OLD_NUMBER" --reason completed/);
+  assert.match(block, /に置き換え（#\$\{NUMBER\}）/);
+});
+
 test('critical verification gets one retry step with the PR base', () => {
   const retry = workflow.slice(workflow.indexOf('訳の再確認'), workflow.indexOf('最終チェック'));
   assert.ok(retry.includes('node tools/retry.mjs --app app'));
