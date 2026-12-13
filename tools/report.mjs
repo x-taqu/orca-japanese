@@ -7,6 +7,7 @@ import { escapeMarkdown } from './markdown.mjs';
 // GitHub rejects bodies over 65,536 characters. Keep headroom for the wrapper text.
 export const BODY_LIMIT = 60_000;
 const MAX_REASON = 300;
+const MAX_TRANSLATION = 300;
 const TRUNCATION_NOTE = '（長すぎるため省略。全体は Actions の artifact を参照。）';
 
 // --pr-body is stored as prBody; accept both spellings so the workflow and the manual
@@ -31,6 +32,9 @@ export function escapeInline(value) {
 
 const inlineCode = (value) => '`' + String(value ?? '').replace(/[`\r\n]/g, "'").slice(0, 200) + '`';
 const reason = (value) => escapeInline(String(value ?? '').slice(0, MAX_REASON));
+// 訳文も Gemini の指摘と一緒に公開 Issue に出る。長い訳で本文が膨らまないよう切り、
+// ほかの Gemini 由来の文と同じく Markdown を無害化する。
+const translationText = (value) => escapeInline(String(value ?? '').slice(0, MAX_TRANSLATION));
 
 // ja.json は入れ子なので、確かめ役が指した鍵の訳を引けるように平らにする。
 const flatten = (catalog, prefix = '', out = {}) => {
@@ -142,12 +146,15 @@ export function buildReport(args) {
       rest.push('- 失敗：' + reason(verify.reason) + '。自動マージなし。');
     } else if (verify.status === 'critical') {
       rest.push(`- 重大 ${verify.critical.length}件`);
-      // What the verifier called critical: key, the shipped translation, and why.
+      // What the verifier called critical: key, the translation it actually saw, and why.
+      // 再確認（retry）のあとは ja.json が作り直されるので、記録の japanese を優先する。
+      // 古い記録に無いときだけ ja.json を引く（再確認前の値になることがある）。
       const ja = (() => {
         try { return flatten(readJson(args.ja)); } catch { return {}; }
       })();
       for (const item of verify.critical) {
-        const translation = typeof ja[item.key] === 'string' ? `「${escapeInline(ja[item.key])}」` : '';
+        const raw = typeof item.japanese === 'string' ? item.japanese : ja[item.key];
+        const translation = typeof raw === 'string' ? `「${translationText(raw)}」` : '';
         rest.push(`  - ${inlineCode(item.key)}${translation}：${reason(item.problem)}`);
       }
     } else if (verify.status === 'noop') {

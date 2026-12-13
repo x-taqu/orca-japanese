@@ -8,6 +8,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readBuiltinJapanese, readOrcaCatalogs, readPackRules, removedBreakdown, builtinJapaneseAudit, builtinJapaneseProblems, NOT_JAPANESE_LIMIT } from './build.mjs';
 import { preservesFormat } from './deepl.mjs';
+import { escapeMarkdown } from './markdown.mjs';
 
 const MAX_JA_BYTES = 2_600_000;
 const MAX_FIXES = 50;
@@ -73,12 +74,14 @@ const flatten = (catalog, prefix = '', out = {}) => {
 const git = (work, args) => execFileSync('git', args, { cwd: work, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
 
 // 確かめ役が「重大」と言った項目を、checks.md の1行に収まる「キー・訳・理由」にする。
-// 訳は work/locales/ja.json から引く。AI 確認は gitleaks を含む 1〜7 が通ってから走るので、
-// ここに出る訳文は公開してよい版のものだけ（1〜7 で止まった run には AI 確認の記録が無い）。
+// 訳は確かめ役が見た値（item.japanese）を優先し、無ければ work/locales/ja.json から引く。
+// 訳と理由は Gemini と公開アプリ由来の自由文で、checks.md はそのまま公開 Issue に入るので、
+// report.mjs と同じく Markdown を無害化してから載せる（キーは変更しない）。
 export function describeCritical(items, ja) {
-  const oneLine = (value, limit) => String(value ?? '').replace(/\s+/g, ' ').slice(0, limit);
+  const oneLine = (value, limit) => escapeMarkdown(String(value ?? '').replace(/\s+/g, ' ').slice(0, limit));
   const shown = (Array.isArray(items) ? items : []).slice(0, 3).map((item) => {
-    const translation = typeof ja?.[item.key] === 'string' ? '「' + oneLine(ja[item.key], 40) + '」' : '';
+    const raw = typeof item.japanese === 'string' ? item.japanese : ja?.[item.key];
+    const translation = typeof raw === 'string' ? '「' + oneLine(raw, 40) + '」' : '';
     const problem = oneLine(item.problem, 120);
     return String(item.key) + translation + (problem ? '：' + problem : '');
   });
@@ -650,9 +653,13 @@ export async function runChecks(args) {
         const ja = (() => {
           try { return flatten(readJson(path.join(work, 'locales', 'ja.json'))); } catch { return {}; }
         })();
-        // 何が重大と見られたか（キー・訳・理由）を残す。今まではキーだけで、直す手がかりが無かった。
-        const described = report.reason ? String(report.reason) : describeCritical(critical, ja);
-        detail = report.status + ': ' + described.slice(0, 600) + model;
+        // 何が重大と見られたか（キー・訳・理由）をいつも全部出す。再確認（retry.mjs）は
+        // critical のまま終わるときに reason を入れるので、reason があるからといって
+        // critical の項目を落とさない。reason も Gemini 由来になりうるので無害化する。
+        const parts = [];
+        if (critical.length > 0) parts.push(describeCritical(critical, ja));
+        if (report.reason) parts.push(escapeMarkdown(String(report.reason).replace(/\s+/g, ' ').slice(0, 300)));
+        detail = report.status + ': ' + (parts.join(' / ') || '（内容なし）').slice(0, 900) + model;
       }
     } catch (error) {
       detail = String(error.message || error).slice(0, 200);

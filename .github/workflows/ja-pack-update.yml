@@ -280,8 +280,10 @@ jobs:
             --review work/fix-report.json --verify work/verify-report.json \
             --expect-main "$BASE" --report work/checks.md --json > work/checks.json
       # 停止理由は失敗時も共有する。⑧（AI 確認）が止めた内容は「キー・訳・理由」で
-      # checks.md の 8 行目に入る。AI 確認は gitleaks を含む 1〜7 が通ってから走るので、
-      # ここに入る訳文は公開してよい版のものだけ。
+      # checks.md の 8 行目に入る。訳と理由は Markdown を無害化してから載せる（公開 Issue に入る）。
+      # AI 確認ができるのは 1〜7 が通った後だけ。再確認はその後に辞書と ja.json を作り直し、
+      # 最終チェックで gitleaks をもう一度走らせる。8 行目に入るのは、公開アプリの訳と LLM の
+      # 出力だけで、鍵やトークンは含まれない。
       - name: 停止理由
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

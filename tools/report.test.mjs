@@ -156,7 +156,7 @@ test('the verifier model and fallback appear for critical results', () => {
     'verify.json': JSON.stringify({
       status: 'critical', checked: 332, model: 'gemini-3.8-flash',
       requestedModel: 'gemini-4-hydrogen', fallback: true,
-      critical: [{ key: 'wslMove.repair.confirmAction', problem: 'reversed' }],
+      critical: [{ key: 'wslMove.repair.confirmAction', problem: 'reversed', japanese: 'やり直す' }],
     }),
     'info.json': '{}',
     'ja.json': JSON.stringify({ wslMove: { repair: { confirmAction: '再試行' } } }),
@@ -171,7 +171,43 @@ test('the verifier model and fallback appear for critical results', () => {
     assert.match(body, /確かめ役：`gemini-3\.8-flash`（希望 `gemini-4-hydrogen` から代替）/);
     assert.match(body, /重大 1件/);
     // 何が重大だったか。鍵だけでなく、その時点の訳と理由まで出す。
-    assert.match(body, /`wslMove\.repair\.confirmAction`「再試行」：reversed/);
+    // 再確認で ja.json は作り直されているので、記録の japanese（確かめ役が見た値）を使う。
+    assert.match(body, /`wslMove\.repair\.confirmAction`「やり直す」：reversed/);
+    assert.doesNotMatch(body, /「再試行」/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the verifier translation in the Issue is escaped and has a length cap', () => {
+  const dir = fixture({
+    'pr-body.md': '',
+    'checks.md': checksOk,
+    'verify.json': JSON.stringify({
+      status: 'critical',
+      critical: [
+        { key: 'ui.long', problem: 'long translation', japanese: 'あ'.repeat(400) },
+        { key: 'ui.mention', problem: 'mention in the translation', japanese: '@team <b>開く</b>' },
+      ],
+    }),
+    'info.json': '{}',
+    'ja.json': '{}',
+  });
+  try {
+    const body = buildReport({
+      mode: 'pr', version: '1.4.302',
+      prBody: path.join(dir, 'pr-body.md'), checks: path.join(dir, 'checks.md'),
+      verify: path.join(dir, 'verify.json'), info: path.join(dir, 'info.json'),
+      ja: path.join(dir, 'ja.json'),
+    });
+    // 長い訳は 300 字で切る（理由と同じ上限）。
+    assert.match(body, /あ{300}/);
+    assert.doesNotMatch(body, /あ{301}/);
+    // 訳も Gemini の文と同じく無害化する。
+    assert.doesNotMatch(body, /@team/);
+    assert.doesNotMatch(body, /<b>/);
+    assert.match(body, /@&#8203;team/);
+    assert.match(body, /&lt;b&gt;開く&lt;\/b&gt;/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
