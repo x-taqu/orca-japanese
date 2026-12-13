@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { catalogProblems, enKeyProblems, findResiduals, removedLimits, removedProblems, runChecks, updatePrVersion } from './check.mjs';
+import { builtinJapaneseAudit } from './build.mjs';
 
 const gitleaks = process.env.GITLEAKS || 'gitleaks';
 let available = true;
@@ -43,57 +44,52 @@ const stubRules = {
     && value.length <= Math.max(10, source.length * 3),
 };
 
-test('removed limits grow by patch gap, then stop at 3% / 100', () => {
+test('removed limits grow by patch gap, then stop at 100 entries', () => {
   assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.296' }),
-    { gap: 1, versions: 1, strict: false, ratio: 0.01, absolute: 50 });
+    { gap: 1, versions: 1, strict: false, absolute: 50 });
   assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.297' }),
-    { gap: 2, versions: 2, strict: false, ratio: 0.02, absolute: 100 });
+    { gap: 2, versions: 2, strict: false, absolute: 100 });
   assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.298' }),
-    { gap: 3, versions: 3, strict: false, ratio: 0.03, absolute: 100 });
+    { gap: 3, versions: 3, strict: false, absolute: 100 });
   const six = removedLimits({ previousVersion: '1.4.295', version: '1.4.301' });
-  assert.deepEqual(six, { gap: 6, versions: 3, strict: false, ratio: 0.03, absolute: 100 });
+  assert.deepEqual(six, { gap: 6, versions: 3, strict: false, absolute: 100 });
   const long = removedLimits({ previousVersion: '1.4.289', version: '1.4.301' });
   assert.equal(long.gap, 12);
-  assert.equal(long.ratio, 0.03);
   assert.equal(long.absolute, 100);
   // A different major/minor, a missing record, or an older manual version: strict side.
   assert.deepEqual(removedLimits({ previousVersion: '1.3.999', version: '1.4.301' }),
-    { gap: 1, versions: 1, strict: false, ratio: 0.01, absolute: 50 });
+    { gap: 1, versions: 1, strict: false, absolute: 50 });
   assert.deepEqual(removedLimits({ version: '1.4.301' }),
-    { gap: 1, versions: 1, strict: false, ratio: 0.01, absolute: 50 });
+    { gap: 1, versions: 1, strict: false, absolute: 50 });
   assert.equal(removedLimits({ previousVersion: '1.4.305', version: '1.4.301' }).gap, 1);
   // A residual key keeps the single-version limits even after a long gap.
   assert.deepEqual(removedLimits({ previousVersion: '1.4.295', version: '1.4.301', strict: true }),
-    { gap: 6, versions: 1, strict: true, ratio: 0.01, absolute: 50 });
+    { gap: 6, versions: 1, strict: true, absolute: 50 });
 });
 
-test('removal judgements use the measured cap and the residual gate', () => {
-  const one = removedProblems({ removed: 34, previousCount: 1972, previousVersion: '1.4.295', version: '1.4.296' });
-  assert.ok(one.problems.some((problem) => /1\.72% > 1%/.test(problem)));
+test('removal judgements use the count, not the ratio', () => {
+  // 1.4.308: 2,210 entries were recorded and the machine cache shrank by 80.9%. With the count
+  // limit alone the normal release passes; the old ratio limit stopped it.
+  const churn = removedProblems({ removed: 19, previousCount: 2210, previousVersion: '1.4.302', version: '1.4.308' });
+  assert.deepEqual(churn.problems, []);
+  assert.equal(churn.limits.absolute, 100);
+  assert.equal(churn.limits.versions, 3);
 
-  const six = removedProblems({ removed: 34, previousCount: 1972, previousVersion: '1.4.295', version: '1.4.301' });
-  assert.deepEqual(six.problems, []);
-  assert.equal(six.limits.ratio, 0.03);
-  assert.equal(six.limits.absolute, 100);
-
-  // Exactly at 3% passes; a hair over stops.
-  assert.deepEqual(removedProblems({ removed: 30, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.301' }).problems, []);
-  assert.ok(removedProblems({ removed: 301, previousCount: 10_000, previousVersion: '1.4.295', version: '1.4.301' })
-    .problems.some((problem) => /3\.01% > 3%/.test(problem)));
-
-  // Exactly 100 entries passes; 101 stops even when the ratio is tiny.
+  // A large share of a small cache is not a problem by itself.
+  assert.deepEqual(removedProblems({ removed: 100, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.301' }).problems, []);
   assert.deepEqual(removedProblems({ removed: 100, previousCount: 1_000_000, previousVersion: '1.4.295', version: '1.4.301' }).problems, []);
+
+  // The count still stops.
   assert.deepEqual(removedProblems({ removed: 101, previousCount: 1_000_000, previousVersion: '1.4.295', version: '1.4.301' }).problems,
     ['removed=101 > 100（3版分）']);
-
-  // 2 versions allow 2%; 1.9% passes and 2.1% stops.
-  assert.deepEqual(removedProblems({ removed: 19, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.297' }).problems, []);
-  assert.ok(removedProblems({ removed: 21, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.297' })
-    .problems.some((problem) => /2\.10% > 2%/.test(problem)));
+  assert.deepEqual(removedProblems({ removed: 51, previousCount: 1_000_000, previousVersion: '1.4.295', version: '1.4.296' }).problems,
+    ['removed=51 > 50']);
+  assert.deepEqual(removedProblems({ removed: 100, previousCount: 1_000_000, previousVersion: '1.4.295', version: '1.4.296' }).problems,
+    ['removed=100 > 50']);
 
   // A residual key forces the 1-version judgement.
-  const residual = removedProblems({ removed: 20, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.301', strict: true });
-  assert.ok(residual.problems.some((problem) => /2\.00% > 1%/.test(problem)));
+  const residual = removedProblems({ removed: 60, previousCount: 1000, previousVersion: '1.4.295', version: '1.4.301', strict: true });
+  assert.deepEqual(residual.problems, ['removed=60 > 50（取り出し漏れの疑い・1版基準）']);
   assert.match(residual.problems.join(' '), /取り出し漏れの疑い/);
 });
 
@@ -149,60 +145,203 @@ test('a large drop in enKeys is reported independently of the removed count', ()
   assert.deepEqual(enKeyProblems({ baseInfo: null, info: { enKeys: 1 } }), []);
 });
 
-async function makeBaseRepo({ machineKeys, version = '1.4.295', enMissing = [] }) {
+async function makeBaseRepo({ machineKeys, version = '1.4.295', enMissing = [], dropped = [],
+  builtin = {}, english = {} }) {
   const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-check4-test-'));
   execFileSync('git', ['init', '-q'], { cwd: base });
   fs.mkdirSync(path.join(base, 'translations'), { recursive: true });
+  const source = (key) => english[key] ?? 'English ' + key;
   const machine = {};
   for (const key of machineKeys) machine[key] = { source: 'English ' + key, translation: '訳 ' + key };
-  const parsedKeys = machineKeys.filter((key) => !enMissing.includes(key));
+  const gone = machineKeys.filter((key) => dropped.includes(key) || enMissing.includes(key));
+  const inEn = machineKeys.filter((key) => !enMissing.includes(key));
   fs.writeFileSync(path.join(base, 'translations', 'machine.ja.json'), JSON.stringify(machine));
   fs.writeFileSync(path.join(base, 'translations', 'build-info.json'),
-    JSON.stringify({ orcaVersion: version, enKeys: parsedKeys.length }));
+    JSON.stringify({ orcaVersion: version, enKeys: inEn.length }));
   execFileSync('git', ['add', '-A'], { cwd: base });
   execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-q', '-m', 'base'], { cwd: base });
+  // The artifact under check: the machine copy after the build, the dictionary, and the English list.
+  const current = {};
+  for (const key of inEn) if (!gone.includes(key)) current[key] = { source: 'English ' + key, translation: '訳 ' + key };
+  fs.writeFileSync(path.join(base, 'translations', 'machine.ja.json'), JSON.stringify(current));
+  fs.writeFileSync(path.join(base, 'translations', 'dictionary.ja.json'), '{}');
   const enPath = path.join(base, 'en.json');
-  fs.writeFileSync(enPath, JSON.stringify(Object.fromEntries(parsedKeys.map((key) => [key, 'English ' + key]))));
+  fs.writeFileSync(enPath, JSON.stringify(Object.fromEntries(inEn.map((key) => [key, source(key)]))));
+  const covered = gone.filter((key) => !enMissing.includes(key) && Object.hasOwn(builtin, key));
+  const englishGone = gone.filter((key) => enMissing.includes(key));
+  const other = gone.filter((key) => !englishGone.includes(key) && !covered.includes(key));
+  const audit = builtinJapaneseAudit(covered.map((key) => ({ key, english: source(key), value: builtin[key] })));
   const writeInfo = (name, orcaVersion) => {
     const file = path.join(base, name);
     fs.writeFileSync(file, JSON.stringify({
-      orcaVersion, enKeys: parsedKeys.length, machineCache: { removed: 20 },
+      orcaVersion, enKeys: inEn.length,
+      machineCache: {
+        removed: englishGone.length + other.length,
+        removedTotal: gone.length,
+        builtinCovered: covered.length,
+        removedProtected: 0,
+        removedEnglishGone: englishGone.length,
+      },
+      builtinJapanese: {
+        checked: audit.checked,
+        japanese: audit.japanese,
+        notJapanese: audit.notJapanese.length,
+        englishLeft: audit.englishLeft.length,
+        englishLeftSample: audit.englishLeft.slice(0, 3),
+      },
       deeplTranslatedKeys: 0, deeplBilledCharacters: 0,
     }));
     return file;
   };
   return {
-    base, enPath,
+    base, enPath, builtin,
     infoPath: writeInfo('info.json', '1.4.301'),
     infoOne: writeInfo('info-one.json', '1.4.296'),
   };
 }
 
+const uiKeys = (count) => Array.from({ length: count }, (_, index) => 'ui.' + index);
+
 test('runChecks reads the previous version from the base build-info', async () => {
-  const repo = await makeBaseRepo({ machineKeys: Array.from({ length: 1000 }, (_, i) => 'ui.' + i) });
+  const keys = uiKeys(1000);
+  const repo = await makeBaseRepo({ machineKeys: keys, dropped: keys.slice(940) });
   try {
-    // 20/1000 = 2%: passes with a 6-version gap, stops when the base is only one version old.
+    // 60 dropped entries: passes with a 6-version gap (limit 100), stops when the base is one version old (50).
     const six = await runChecks({
       work: repo.base, base: 'HEAD', only: '4', en: repo.enPath,
       finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
     });
     assert.equal(six[0].ok, true, six[0].detail);
     assert.match(six[0].detail, /for 3 versions/);
+    assert.match(six[0].detail, /removed 60\/1000/);
     assert.match(six[0].detail, /residual none/);
     const one = await runChecks({
       work: repo.base, base: 'HEAD', only: '4', en: repo.enPath,
       finalInfo: repo.infoOne, translatedInfo: repo.infoOne,
     });
     assert.equal(one[0].ok, false);
-    assert.match(one[0].detail, /2\.00% > 1%/);
+    assert.match(one[0].detail, /removed=60 > 50/);
   } finally {
     fs.rmSync(repo.base, { recursive: true, force: true });
   }
 });
 
-test('a residual key in the app forces the strict limit in runChecks', async () => {
-  const keys = Array.from({ length: 1000 }, (_, i) => 'ui.' + i);
-  const repo = await makeBaseRepo({ machineKeys: [...keys, 'legacy.removed'], enMissing: ['legacy.removed'] });
+const notProtected = { isProtected: () => false };
+
+test('built-in Japanese covers removed entries without counting them as removed', async () => {
+  const keys = uiKeys(1000);
+  const dropped = keys.slice(900);
+  const builtin = Object.fromEntries(dropped.map((key, index) => [key, '内蔵の訳 ' + index]));
+  const repo = await makeBaseRepo({ machineKeys: keys, dropped, builtin });
+  try {
+    const results = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath, builtin: repo.builtin, rules: notProtected,
+      finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
+    });
+    assert.equal(results[0].ok, true, results[0].detail);
+    // 100 entries dropped, but all are covered by Orca's own Japanese: the limit never sees them.
+    assert.match(results[0].detail, /removed 0\/1000/);
+    assert.match(results[0].detail, /内蔵で足りる 100/);
+    assert.match(results[0].detail, /内蔵の値が日本語でない 0\/100/);
+  } finally {
+    fs.rmSync(repo.base, { recursive: true, force: true });
+  }
+});
+
+test('a built-in value left in English stops the change check', async () => {
+  const keys = uiKeys(1000);
+  const dropped = keys.slice(900);
+  const builtin = Object.fromEntries(dropped.map((key, index) => [key, '内蔵の訳 ' + index]));
+  // The last one is a sentence that came back as English, which is the hole this check closes.
+  builtin['ui.999'] = 'Open in bot';
+  const repo = await makeBaseRepo({
+    machineKeys: keys, dropped, builtin, english: { 'ui.999': 'Open in bot' },
+  });
+  try {
+    const results = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath, builtin: repo.builtin, rules: notProtected,
+      finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
+    });
+    assert.equal(results[0].ok, false);
+    assert.match(results[0].detail, /内蔵の訳が英語のまま 1件/);
+    assert.match(results[0].detail, /英文が残る 1/);
+  } finally {
+    fs.rmSync(repo.base, { recursive: true, force: true });
+  }
+});
+
+test('identifiers and placeholders in the built-in catalog do not stop the check', async () => {
+  const keys = uiKeys(1000);
+  const dropped = keys.slice(900);
+  const builtin = Object.fromEntries(dropped.map((key, index) => [key, '内蔵の訳 ' + index]));
+  // A product name and a placeholder-only value may stay as they are.
+  builtin['ui.998'] = 'copilot';
+  builtin['ui.999'] = '{{count}}';
+  const repo = await makeBaseRepo({
+    machineKeys: keys, dropped, builtin,
+    english: { 'ui.998': 'copilot', 'ui.999': '{{count}}' },
+  });
+  try {
+    const results = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath, builtin: repo.builtin, rules: notProtected,
+      finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
+    });
+    assert.equal(results[0].ok, true, results[0].detail);
+    assert.match(results[0].detail, /内蔵の値が日本語でない 2\/100/);
+    assert.match(results[0].detail, /英文が残る 0/);
+  } finally {
+    fs.rmSync(repo.base, { recursive: true, force: true });
+  }
+});
+
+test('too many built-in values left in English stops the change check', async () => {
+  const keys = uiKeys(1000);
+  const dropped = keys.slice(899); // 101件: 上限100を1件超える
+  // 1語のラベルは語の形では英文と見分けられない。まとめて英語に戻ったら件数で止める。
+  const builtin = Object.fromEntries(dropped.map((key) => [key, 'Close']));
+  const repo = await makeBaseRepo({ machineKeys: keys, dropped, builtin });
+  try {
+    const results = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath, builtin: repo.builtin, rules: notProtected,
+      finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
+    });
+    assert.equal(results[0].ok, false, results[0].detail);
+    assert.match(results[0].detail, /内蔵の値が日本語でない 101\/101/);
+    assert.match(results[0].detail, /上限を超えました（101件 > 上限 100件/);
+  } finally {
+    fs.rmSync(repo.base, { recursive: true, force: true });
+  }
+});
+
+test('the recorded built-in audit must match the downloaded app', async () => {
+  const keys = uiKeys(1000);
+  const dropped = keys.slice(900);
+  const builtin = Object.fromEntries(dropped.map((key, index) => [key, '内蔵の訳 ' + index]));
+  builtin['ui.999'] = 'Open in bot';
+  const repo = await makeBaseRepo({
+    machineKeys: keys, dropped, builtin, english: { 'ui.999': 'Open in bot' },
+  });
+  try {
+    // A stale record claiming a clean audit must not hide the English value in the app.
+    const stale = JSON.parse(fs.readFileSync(repo.infoPath, 'utf8'));
+    stale.builtinJapanese = { checked: 100, japanese: 100, notJapanese: 0, englishLeft: 0, englishLeftSample: [] };
+    fs.writeFileSync(repo.infoPath, JSON.stringify(stale));
+    const results = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath, builtin: repo.builtin, rules: notProtected,
+      finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
+    });
+    assert.equal(results[0].ok, false);
+    assert.match(results[0].detail, /内蔵の訳が英語のままの件数が記録と取得物で違います/);
+  } finally {
+    fs.rmSync(repo.base, { recursive: true, force: true });
+  }
+});
+
+test('a residual key keeps the strict limit in runChecks', async () => {
+  const keys = uiKeys(1000);
+  const repo = await makeBaseRepo({
+    machineKeys: [...keys, 'legacy.removed'], enMissing: ['legacy.removed'], dropped: keys.slice(940),
+  });
   const app = path.join(repo.base, 'app');
   fs.mkdirSync(path.join(app, 'resources', 'out'), { recursive: true });
   fs.writeFileSync(path.join(app, 'resources', 'out', 'x.js'), 't("legacy.removed","Old text");');

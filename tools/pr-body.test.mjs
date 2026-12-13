@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { renderPrBody } from './pr-body.mjs';
+import { escapeMarkdown } from './markdown.mjs';
+const cell = (value) => escapeMarkdown(value).replace(/\r?\n/g, '<br>');
 
 const entries = Object.values(JSON.parse(fs.readFileSync(new URL('../translations/machine.ja.json', import.meta.url))))
   .filter((entry) => typeof entry.translation === 'string');
@@ -75,7 +77,7 @@ test('dictionary table precedes DeepL table and hides internal comparison metada
   const dictionarySection = body.slice(body.indexOf('## 辞書で決めた訳'), body.indexOf('## 要確認の訳'));
   assert.match(dictionarySection, /\| 変更 \|/);
   assert.match(dictionarySection, /\| ↑前 \|/);
-  assert.ok(dictionarySection.includes(second.translation));
+  assert.ok(dictionarySection.includes(cell(second.translation)));
 });
 
 test('a large DeepL batch is cut below the GitHub body limit with a note', () => {
@@ -87,4 +89,29 @@ test('a large DeepL batch is cut below the GitHub body limit with a note', () =>
   assert.ok(body.length <= 60_000, 'body is ' + body.length);
   assert.ok(body.length < 65_536);
   assert.match(body, /長すぎるため/);
+});
+
+test('the change-amount breakdown and the built-in Japanese audit are printed', () => {
+  const body = render({
+    previousMachine: { 'a.one': { source: 'One', translation: '一' }, 'a.two': { source: 'Two', translation: '二' } },
+    machine: { 'a.one': { source: 'One', translation: '一' } },
+    info: {
+      ...info,
+      machineCache: {
+        removed: 19, removedTotal: 1788, builtinCovered: 1769,
+        removedProtected: 12, removedEnglishGone: 7,
+      },
+      builtinJapanese: { checked: 1769, japanese: 1715, notJapanese: 54, englishLeft: 0, limit: 100 },
+    },
+  });
+  assert.match(body, /機械翻訳の控え：1件削除/);
+  assert.match(body, /Orca 内蔵の日本語で足りるようになった分 1769件（変化量に数えない）・その他 19件/);
+  assert.match(body, /英語カタログから消失 7件・翻訳の対象外（保護） 12件/);
+  assert.match(body, /1769件を確認、日本語でない値 54件（英文が残る 0件）/);
+  // 上限と、その根拠（英語のままで正しい値は止めない）を本文に残す。
+  assert.match(body, /日本語でない値の上限：100件/);
+  assert.match(body, /製品名・入力例・識別子・書式だけの値は英語のままが正しい/);
+  // A build-info without the new fields (older record) still renders.
+  const older = render({ info: { ...info, machineCache: undefined, builtinJapanese: undefined } });
+  assert.doesNotMatch(older, /控えから落ちた内訳/);
 });

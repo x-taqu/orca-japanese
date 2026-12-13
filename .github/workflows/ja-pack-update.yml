@@ -162,7 +162,7 @@ jobs:
       - name: 再作成
         env:
           BASE: ${{ needs.detect.outputs.base }}
-        run: node tools/build.mjs --orca-dir app --out . --no-translate --pr-base "$BASE" --pr-body work/pr-body.md
+        run: node tools/build.mjs --orca-dir app --out . --no-translate --pr-base "$BASE" --report-info work/build-info-translated.json --pr-body work/pr-body.md
       # artifact は gitleaks を通ったあとだけ出す。work/ は走査対象外なので、共有する
       # ファイルだけ upload/ に写し、走査対象の場所で検査してから載せる。
       - name: 共有
