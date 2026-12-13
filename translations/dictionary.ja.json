@@ -892,5 +892,129 @@
     "source": "unknown",
     "translation": "不明",
     "override": true
+  },
+  "auto.components.feature.wall.agents.orchestration.StatusesPage.msgSessionMiddleware": {
+    "source": "Looking at the session middleware now…",
+    "translation": "セッションミドルウェアを確認しています…"
+  },
+  "auto.components.feature.wall.agents.orchestration.StatusesPage.msgTypecheckPasses": {
+    "source": "Typecheck passes. Pulling on the login route next.",
+    "translation": "型チェックが通りました。次はログインルートに取り掛かります。"
+  },
+  "auto.components.feature.wall.agents.orchestration.UsagePage.used96": {
+    "source": "96% used",
+    "translation": "使用率 96%"
+  },
+  "auto.components.feature.wall.agents.orchestration.UsagePage.resets5h": {
+    "source": "Resets in 5h",
+    "translation": "5時間後にリセット"
+  },
+  "auto.components.feature.wall.agents.orchestration.UsagePage.resets47m": {
+    "source": "Resets in 47m",
+    "translation": "47分後にリセット"
+  },
+  "auto.components.feature.wall.agents.orchestration.UsagePage.used0Short": {
+    "source": "0% used 5h · 4% used wk",
+    "translation": "0% 使用 5時間枠 · 4% 使用 週間枠"
+  },
+  "auto.components.feature.wall.agents.orchestration.UsagePage.used96Short": {
+    "source": "96% used 47m",
+    "translation": "96% 使用 47分"
+  },
+  "auto.components.feature.wall.agents.orchestration.beat2": {
+    "source": "Wiring withSession middleware…",
+    "translation": "withSession ミドルウェアを接続中…"
+  },
+  "auto.components.feature.wall.agents.orchestration.codexInitial": {
+    "source": "Writing the users table migration…",
+    "translation": "users テーブルのマイグレーションを作成中…"
+  },
+  "auto.components.feature.wall.agents.orchestration.claudeInitial": {
+    "source": "Sketching withSession middleware…",
+    "translation": "withSession ミドルウェアを下書き中…"
+  },
+  "settings.agents.reasoningEffort": {
+    "source": "Reasoning effort",
+    "translation": "推論レベル"
+  },
+  "auto.components.feature.wall.BrowserAnimatedVisual.verifyPrompt": {
+    "source": "Let me click Try free to verify it still works.",
+    "translation": "「無料でお試し」をクリックして、まだ動作するか確認します。"
+  },
+  "auto.components.feature.wall.BrowserAnimatedVisual.tryFree": {
+    "source": "Try free",
+    "translation": "無料でお試し"
+  },
+  "auto.components.feature.wall.reviewStoryboard.note0Summary": {
+    "source": "Sequence schema → backfill before commit",
+    "translation": "コミット前にスキーマ → バックフィルの順に実行"
+  },
+  "auto.components.feature.wall.reviewStoryboard.note1Body": {
+    "source": "Silently skipping rows — log the count or surface it in the result.",
+    "translation": "何も出力せずに行をスキップしています — 件数をログに記録するか、結果に表示してください。"
+  },
+  "auto.components.feature.wall.reviewStoryboard.note1Summary": {
+    "source": "Log skipped rows in result",
+    "translation": "スキップした行を結果に記録"
+  },
+  "auto.components.feature.wall.reviewStoryboard.prTitle": {
+    "source": "Run schema + backfill in order during migration",
+    "translation": "移行中にスキーマとバックフィルを順番に実行"
+  },
+  "auto.components.feature.wall.reviewStoryboard.prBody": {
+    "source": "Awaits schema before backfill so commits stay in order. Skips rows with no tier on reruns.",
+    "translation": "バックフィルの前にスキーマ完了を待機し、コミットの順序を保ちます。再実行時には、ティアが指定されていない行をスキップします。"
+  },
+  "auto.components.mobile.slides.WorktreeListSlide.previewRefactorMock": {
+    "source": "claude · refactoring v3 mock to use real screens…",
+    "translation": "claude · 実際の画面を使うように v3 モックをリファクタリング中…"
+  },
+  "auto.components.mobile.slides.WorktreeListSlide.previewAwaitingPermission": {
+    "source": "awaiting permission · sudo apt install",
+    "translation": "許可待ち · sudo apt install"
+  },
+  "auto.hooks.useComposerState.sparseError.emptyDirectories": {
+    "source": "Enter at least one repo-relative directory.",
+    "translation": "リポジトリからの相対ディレクトリを1つ以上入力してください。"
+  },
+  "auto.hooks.useComposerState.sparseError.invalidDirectories": {
+    "source": "Use repo-relative directories, not root or parent paths.",
+    "translation": "ルートや親のパスではなく、リポジトリからの相対ディレクトリを指定してください。"
+  },
+  "workspaceCleanup.removal.toast.moreCount": {
+    "source": "+{{count}} more",
+    "translation": "ほか {{count}}件"
+  },
+  "auto.runtime.repoHooks.candidateProvenanceMore": {
+    "source": "{{first}} +{{count}} more",
+    "translation": "{{first}} ほか {{count}}件"
+  },
+  "statusBar.usage.cursorModelsPool": {
+    "source": "Cursor Models",
+    "translation": "Cursor モデル"
+  },
+  "auto.components.settings.settingLabels.claudeCodeThemeSync": {
+    "source": "Match Claude Code to Terminal Theme",
+    "translation": "Claude Code をターミナルのテーマに合わせる"
+  },
+  "bots.google.callback.notThisSignIn": {
+    "source": "That address isn't from the Google sign-in Orca just started on this computer. Start again in Orca.",
+    "translation": "そのアドレスは、このコンピューターで Orca が先ほど開始した Google サインインのものではありません。Orca で最初からやり直してください。"
+  },
+  "bots.google.callback.pasteWholeAddress": {
+    "source": "That address isn't from the Google sign-in Orca just started on this computer. Start again in Orca. Paste the whole address from the browser.",
+    "translation": "そのアドレスは、このコンピューターで Orca が先ほど開始した Google サインインのものではありません。Orca で最初からやり直してください。ブラウザからアドレス全体を貼り付けてください。"
+  },
+  "workspaceCleanup.removal.toast.moreCount_one": {
+    "source": "+{{count}} more",
+    "translation": "ほか {{count}}件"
+  },
+  "workspaceCleanup.removal.toast.moreCount_other": {
+    "source": "+{{count}} more",
+    "translation": "ほか {{count}}件"
+  },
+  "auth.callback.htmlLang": {
+    "source": "en",
+    "translation": "ja"
   }
 }
