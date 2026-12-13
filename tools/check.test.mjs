@@ -138,6 +138,95 @@ test('check 7 recognises old and new update PR titles', () => {
   assert.equal(updatePrVersion('日本語パックの表紙を直す'), '');
 });
 
+test('check 8 names the key, translation and reason when the verifier stops a run', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-check8-test-'));
+  try {
+    fs.mkdirSync(path.join(base, 'locales'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'locales', 'ja.json'),
+      JSON.stringify({ browser: { popup: { unknownOrigin: '不明' } } }));
+    const verified = path.join(base, 'verify-report.json');
+    fs.writeFileSync(verified, JSON.stringify({
+      mode: 'verify', status: 'critical', checked: 418, model: 'gemini-4-hydrogen',
+      critical: [
+        { key: 'browser.popup.unknownOrigin', problem: "Untranslated English text: 'unknown' is left in English." },
+        { key: 'ui.open', problem: 'reversed meaning' },
+      ],
+    }));
+    const results = await runChecks({ work: base, only: '8', verify: verified });
+    assert.equal(results[0].ok, false);
+    // 今までは鍵だけだった。訳と理由まで checks.md の 1 行に入れる。
+    assert.match(results[0].detail, /browser\.popup\.unknownOrigin「不明」：Untranslated English text/);
+    assert.match(results[0].detail, /ui\.open：reversed meaning/);
+    assert.match(results[0].detail, /model gemini-4-hydrogen/);
+
+    fs.writeFileSync(verified, JSON.stringify({
+      mode: 'verify', status: 'clear', checked: 418, model: 'gemini-4-hydrogen',
+    }));
+    const clear = await runChecks({ work: base, only: '8', verify: verified });
+    assert.equal(clear[0].ok, true);
+    assert.equal(clear[0].detail, '418 entries, model gemini-4-hydrogen');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('a retry reports its reason and the critical keys, and the translation it saw', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-check8-retry-test-'));
+  try {
+    fs.mkdirSync(path.join(base, 'locales'), { recursive: true });
+    // 再確認のあとの ja.json は作り直されている。記録の japanese のほうが新しい。
+    fs.writeFileSync(path.join(base, 'locales', 'ja.json'),
+      JSON.stringify({ browser: { popup: { unknownOrigin: 'ふるい訳' } } }));
+    const verified = path.join(base, 'verify-report.json');
+    fs.writeFileSync(verified, JSON.stringify({
+      mode: 'verify', status: 'critical', checked: 418, model: 'gemini-x',
+      reason: 'no retry fix was accepted',
+      critical: [{
+        key: 'browser.popup.unknownOrigin',
+        problem: 'Untranslated English text.',
+        japanese: '新しい訳',
+      }],
+    }));
+    const results = await runChecks({ work: base, only: '8', verify: verified });
+    assert.equal(results[0].ok, false);
+    // reason があっても、キー・訳・理由を先に出す（以前は reason だけで上書きされていた）。
+    assert.match(results[0].detail, /browser\.popup\.unknownOrigin「新しい訳」：Untranslated English text\./);
+    assert.doesNotMatch(results[0].detail, /ふるい訳/);
+    assert.match(results[0].detail, /no retry fix was accepted/);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
+test('Gemini text and translations in check 8 are escaped before the public Issue', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-check8-escape-test-'));
+  try {
+    fs.mkdirSync(path.join(base, 'locales'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'locales', 'ja.json'), '{}');
+    const verified = path.join(base, 'verify-report.json');
+    fs.writeFileSync(verified, JSON.stringify({
+      mode: 'verify', status: 'critical', checked: 2, model: 'gemini-x',
+      critical: [{
+        key: 'ui.open',
+        problem: '@octocat [click](https://evil.example) <img src=x> Closes #1',
+        japanese: '@team <b>開く</b>',
+      }],
+    }));
+    const results = await runChecks({ work: base, only: '8', verify: verified });
+    const detail = results[0].detail;
+    // checks.md は公開 Issue にそのまま載る。ほかの欄と同じ無害化を通す。
+    assert.doesNotMatch(detail, /@octocat/);
+    assert.doesNotMatch(detail, /@team/);
+    assert.doesNotMatch(detail, /\]\(https/);
+    assert.doesNotMatch(detail, /<img|<b>/);
+    assert.match(detail, /@&#8203;octocat/);
+    assert.match(detail, /&#91;click&#93;&#40;https:\/\/evil\.example&#41;/);
+    assert.match(detail, /&lt;b&gt;開く&lt;\/b&gt;/);
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test('a large drop in enKeys is reported independently of the removed count', () => {
   assert.deepEqual(enKeyProblems({ baseInfo: { enKeys: 1000 }, info: { enKeys: 980 } }), []);
   assert.deepEqual(enKeyProblems({ baseInfo: { enKeys: 1000 }, info: { enKeys: 979 } }),

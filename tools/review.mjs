@@ -483,7 +483,12 @@ async function verify(args) {
       report.reason = 'batch ' + (index + 1) + '/' + chunks.length + ': ' + classified.reason;
       return report;
     }
-    critical.push(...classified.critical);
+    // 確かめ役が見た訳も記録に残す。再確認で ja.json が作り直されても、止めた時点の訳を
+    // Issue と checks.md が出せるようにするため（report job の ja.json は再確認の前のもの）。
+    critical.push(...classified.critical.map((item) => ({
+      ...item,
+      japanese: typeof ja[item.key] === 'string' ? ja[item.key] : undefined,
+    })));
   }
   report.model = [...usedModels].join(', ');
   report.fallback = [...usedModels].some((model) => model !== models[0]);

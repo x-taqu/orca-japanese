@@ -203,7 +203,7 @@ test('the pack artifact is uploaded only after gitleaks and without work/', () =
   assert.match(upload, /upload\//, 'only the scanned upload/ folder is attached');
 });
 
-test('the verifier artifact is success-only; a stopped run shares only the checks', () => {
+test('a stopped run shares the stop reason and what the verifier called critical', () => {
   const verify = jobBlock('verify');
   const checksStart = verify.indexOf('停止理由');
   const verifiedStart = verify.indexOf('確認記録');
@@ -212,9 +212,12 @@ test('the verifier artifact is success-only; a stopped run shares only the check
   assert.match(checks, /if: always\(\)/);
   assert.match(checks, /work\/checks\.md/);
   assert.doesNotMatch(checks, /verify-report/);
+  // ⑧で止まった Issue に「何が重大だったか」を出すため、確かめ役の記録も失敗時に共有する。
+  // 記録ができるのは gitleaks を含む 1〜7 が通った後だけ。無ければ何も上げない。
   const verified = verify.slice(verifiedStart);
-  assert.match(verified, /if: success\(\)/);
-  assert.doesNotMatch(verified, /if: always\(\)/);
+  assert.match(verified, /if: always\(\)/);
+  assert.match(verified, /work\/verify-report\.json/);
+  assert.match(verified, /if-no-files-found: ignore/);
   assert.doesNotMatch(verified, /work\/$/m);
 });
 
