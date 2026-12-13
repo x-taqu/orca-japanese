@@ -887,5 +887,10 @@
   "accounts.automaticSwitchReason.historyCannotMove": {
     "source": "{{agent}} is out of usage, but this chat can't continue on another account. Start a new chat to use one.",
     "translation": "{{agent}}は利用枠を使い切っていますが、このチャットを別のアカウントで続けることはできません。別のアカウントを使用するには、新しいチャットを開始してください。"
+  },
+  "browser.popup.unknownOrigin": {
+    "source": "unknown",
+    "translation": "不明",
+    "override": true
   }
 }

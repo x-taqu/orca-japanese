@@ -138,6 +138,38 @@ test('check 7 recognises old and new update PR titles', () => {
   assert.equal(updatePrVersion('日本語パックの表紙を直す'), '');
 });
 
+test('check 8 names the key, translation and reason when the verifier stops a run', async () => {
+  const base = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-check8-test-'));
+  try {
+    fs.mkdirSync(path.join(base, 'locales'), { recursive: true });
+    fs.writeFileSync(path.join(base, 'locales', 'ja.json'),
+      JSON.stringify({ browser: { popup: { unknownOrigin: '不明' } } }));
+    const verified = path.join(base, 'verify-report.json');
+    fs.writeFileSync(verified, JSON.stringify({
+      mode: 'verify', status: 'critical', checked: 418, model: 'gemini-4-hydrogen',
+      critical: [
+        { key: 'browser.popup.unknownOrigin', problem: "Untranslated English text: 'unknown' is left in English." },
+        { key: 'ui.open', problem: 'reversed meaning' },
+      ],
+    }));
+    const results = await runChecks({ work: base, only: '8', verify: verified });
+    assert.equal(results[0].ok, false);
+    // 今までは鍵だけだった。訳と理由まで checks.md の 1 行に入れる。
+    assert.match(results[0].detail, /browser\.popup\.unknownOrigin「不明」：Untranslated English text/);
+    assert.match(results[0].detail, /ui\.open：reversed meaning/);
+    assert.match(results[0].detail, /model gemini-4-hydrogen/);
+
+    fs.writeFileSync(verified, JSON.stringify({
+      mode: 'verify', status: 'clear', checked: 418, model: 'gemini-4-hydrogen',
+    }));
+    const clear = await runChecks({ work: base, only: '8', verify: verified });
+    assert.equal(clear[0].ok, true);
+    assert.equal(clear[0].detail, '418 entries, model gemini-4-hydrogen');
+  } finally {
+    fs.rmSync(base, { recursive: true, force: true });
+  }
+});
+
 test('a large drop in enKeys is reported independently of the removed count', () => {
   assert.deepEqual(enKeyProblems({ baseInfo: { enKeys: 1000 }, info: { enKeys: 980 } }), []);
   assert.deepEqual(enKeyProblems({ baseInfo: { enKeys: 1000 }, info: { enKeys: 979 } }),

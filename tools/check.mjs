@@ -72,6 +72,20 @@ const flatten = (catalog, prefix = '', out = {}) => {
 };
 const git = (work, args) => execFileSync('git', args, { cwd: work, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 });
 
+// 確かめ役が「重大」と言った項目を、checks.md の1行に収まる「キー・訳・理由」にする。
+// 訳は work/locales/ja.json から引く。AI 確認は gitleaks を含む 1〜7 が通ってから走るので、
+// ここに出る訳文は公開してよい版のものだけ（1〜7 で止まった run には AI 確認の記録が無い）。
+export function describeCritical(items, ja) {
+  const oneLine = (value, limit) => String(value ?? '').replace(/\s+/g, ' ').slice(0, limit);
+  const shown = (Array.isArray(items) ? items : []).slice(0, 3).map((item) => {
+    const translation = typeof ja?.[item.key] === 'string' ? '「' + oneLine(ja[item.key], 40) + '」' : '';
+    const problem = oneLine(item.problem, 120);
+    return String(item.key) + translation + (problem ? '：' + problem : '');
+  });
+  if (Array.isArray(items) && items.length > shown.length) shown.push('ほか' + (items.length - shown.length) + '件');
+  return shown.join(' / ');
+}
+
 function apiBase() {
   return process.env.GITHUB_API_URL || 'https://api.github.com';
 }
@@ -632,7 +646,13 @@ export async function runChecks(args) {
         const model = report.model
           ? '; model ' + report.model + (report.fallback ? ' (fallback from ' + (report.requestedModel ?? 'requested model') + ')' : '')
           : '';
-        detail = report.status + ': ' + String(report.reason ?? (report.critical ?? []).map((item) => item.key).join(', ')).slice(0, 160) + model;
+        const critical = Array.isArray(report.critical) ? report.critical : [];
+        const ja = (() => {
+          try { return flatten(readJson(path.join(work, 'locales', 'ja.json'))); } catch { return {}; }
+        })();
+        // 何が重大と見られたか（キー・訳・理由）を残す。今まではキーだけで、直す手がかりが無かった。
+        const described = report.reason ? String(report.reason) : describeCritical(critical, ja);
+        detail = report.status + ': ' + described.slice(0, 600) + model;
       }
     } catch (error) {
       detail = String(error.message || error).slice(0, 200);

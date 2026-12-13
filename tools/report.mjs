@@ -32,6 +32,16 @@ export function escapeInline(value) {
 const inlineCode = (value) => '`' + String(value ?? '').replace(/[`\r\n]/g, "'").slice(0, 200) + '`';
 const reason = (value) => escapeInline(String(value ?? '').slice(0, MAX_REASON));
 
+// ja.json は入れ子なので、確かめ役が指した鍵の訳を引けるように平らにする。
+const flatten = (catalog, prefix = '', out = {}) => {
+  for (const [key, value] of Object.entries(catalog ?? {})) {
+    const dotted = prefix ? prefix + '.' + key : key;
+    if (value && typeof value === 'object' && !Array.isArray(value)) flatten(value, dotted, out);
+    else out[dotted] = value;
+  }
+  return out;
+};
+
 export function truncate(text, limit) {
   if (text.length <= limit) return text;
   const cut = Math.max(0, limit - TRUNCATION_NOTE.length - 2);
@@ -132,8 +142,13 @@ export function buildReport(args) {
       rest.push('- 失敗：' + reason(verify.reason) + '。自動マージなし。');
     } else if (verify.status === 'critical') {
       rest.push(`- 重大 ${verify.critical.length}件`);
+      // What the verifier called critical: key, the shipped translation, and why.
+      const ja = (() => {
+        try { return flatten(readJson(args.ja)); } catch { return {}; }
+      })();
       for (const item of verify.critical) {
-        rest.push(`  - ${inlineCode(item.key)}：${reason(item.problem)}`);
+        const translation = typeof ja[item.key] === 'string' ? `「${escapeInline(ja[item.key])}」` : '';
+        rest.push(`  - ${inlineCode(item.key)}${translation}：${reason(item.problem)}`);
       }
     } else if (verify.status === 'noop') {
       rest.push('- 変更なし。確認は未実行。');

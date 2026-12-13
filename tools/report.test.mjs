@@ -159,7 +159,7 @@ test('the verifier model and fallback appear for critical results', () => {
       critical: [{ key: 'wslMove.repair.confirmAction', problem: 'reversed' }],
     }),
     'info.json': '{}',
-    'ja.json': '{}',
+    'ja.json': JSON.stringify({ wslMove: { repair: { confirmAction: '再試行' } } }),
   });
   try {
     const body = buildReport({
@@ -170,6 +170,8 @@ test('the verifier model and fallback appear for critical results', () => {
     });
     assert.match(body, /確かめ役：`gemini-3\.8-flash`（希望 `gemini-4-hydrogen` から代替）/);
     assert.match(body, /重大 1件/);
+    // 何が重大だったか。鍵だけでなく、その時点の訳と理由まで出す。
+    assert.match(body, /`wslMove\.repair\.confirmAction`「再試行」：reversed/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
