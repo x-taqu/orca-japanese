@@ -84,7 +84,7 @@ AI 確認が `critical` を返したら、重大と言われた鍵だけを直�
 
 タグは `v<パックの版>`、例 `v0.2.8`、を main のマージコミットに付けます。掲載確認の待ち時間は最長 90 分です。10 分ごとに確認します。`held` と `rejected` は即停止です。
 
-掲載一覧（`stablyai/orca-community-plugins` の `status.json`）の `ref` は、2026-12 の v0.2.10 から `v0.2.10` のような短い形になりました（それ以前と、ほかのリポジトリの多くは `refs/tags/<owner>/<repo>/<version>`）。`tools/listing.mjs` はどちらの形も「この版」として扱い、`v0.2.1` と `v0.2.10` のような別の版を取り違えません。mirror（`stablyai/orca-community-mirror`）のタグは旧形の名前（`refs/tags/x-taqu/orca-japanese/<version>`）で残っているので、blob の照合は同じ版を指す候補を順に引いて、実際に引けた ref で行います。`tools/check.mjs` の ⑦（前の版が掲載済みか）も同じ判定を使います。
+掲載一覧（`stablyai/orca-community-plugins` の `status.json`）の `ref` は、2026-12 の v0.2.10 から `v0.2.10` のような短い形になりました（それ以前と、ほかのリポジトリの多くは `refs/tags/<owner>/<repo>/<version>`）。`tools/listing.mjs` はどちらの形も「この版」として扱い、`v0.2.1` と `v0.2.10` のような別の版を取り違えません。mirror（`stablyai/orca-community-mirror`）のタグは旧形の名前（`refs/tags/x-taqu/orca-japanese/<version>`）で残っているので、blob の照合は自分の名前空間つきの候補を最初に引き、食い違ったら次の候補へ進みます（mirror は全プラグイン共有なので、名前空間なしの `v0.2.10` が別プラグインのタグを指すことがあります）。どれも一致しなければ、引いた候補と blob を並べて理由つきで止めます。`tools/check.mjs` の ⑦（前の版が掲載済みか）も同じ判定を使います。
 
 auto に残る危険: 上流の英語に指示を仕込まれると、同じバッチ、最大 50件、の訳の意味を変えられ、AI 確認も同じ英語を見るため通ってしまう余地があります。auto へ上げるかどうかは、この危険を含めて判断してください。直しが採用された版を必ず人手で見たい場合は `pr` を使います。
 

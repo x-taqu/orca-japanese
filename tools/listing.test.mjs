@@ -37,10 +37,13 @@ test('classifies missing, pending, held, rejected and listed states', () => {
   assert.equal(classifyListing(entry('rejected'), '0.2.8').kind, 'failed');
 });
 
-test('the mirror ref candidates start with the listing ref only when it is this version', () => {
-  assert.deepEqual(mirrorRefs('0.2.10', 'v0.2.10'), [
-    'v0.2.10',
+test('the mirror ref candidates try our own namespace first', () => {
+  // mirror は全プラグイン共有なので、名前空間なしの v0.2.10（別プラグイン）を先に引かない。
+  const refs = mirrorRefs('0.2.10', 'v0.2.10');
+  assert.equal(refs[0], 'refs/tags/x-taqu/orca-japanese/0.2.10');
+  assert.deepEqual(refs, [
     'refs/tags/x-taqu/orca-japanese/0.2.10',
+    'v0.2.10',
     'refs/tags/v0.2.10',
     '0.2.10',
   ]);
@@ -96,7 +99,57 @@ test('a short listing ref still resolves the mirror blob through the old tag nam
   assert.equal(result.ref, 'v0.2.10');
   assert.equal(result.mirrorRef, 'refs/tags/x-taqu/orca-japanese/0.2.10');
   assert.equal(result.blob, 'blob-v0.2.10');
-  assert.deepEqual(asked, ['v0.2.10', 'refs/tags/x-taqu/orca-japanese/0.2.10']);
+  // 名前空間つきの候補を最初に引き、一致したらそこで止める。
+  assert.deepEqual(asked, ['refs/tags/x-taqu/orca-japanese/0.2.10']);
+});
+
+test('a namespace-less tag from another plugin does not break the check', async () => {
+  // mirror に別プラグインのタグ v0.2.10 ができても、自分の名前空間のタグを先に引く。
+  const asked = [];
+  const result = await waitForListing({
+    version: '0.2.10', blob: 'our-blob', waitSeconds: 0,
+    getStatus: async () => status(entry('listed', 'v0.2.10')),
+    getMirrorSha: async (ref) => {
+      asked.push(ref);
+      if (ref === 'refs/tags/x-taqu/orca-japanese/0.2.10') return 'our-blob';
+      return 'other-plugin-blob';
+    },
+    sleep: async () => {}, log: () => {},
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.mirrorRef, 'refs/tags/x-taqu/orca-japanese/0.2.10');
+  assert.deepEqual(asked, ['refs/tags/x-taqu/orca-japanese/0.2.10']);
+});
+
+test('a mismatching ref moves on to the next candidate and still succeeds', async () => {
+  // 最初の候補が別物でも、次の候補が一致すれば ok（打ち切らない）。
+  const asked = [];
+  const result = await waitForListing({
+    version: '0.2.10', blob: 'our-blob', waitSeconds: 0,
+    getStatus: async () => status(entry('listed', 'v0.2.10')),
+    getMirrorSha: async (ref) => {
+      asked.push(ref);
+      if (ref === 'refs/tags/x-taqu/orca-japanese/0.2.10') return 'stale-blob';
+      if (ref === 'v0.2.10') return 'our-blob';
+      throw new Error('mirror file HTTP 404');
+    },
+    sleep: async () => {}, log: () => {},
+  });
+  assert.equal(result.ok, true);
+  assert.equal(result.mirrorRef, 'v0.2.10');
+  assert.deepEqual(asked, ['refs/tags/x-taqu/orca-japanese/0.2.10', 'v0.2.10']);
+});
+
+test('every candidate mismatching fails with a reason that lists them', async () => {
+  const result = await waitForListing({
+    version: '0.2.10', blob: 'our-blob', waitSeconds: 0,
+    getStatus: async () => status(entry('listed', 'v0.2.10')),
+    getMirrorSha: async (ref) => 'other-' + ref,
+    sleep: async () => {}, log: () => {},
+  });
+  assert.equal(result.ok, false);
+  assert.match(result.reason, /mirror blob does not match our-blob for any ref/);
+  assert.match(result.reason, /refs\/tags\/x-taqu\/orca-japanese\/0\.2\.10=other-refs\/tags\/x-taqu\/orca-japanese\/0\.2\.10/);
 });
 
 test('a different version in the listing is never confirmed, and the mirror is not consulted', async () => {
@@ -139,6 +192,6 @@ test('waitForListing times out while pending or when the mirror differs', async 
     sleep: async () => {}, log: () => {},
   });
   assert.equal(mismatch.ok, false);
-  assert.match(mismatch.reason, /mirror blob/);
-  assert.match(mismatch.reason, /ref refs\/tags\/x-taqu\/orca-japanese\/0\.2\.8/);
+  assert.match(mismatch.reason, /mirror blob does not match/);
+  assert.match(mismatch.reason, /refs\/tags\/x-taqu\/orca-japanese\/0\.2\.8=old/);
 });

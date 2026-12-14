@@ -29,15 +29,16 @@ export function refMatchesVersion(ref, version, repo = PACK_REPO) {
   ].includes(text);
 }
 
-// mirror（掲載側のリポジトリ）で実際に引ける ref の候補。掲載一覧の短い形は mirror に無いことが
-// あるので、同じ版を指す名前を順に試す。先頭は、掲載一覧が同じ版を指しているときだけ入れる。
+// mirror（掲載側のリポジトリ）で実際に引ける ref の候補。mirror は全プラグインで共有していて、
+// 名前空間なしの v0.2.10 が別プラグインのタグを指すことがありうるので、自分のリポジトリの
+// 名前空間つきの旧形を最初に試す。掲載一覧の短い形は、同じ版を指しているときだけ後ろに足す。
 export function mirrorRefs(version, listingRef = null, repo = PACK_REPO) {
   const refs = [];
   const add = (ref) => {
     if (typeof ref === 'string' && ref.length > 0 && !refs.includes(ref)) refs.push(ref);
   };
-  if (listingRef && refMatchesVersion(listingRef, version, repo)) add(listingRef);
   add(repoTagRef(version, repo));
+  if (listingRef && refMatchesVersion(listingRef, version, repo)) add(listingRef);
   add('refs/tags/v' + version);
   add('v' + version);
   add(version);
@@ -117,24 +118,26 @@ export async function waitForListing({
       }
       if (classified.kind === 'listed') {
         // 掲載一覧の ref は短い形（v0.2.10）で、mirror のタグは旧形の名前のことがある。
-        // 同じ版を指す候補を順に引き、実際に引けた ref の blob で比べる。
-        let resolved = null;
+        // 名前空間つきの候補から順に引き、blob が食い違ったら次の候補へ進む。どれか一致すれば
+        // ok、全部食い違えば理由つきで失敗する（名前空間なしのタグが別プラグインを指していても、
+        // そこで打ち切らない）。
+        const mismatched = [];
         for (const ref of mirrorRefs(version, lastEntry?.ref)) {
+          let sha;
           try {
-            resolved = { ref, sha: await getMirrorSha(ref, token) };
-            break;
+            sha = await getMirrorSha(ref, token);
           } catch (error) {
             lastError = error;
+            continue;
           }
+          if (sameBlob(sha, blob)) {
+            return { ok: true, state: 'listed', ref: lastEntry.ref, mirrorRef: ref, blob: sha };
+          }
+          mismatched.push({ ref, sha });
         }
-        if (resolved && sameBlob(resolved.sha, blob)) {
-          return {
-            ok: true, state: 'listed', ref: lastEntry.ref, mirrorRef: resolved.ref, blob: resolved.sha,
-          };
-        }
-        if (resolved) {
-          lastError = new Error('mirror blob ' + resolved.sha + ' does not match ' + blob
-            + ' (ref ' + resolved.ref + ')');
+        if (mismatched.length > 0) {
+          lastError = new Error('mirror blob does not match ' + blob + ' for any ref ('
+            + mismatched.map((item) => item.ref + '=' + item.sha).join(', ') + ')');
         }
       } else {
         // 掲載一覧が listed でも、指しているのが別の版なら「この版」ではない。
