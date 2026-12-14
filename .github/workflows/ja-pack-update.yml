@@ -332,6 +332,8 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
+      # 止まった step とエラー1行を Issue に書くため、同じ run の job とログを読む。
+      actions: read
     outputs:
       pr: ${{ steps.pr.outputs.number }}
       pr_sha: ${{ steps.pr.outputs.sha }}
@@ -371,6 +373,17 @@ jobs:
         with:
           name: ja-pack-fixed
           path: .
+      # 止まった run は、失敗した step とそのエラーの1行をここで控える。ログ全体は持ち出さず、
+      # 秘密らしい値を伏せた1行だけを残す（GitHub のマスクは当てにしない）。
+      - name: 停止の記録
+        if: always()
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+          REPO: ${{ github.repository }}
+        run: |
+          mkdir -p work
+          node tools/stop-reason.mjs --run "$RUN_ID" --repo "$REPO" --out work/stop-reason.json || true
       - name: 報告
         env:
           MODE: ${{ needs.detect.outputs.mode }}
@@ -379,12 +392,13 @@ jobs:
           mkdir -p work
           if [ -d upload ]; then cp -a upload/. work/; fi
           if [ ! -f work/checks.md ]; then
-            printf '| # | チェック | 結果 | 内容 |\n|---|---|---|---|\n| - | 実行 | 停止 | job が完了していません。Actions のログを確認してください。 |\n' > work/checks.md
+            printf '| # | チェック | 結果 | 内容 |\n|---|---|---|---|\n| - | 実行 | 停止 | job が完了していません。停止した step とエラーは下に書きます。 |\n' > work/checks.md
           fi
           node tools/report.mjs --version "$VERSION" --mode "$MODE" \
             --pr-body work/pr-body.md --checks work/checks.md \
             --fix work/fix-report.json --verify work/verify-report.json \
-            --info translations/build-info.json --ja locales/ja.json --out work/report.md
+            --info translations/build-info.json --ja locales/ja.json \
+            --stop work/stop-reason.json --out work/report.md
           cat work/report.md
       - name: Issue
         if: needs.detect.outputs.mode == 'shadow'

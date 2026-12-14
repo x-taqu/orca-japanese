@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  builtinJapaneseAudit, builtinJapaneseProblems, needsJapanese, NOT_JAPANESE_LIMIT, readEnglishCatalog,
-  readMainCatalogs, removedBreakdown, renderReadme,
+  builtinJapaneseAudit, builtinJapaneseProblems, isLanguageChunk, needsJapanese, NOT_JAPANESE_LIMIT,
+  readEnglishCatalog, readMainCatalogs, removedBreakdown, renderReadme,
 } from './build.mjs';
 
 // Upstream release files are untrusted. Neither the renderer i18n bundle nor the old
@@ -84,6 +84,86 @@ test('an expression in the renderer catalog stops the read without running it', 
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+// カタログの読み取りは app.asar を開かずに試せるよう、チャンクの中身だけを差し替える。
+const fakeArchive = (chunkNames, sources, en) => ({
+  chunks: '',
+  chunkNames,
+  chunkFileNames: ['en-x.json'],
+  main: sources['main-startup.js'] ?? 'const x={};',
+  chunkSource(name) {
+    if (name === 'en-x.json') return JSON.stringify(en);
+    if (Object.hasOwn(sources, name)) return sources[name];
+    throw new Error('no chunk ' + name);
+  },
+});
+
+test('1.4.310 keeps each language in its own chunk and reads the default export', () => {
+  const archive = fakeArchive(
+    ['main-startup.js', 'ja-Ab12Cd.js', 'de-Q1.js'],
+    {
+      // 1.4.310 のロケール対応表は名前付き書き出しを指さない（`.then(e=>e.X)` が無い）。
+      'main-startup.js': 'const m=new Map(Object.entries({de:()=>Promise.resolve().then(()=>require("./de-Q1.js")),'
+        + 'ja:()=>Promise.resolve().then(()=>require("./ja-Ab12Cd.js"))}));',
+      'de-Q1.js': 'exports.default={ui:{save:`Speichern`}};',
+      // 日本語は節ごとのデータリテラルを参照で束ね、default に置く。
+      'ja-Ab12Cd.js': 'var e={ui:{save:`保存`}},H={settings:e,menu:t};'
+        + 'var t={help:{open:`開く`}};exports.default=H,exports.settings=e;',
+    },
+    { 'ui.save': 'Save' },
+  );
+  const catalogs = readMainCatalogs(archive);
+  assert.equal(catalogs.ja['settings.ui.save'], '保存');
+  assert.equal(catalogs.ja['menu.help.open'], '開く');
+});
+
+test('the 1.4.290-1.4.308 named-export layout still reads', () => {
+  const archive = fakeArchive(
+    ['main-startup.js', 'misc.js'],
+    {
+      'main-startup.js': 'const m=new Map(Object.entries({ja:()=>Promise.resolve()'
+        + '.then(()=>require("./misc.js")).then(e=>e.c)}));',
+      'misc.js': 'var Y={ui:{save:`保存`}},X;X=e.r(7);X._={default:()=>Y},'
+        + 'exports,"c",{enumerable:!0,get:function(){return X}};',
+    },
+    { 'ui.save': 'Save' },
+  );
+  assert.equal(readMainCatalogs(archive).ja['ui.save'], '保存');
+});
+
+test('a lazy-misc chunk is never read through its default export', () => {
+  // 1.4.290〜1.4.308 の読み（名前付き書き出し）に失敗したとき、同じチャンクの
+  // default 書き出しを黙って読まない。読むのは 1.4.310 の言語専用チャンクだけ。
+  assert.equal(isLanguageChunk('ja-BJ8M9fo6.js'), true);
+  assert.equal(isLanguageChunk('main-lazy-misc-D0NWMrPQ.js'), false);
+  assert.equal(isLanguageChunk('ja'), false);
+  const archive = fakeArchive(
+    ['main-startup.js', 'misc.js'],
+    {
+      // 対応表は名前付き書き出し（c）を指すが、チャンク側にその書き出しが無い。
+      'main-startup.js': 'const m=new Map(Object.entries({ja:()=>Promise.resolve()'
+        + '.then(()=>require("./misc.js")).then(e=>e.c)}));',
+      'misc.js': 'var A={ui:{save:`保存`}};exports.default=A;',
+    },
+    { 'ui.save': 'Save' },
+  );
+  assert.throws(() => readMainCatalogs(archive),
+    /Cannot read the Orca Japanese translation catalog: misc\.js/);
+});
+
+test('a ja-*.js chunk is found even when the locale map cannot be read', () => {
+  const archive = fakeArchive(
+    ['ja-Zz99.js'],
+    { 'ja-Zz99.js': 'var A={ui:{save:`保存`}};exports.default=A;' },
+    { 'ui.save': 'Save' },
+  );
+  assert.equal(readMainCatalogs(archive).ja['ui.save'], '保存');
+});
+
+test('no Japanese catalog still stops without running anything', () => {
+  const archive = fakeArchive(['main-startup.js'], { 'main-startup.js': 'const x={};' }, { 'ui.save': 'Save' });
+  assert.throws(() => readMainCatalogs(archive), /Cannot locate the Orca Japanese translation catalog/);
 });
 
 test('legacy en-*.js / ja-*.js chunks are never required', () => {

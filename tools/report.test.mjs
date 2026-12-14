@@ -260,6 +260,83 @@ test('other stopped checks keep the shadow diff so the owner can review it', () 
   }
 });
 
+test('a stopped run shows the failed step and the error line in the Issue', () => {
+  const dir = fixture({
+    'pr-body.md': '',
+    'checks.md': '| # | チェック | 結果 | 内容 |\n|---|---|---|---|\n| - | 実行 | 停止 | job が完了していません。 |\n',
+    'fix.json': '{}',
+    'verify.json': '{}',
+    'info.json': '{}',
+    'ja.json': '{}',
+    'stop.json': JSON.stringify({
+      runUrl: 'https://github.com/x-taqu/orca-japanese/actions/runs/49261839141',
+      failures: [{ job: '作成', steps: ['作成'] }],
+      error: { job: '作成', step: '作成', line: 'Build failed: Cannot locate the Orca Japanese translation catalog' },
+    }),
+  });
+  try {
+    const output = runReport(dir, ['--stop', path.join(dir, 'stop.json')]);
+    assert.match(output, /## 停止した理由/);
+    assert.match(output, /- 失敗した step：作成（job 作成）/);
+    assert.match(output, /- エラー：`Build failed: Cannot locate the Orca Japanese translation catalog`/);
+    assert.match(output, /- 実行：https:\/\/github\.com\/x-taqu\/orca-japanese\/actions\/runs\/49261839141/);
+    // チェック表のすぐ後ろに置く（ログを開かなくても原因が分かる）。
+    assert.ok(output.indexOf('## 停止した理由') > output.indexOf('## チェック'));
+    assert.ok(output.indexOf('## 停止した理由') < output.indexOf('## 訳の修正'));
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the copied error line stays one line and cannot turn into Markdown', () => {
+  const line = '@octocat [x](https://evil.example) `code` 1 ` 2 ' + 'y'.repeat(400);
+  const dir = fixture({
+    'pr-body.md': '',
+    'checks.md': checksOk,
+    'fix.json': '{}',
+    'verify.json': '{}',
+    'info.json': '{}',
+    'ja.json': '{}',
+    'stop.json': JSON.stringify({
+      runUrl: 'javascript:alert(1)',
+      failures: [{ job: '作成', steps: ['作成', '差分'] }],
+      error: { job: '作成', step: '作成', line: line + '\nsecond line' },
+    }),
+  });
+  try {
+    const output = runReport(dir, ['--stop', path.join(dir, 'stop.json')]);
+    // 1行だけをコードとして載せる。改行・バッククォートは持ち込まない。
+    const match = /- エラー：`([^`]*)`/.exec(output);
+    assert.ok(match, 'error section missing');
+    assert.ok(!match[1].includes('\n'));
+    assert.ok(!match[1].includes('`code`'));
+    assert.ok(match[1].length <= 200, 'line is ' + match[1].length);
+    assert.match(match[1], /^@octocat/);
+    assert.match(output, /- 失敗した step：作成（job 作成）、差分（job 作成）/);
+    // URL の形でないものは Markdown として無害化する。
+    assert.doesNotMatch(output, /\]\(javascript:/);
+    assert.match(output, /javascript:alert&#40;1&#41;/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('a run without a stop reason keeps the Issue free of that section', () => {
+  const dir = fixture({
+    'pr-body.md': '',
+    'checks.md': checksOk,
+    'fix.json': '{}',
+    'verify.json': '{}',
+    'info.json': '{}',
+    'ja.json': '{}',
+  });
+  try {
+    assert.doesNotMatch(runReport(dir), /停止した理由/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('capBody never exceeds the configured limit', () => {
   const body = 'a'.repeat(70_000);
   const capped = capBody(body);

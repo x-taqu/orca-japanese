@@ -441,6 +441,33 @@ function readExportCatalog(source, letter) {
   return catalog && typeof catalog === 'object' ? catalog : null;
 }
 
+// 1.4.310 の形：言語ごとのチャンク（ja-BJ8M9fo6.js など）が exports.default に
+// カタログ全体をそのまま持つ。値の位置の識別子は同じチャンク内の宣言を指すので、
+// 参照として展開する。上流のコードは実行せず、データリテラルとしてだけ読む。
+function readDefaultExportCatalog(source) {
+  const named = /exports\.default=([A-Za-z_$][\w$]*)/.exec(source)
+    ?? /module\.exports\s*=\s*\{\s*default\s*:\s*([A-Za-z_$][\w$]*)/.exec(source);
+  if (!named) return null;
+  const declaration = readDataDeclaration(source, named[1]);
+  if (declaration === null || typeof declaration !== 'object' || Array.isArray(declaration)) return null;
+  const catalog = resolveDataRefs(declaration, source);
+  return catalog && typeof catalog === 'object' && !Array.isArray(catalog) ? catalog : null;
+}
+
+// 1.4.310 のように言語ごとの専用チャンク（ja-*.js）にだけ default 書き出しがある。
+// 1.4.290〜1.4.308 の lazy-misc チャンクで名前付きの読みに失敗したときに、同じ
+// チャンクの別の書き出しを黙って読まないよう、対象を名前で限る。
+export function isLanguageChunk(name) {
+  return /^ja-[\w.-]+\.js$/.test(String(name ?? ''));
+}
+
+// 旧構成（名前付き書き出し）と新構成（default 書き出し）のどちらでも同じように読む。
+function readLanguageCatalog(source, { chunk = null, letter = null } = {}) {
+  const named = letter ? readExportCatalog(source, letter) : null;
+  if (named) return named;
+  return isLanguageChunk(chunk) ? readDefaultExportCatalog(source) : null;
+}
+
 // 1.4.290 の形：本体が英語カタログのチャンクを組み立てる Promise.all の並びから読む。
 function readEnglishFromMainAnchor(archive) {
   const anchor = /Promise\.all\(\[([\s\S]{0,900}?)\]\)\.then\(\(\s*\[[^\]]*translatableCatalogPaths/
@@ -479,14 +506,30 @@ function readLocaleCatalogs(archive) {
     if (!source.includes('new Map(Object.entries({')) continue;
     const mapBody = /new Map\(Object\.entries\(\{([\s\S]{0,6000}?)\}\)\)/.exec(source)?.[1];
     if (!mapBody || !/(?:^|[,{])ja:/.test(mapBody.replace(/\s/g, ''))) continue;
-    for (const entry of mapBody.matchAll(/(?:"([\w-]+)"|([A-Za-z]+)):\(\)=>Promise\.resolve\(\)\.then\(\(\)=>require\("\.\/(?:chunks\/)?([\w.\-]+\.js)"\)\)\.then\(e=>e\.([\w$]+)\)/g)) {
-      localeMap[entry[1] ?? entry[2]] = { chunk: entry[3], letter: entry[4] };
+    // 1.4.308 までは `.then(e=>e.c)` で言語チャンクの名前付き書き出しを指す。
+    // 1.4.310 からはその連鎖が無く、チャンクの default 書き出しがカタログになる。
+    for (const entry of mapBody.matchAll(/(?:"([\w-]+)"|([A-Za-z]+)):\(\)=>Promise\.resolve\(\)\.then\(\(\)=>require\("\.\/(?:chunks\/)?([\w.\-]+\.js)"\)\)(?:\.then\(e=>e\.([\w$]+)\))?/g)) {
+      localeMap[entry[1] ?? entry[2]] = { chunk: entry[3], letter: entry[4] ?? null };
     }
     if (Object.keys(localeMap).length > 0) break;
   }
-  if (!localeMap.ja) throw new Error('Cannot locate the Orca Japanese translation catalog');
-  const jaCatalog = readExportCatalog(archive.chunkSource(localeMap.ja.chunk), localeMap.ja.letter);
-  if (!jaCatalog) throw new Error('Cannot read the Orca Japanese translation catalog: ' + localeMap.ja.chunk);
+  // 地図が読めない版でも、言語名のチャンク（ja-*.js）から直接たどれるようにしておく。
+  const jaCandidates = localeMap.ja
+    ? [localeMap.ja]
+    : archive.chunkNames
+      .filter(isLanguageChunk)
+      .map((chunk) => ({ chunk, letter: null }));
+  if (jaCandidates.length === 0) throw new Error('Cannot locate the Orca Japanese translation catalog');
+  let jaCatalog = null;
+  let jaChunk = jaCandidates[0].chunk;
+  for (const candidate of jaCandidates) {
+    let source;
+    try { source = archive.chunkSource(candidate.chunk); } catch { continue; }
+    jaCatalog = readLanguageCatalog(source, candidate);
+    jaChunk = candidate.chunk;
+    if (jaCatalog) break;
+  }
+  if (!jaCatalog) throw new Error('Cannot read the Orca Japanese translation catalog: ' + jaChunk);
   assertStringCatalog(enCatalog, 'Orca English catalog');
   assertStringCatalog(jaCatalog, 'Orca Japanese catalog');
   return {
