@@ -1036,5 +1036,61 @@
     "source": "GitLab merge request",
     "translation": "GitLab MR",
     "override": true
+  },
+  "agentCliUpdate.hideInstructions": {
+    "source": "Hide instructions",
+    "translation": "手順を非表示"
+  },
+  "agentCliUpdate.hideCommand": {
+    "source": "Hide command",
+    "translation": "コマンドを非表示"
+  },
+  "agentCliUpdate.retryFailedCount": {
+    "source": "Retry failed ({{count}})",
+    "translation": "失敗分を再試行 ({{count}})"
+  },
+  "agentCliUpdate.retryFailedCount_one": {
+    "source": "Retry failed ({{count}})",
+    "translation": "失敗分を再試行 ({{count}})"
+  },
+  "gitGraph.moreRefs": {
+    "source": "{{count}} more branches and tags",
+    "translation": "ほか {{count}} 個のブランチとタグ"
+  },
+  "wslMove.orchestrator.autoMovedNoticeSkippedNamesMore": {
+    "source": "{{names}} and {{others}} more",
+    "translation": "{{names}} ほか {{others}} 件"
+  },
+  "wslMove.orchestrator.autoMovedNoticeSkippedNamed": {
+    "source": "{{count}} projects stayed on this computer because their folder is already a project on the WSL host: {{names}}. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトであるため、このコンピューターに残りました: {{names}}。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeSkipped": {
+    "source": "{{count}} projects stayed on this computer because their folder is already a project on the WSL host. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトとなっているため、このコンピューターに残りました。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+  },
+  "wslMove.orchestrator.autoLeftBehindNotice": {
+    "source": "Some {{distro}} projects stay on this computer.",
+    "translation": "一部の {{distro}} プロジェクトはこのコンピューターに残ります。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeSkipped_one": {
+    "source": "{{count}} project stayed on this computer because its folder is already a project on the WSL host. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトとなっているため、このコンピューターに残りました。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeSkipped_other": {
+    "source": "{{count}} projects stayed on this computer because their folder is already a project on the WSL host. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトとなっているため、このコンピューターに残りました。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeSkippedNamed_one": {
+    "source": "{{count}} project stayed on this computer because its folder is already a project on the WSL host: {{names}}. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトであるため、このコンピューターに残りました: {{names}}。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeSkippedNamed_other": {
+    "source": "{{count}} projects stayed on this computer because their folder is already a project on the WSL host: {{names}}. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトであるため、このコンピューターに残りました: {{names}}。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+  },
+  "agentCliUpdate.retryFailedCount_other": {
+    "source": "Retry failed ({{count}})",
+    "translation": "失敗分を再試行 ({{count}})"
   }
 }
