@@ -61,16 +61,67 @@ test('the machine check rows that stopped are chosen, not the last OK row (run 4
   assert.match(pickErrorLine(machineCheckLog, { blockIndex: 0 }), /^\| 3 \| 翻訳 \| 停止 \|/);
 });
 
-test('a stop row outside the failed step is not picked', () => {
+// 実 run 49306450663 attempt 1 の「最終チェック」step のログから、時刻と色を落とした抜粋。
+// この step は表を出さない（--json をファイルに書く）ので、##[error] の直前は git fetch の行。
+const finalCheckLog = [
+  '##[group]Run git fetch --no-tags origin main',
+  'git fetch --no-tags origin main',
+  'node tools/check.mjs --base "$BASE" --app app --record work/fetch-record.json \\',
+  '  --translated-info work/build-info-translated.json \\',
+  '  --review work/fix-report.json --verify work/verify-report.json \\',
+  '  --expect-main "$BASE" --report work/checks.md --json > work/checks.json',
+  'shell: /usr/bin/bash -e {0}',
+  'env:',
+  '  GITHUB_TOKEN: ***',
+  '  BASE: 022e7621bbad62e9a6c952033e4a68b3d33530fe',
+  '##[endgroup]',
+  'From https://github.com/x-taqu/orca-japanese',
+  ' * branch            main       -> FETCH_HEAD',
+  '##[error]Process completed with exit code 1.',
+].join('\n');
+
+// 同じ run の checks.md（最終チェックが書いた 8 行）。⑧ が停止している。
+const attempt1Checks = [
+  '| # | チェック | 結果 | 内容 |',
+  '|---|---|---|---|',
+  '| 1 | 取得 | OK | version 1.4.310, sha512 aSC7d7M7uecM… |',
+  '| 2 | 対象ファイル | OK | 6 files |',
+  '| 3 | 翻訳 | OK | 25501/25501 keys |',
+  '| 4 | 変化量 | OK | removed 3/808 (limit 100 件 for 2 versions); 内蔵で足りる 371・保護 0・英語に無い 3; 内蔵の値が日本語でない 1/371（上限 100、英文が残る 0）; residual 0/3 |',
+  '| 5 | サイズ | OK | 2,107,943 bytes (limit 2,600,000) |',
+  '| 6 | gitleaks | OK | 0 findings |',
+  '| 7 | 掲載 | OK | ok |',
+  '| 8 | AI 確認 | 停止 | failed: batch 1/1: Gemini HTTP 503 (gemini-3.6-flash): { "error": { "code": 503, "message": "This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.", "status": "UNAVAILABLE" } } ; model gemini-3.8-flash |',
+].join('\n');
+
+test('the ⑧ row in checks.md is the reason when the failed step printed no table (run 49306450663 attempt 1)', () => {
+  const lines = pickErrorLines(finalCheckLog, { blockIndex: 0, checks: attempt1Checks });
+  assert.equal(lines.length, 1);
+  assert.match(lines[0], /^\| 8 \| AI 確認 \| 停止 \| failed: batch 1\/1: Gemini HTTP 503 \(gemini-3\.6-flash\)/);
+  // checks.md が無ければ、従来どおり ##[error] の直前（git fetch の行）しか取れない。
+  assert.match(pickErrorLine(finalCheckLog, { blockIndex: 0 }), /\* branch\s+main\s+-> FETCH_HEAD/);
+});
+
+test('a stop row in another step of the same job is picked, OK rows are not', () => {
   const step = (command, output) => [
     '##[group]Run ' + command, command, 'shell: bash -e {0}', '##[endgroup]', ...output,
   ].join('\n');
   const log = [
-    step('node tools/check.mjs --base main', ['| 3 | 翻訳 | 停止 | 1 invalid translations |',
-      '##[error]Process completed with exit code 1.']),
-    step('node tools/check.mjs --base main --recheck', ['| 9 | 別 | 停止 | later step |']),
+    step('node tools/check.mjs --base main --only 1,2,3,4,5,6,7', [
+      '| # | チェック | 結果 | 内容 |',
+      '| 1 | 取得 | OK | ok |',
+      '| 3 | 翻訳 | 停止 | 1 invalid translations |',
+      '| 7 | 掲載 | OK | ok |',
+    ]),
+    // 表を出さない step（git fetch だけ）が失敗した。理由は前の step の表にある。
+    step('git fetch --no-tags origin main', [
+      'From https://github.com/x-taqu/orca-japanese',
+      ' * branch            main       -> FETCH_HEAD',
+      '##[error]Process completed with exit code 1.',
+    ]),
   ].join('\n');
-  assert.deepEqual(pickErrorLines(log, { blockIndex: 0 }), ['| 3 | 翻訳 | 停止 | 1 invalid translations |']);
+  assert.deepEqual(pickErrorLines(log, { blockIndex: 1 }), ['| 3 | 翻訳 | 停止 | 1 invalid translations |']);
+  assert.ok(!pickErrorLines(log, { blockIndex: 1 }).some((line) => line.includes('| OK |')));
 });
 
 test('the failed line before ##[error] becomes the reason', () => {
@@ -263,6 +314,33 @@ test('the offline CLI writes the step, the error line and the run URL', () => {
     ])));
     execFileSync(process.execPath, [TOOL, '--jobs', jobsFile, '--log', logFile, '--out', outFile], { encoding: 'utf8' });
     assert.equal(fs.existsSync(outFile), false);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('the offline CLI takes the stop row from --checks when the log has no table', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-stop-checks-'));
+  try {
+    const jobsFile = path.join(dir, 'jobs.json');
+    const logFile = path.join(dir, 'log.txt');
+    const checksFile = path.join(dir, 'checks.md');
+    const outFile = path.join(dir, 'stop.json');
+    fs.writeFileSync(jobsFile, JSON.stringify(jobsFixture([
+      { id: 12, name: '確かめ', conclusion: 'failure', started_at: '2026-12-14T14:20:00Z', steps: [
+        { name: 'Set up job', conclusion: 'success' },
+        { name: '最終チェック', conclusion: 'failure' },
+      ] },
+    ])));
+    fs.writeFileSync(logFile, finalCheckLog);
+    fs.writeFileSync(checksFile, attempt1Checks + '\n');
+    execFileSync(process.execPath, [TOOL, '--jobs', jobsFile, '--log', logFile, '--checks', checksFile,
+      '--run-url', 'https://github.com/x-taqu/orca-japanese/actions/runs/49306450663', '--out', outFile],
+    { encoding: 'utf8' });
+    const stop = JSON.parse(fs.readFileSync(outFile, 'utf8'));
+    assert.equal(stop.error.step, '最終チェック');
+    assert.match(stop.error.lines[0], /^\| 8 \| AI 確認 \| 停止 \|/);
+    assert.ok(!stop.error.lines.some((line) => line.includes('FETCH_HEAD')));
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

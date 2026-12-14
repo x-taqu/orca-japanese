@@ -115,17 +115,24 @@ function blockScope(lines, blockIndex) {
 // (2) 意味のある ##[error]、(3) ##[error]Process completed の直前の行、
 // (4) 最後に出てくるエラーらしい行。どれも無ければ空の配列。
 // blockIndex は失敗した step の位置（jobs API の steps の並びから数えた、実際に動いた
-// step の番号）。その step の範囲だけを見る。
-export function pickErrorLines(logText, { blockIndex = null, limit = 3 } = {}) {
+// step の番号）。
+// 停止行は、失敗した step の中だけではなく、同じ job のほかの step の出力（前に走った
+// 機械チェックの表など）と checks.md からも探す。最終チェックのように表を出さない step が
+// 失敗したとき、理由は前の step の表か checks.md にしか無いため。
+export function pickErrorLines(logText, { blockIndex = null, limit = 3, checks = '' } = {}) {
   const lines = String(logText ?? '').split(/\r?\n/).map((line) => stripTimestamp(line).trimEnd());
   const scope = blockScope(lines, blockIndex);
 
   const rows = [];
-  for (const line of scope) {
-    const text = line.trim();
-    if (!STOP_ROW.test(text) || rows.includes(text)) continue;
+  const add = (line) => {
+    const text = String(line).trim();
+    if (text.length === 0 || !STOP_ROW.test(text) || rows.includes(text) || rows.length >= limit) return;
     rows.push(text);
-    if (rows.length >= limit) break;
+  };
+  for (const line of scope) add(line);
+  if (rows.length < limit) for (const line of lines) add(line);
+  if (rows.length < limit && checks) {
+    for (const line of String(checks).split(/\r?\n/)) add(line);
   }
   if (rows.length > 0) return rows.map((row) => truncateLine(scrubSecrets(row)));
 
@@ -187,13 +194,15 @@ export function findFailures(jobs) {
     });
 }
 
-export function buildStopReason({ jobs, log = '', runUrl = null }) {
+export function buildStopReason({ jobs, log = '', runUrl = null, checks = '' }) {
   const failures = findFailures(jobs);
   if (failures.length === 0) return null;
   const primary = failures[0];
-  // 失敗した step の範囲からだけ選ぶ。後続の continue-on-error / if: always() の step の
-  // 行は拾わない。停止を表すチェック表の行があれば、それを（複数でも）理由にする。
-  const lines = log ? pickErrorLines(log, { blockIndex: primary.firstBlockIndex }) : [];
+  // 失敗した step の範囲を優先しつつ、停止を表すチェック表の行は同じ job のほかの step や
+  // checks.md からも拾う。後続の continue-on-error / if: always() の「エラーの行」は拾わない。
+  const lines = log || checks
+    ? pickErrorLines(log, { blockIndex: primary.firstBlockIndex, checks })
+    : [];
   return {
     runUrl,
     failures: failures.map(({ job, steps }) => ({ job, steps })),
@@ -218,7 +227,7 @@ async function github(url) {
   return response;
 }
 
-export async function stopReasonFromRun({ repo, runId }) {
+export async function stopReasonFromRun({ repo, runId, checks = '' }) {
   const jobsResponse = await (await github(`/repos/${repo}/actions/runs/${runId}/jobs?per_page=100`)).json();
   const jobs = jobsResponse.jobs ?? [];
   const failures = findFailures(jobs);
@@ -241,23 +250,26 @@ export async function stopReasonFromRun({ repo, runId }) {
       console.warn('stop-reason: log unavailable: ' + error.message);
     }
   }
-  return buildStopReason({ jobs, log, runUrl });
+  return buildStopReason({ jobs, log, runUrl, checks });
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
     const args = parseArgs(process.argv.slice(2));
     const repo = args.repo || process.env.GITHUB_REPOSITORY;
+    // checks.md は report job が artifact から復元したもの。表がログに出ない step の理由を拾う。
+    const checks = args.checks && fs.existsSync(args.checks) ? fs.readFileSync(args.checks, 'utf8') : '';
     let stop = null;
     if (args.run) {
       if (!repo) throw new Error('Specify --repo or set GITHUB_REPOSITORY');
-      stop = await stopReasonFromRun({ repo, runId: String(args.run) });
+      stop = await stopReasonFromRun({ repo, runId: String(args.run), checks });
     } else if (args.jobs) {
       const jobs = JSON.parse(fs.readFileSync(args.jobs, 'utf8'));
       const log = args.log && fs.existsSync(args.log) ? fs.readFileSync(args.log, 'utf8') : '';
       stop = buildStopReason({
         jobs: Array.isArray(jobs) ? jobs : jobs.jobs ?? [],
         log,
+        checks,
         runUrl: args.runUrl ?? null,
       });
     } else {

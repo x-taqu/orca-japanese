@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { readBuiltinJapanese, readOrcaCatalogs, readPackRules, removedBreakdown, builtinJapaneseAudit, builtinJapaneseProblems, NOT_JAPANESE_LIMIT } from './build.mjs';
+import { readBuiltinJapanese, readOrcaCatalogs, readPackRules, removedBreakdown, builtinAuditKeys, builtinJapaneseAudit, builtinJapaneseProblems, NOT_JAPANESE_LIMIT } from './build.mjs';
 import { preservesFormat } from './deepl.mjs';
 import { escapeMarkdown } from './markdown.mjs';
 
@@ -275,7 +275,7 @@ export function catalogProblems({ en, ja, rules }) {
 // 「内蔵の日本語で足りる」ようになった分を、build の記録と取得物の両方から確かめる。
 // 値が英語のまま残っていれば止める。件数が記録と取得物で食い違うときも止める
 // （古い記録や別の版の build-info を、そのまま信じないため）。
-function builtinJapaneseCheck({ work, info, baseMachine, en, rules, builtin, cache }) {
+function builtinJapaneseCheck({ work, info, baseMachine, en, rules, builtin, cache, basePack = null }) {
   const problems = [];
   const recorded = info?.builtinJapanese ?? null;
   let recomputed = null;
@@ -286,12 +286,14 @@ function builtinJapaneseCheck({ work, info, baseMachine, en, rules, builtin, cac
       const dictionary = (() => {
         try { return readJson(path.join(work, 'translations', 'dictionary.ja.json')); } catch { return {}; }
       })();
-      const breakdown = removedBreakdown({
+      const { breakdown, keys } = builtinAuditKeys({
         previous: baseMachine, candidateKeys: new Set(Object.keys(currentMachine)), en, builtin, dictionary, rules,
+        // build と同じく、前の版のパックに無い新しいキーも監査する。
+        basePack,
       });
       recomputed = {
         breakdown,
-        audit: builtinJapaneseAudit(breakdown.builtin.map((key) => ({ key, english: en[key], value: builtin[key] }))),
+        audit: builtinJapaneseAudit(keys.map((key) => ({ key, english: en[key], value: builtin[key] }))),
       };
     }
   }
@@ -513,6 +515,9 @@ export async function runChecks(args) {
       if (builtin === undefined) problems.push('内蔵の日本語カタログを読めません');
       const builtinCheck = builtinJapaneseCheck({
         work, info, baseMachine, en, rules, builtin: builtin === undefined ? null : builtin, cache,
+        basePack: (() => {
+          try { return JSON.parse(git(work, ['show', args.base + ':locales/ja.json'])); } catch { return null; }
+        })(),
       });
       problems.push(...builtinCheck.problems);
       if ((info.deeplTranslatedKeys ?? 0) > MAX_DEEPL_KEYS) problems.push('DeepL keys=' + info.deeplTranslatedKeys);

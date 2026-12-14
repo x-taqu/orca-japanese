@@ -383,7 +383,7 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           mkdir -p work
-          node tools/stop-reason.mjs --run "$RUN_ID" --repo "$REPO" --out work/stop-reason.json || true
+          node tools/stop-reason.mjs --run "$RUN_ID" --repo "$REPO" --checks work/checks.md --out work/stop-reason.json || true
       - name: 報告
         env:
           MODE: ${{ needs.detect.outputs.mode }}
