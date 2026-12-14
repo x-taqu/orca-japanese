@@ -32,6 +32,12 @@ export function escapeInline(value) {
 
 const inlineCode = (value) => '`' + String(value ?? '').replace(/[`\r\n]/g, "'").slice(0, 200) + '`';
 const reason = (value) => escapeInline(String(value ?? '').slice(0, MAX_REASON));
+// Actions の run の URL だけは、そのまま置くと押せる。URL の形をしていないものは
+// Markdown として無害化する（リンクや画像に化けないように）。
+const safeUrl = (value) => {
+  const text = String(value ?? '');
+  return /^https:\/\/[^\s<>()[\]`]+$/.test(text) ? text : null;
+};
 // 訳文も Gemini の指摘と一緒に公開 Issue に出る。長い訳で本文が膨らまないよう切り、
 // ほかの Gemini 由来の文と同じく Markdown を無害化する。
 const translationText = (value) => escapeInline(String(value ?? '').slice(0, MAX_TRANSLATION));
@@ -72,6 +78,7 @@ export function buildReport(args) {
   const verify = readJson(args.verify, {});
   const info = readJson(args.info, {});
   const checks = readText(args.checks, '（記録なし）');
+  const stop = readJson(args.stop, null);
   const prBody = readText(args.prBody);
   const size = (() => {
     try { return fs.statSync(args.ja).size; } catch { return null; }
@@ -104,6 +111,24 @@ export function buildReport(args) {
 
   const rest = [];
   rest.push('## チェック', '', checks.trim(), '');
+
+  // 停止した run は「どの step が、何と言って止まったか」を本文に残す。
+  // Actions のログを開かなくても原因が分かるようにするためで、ログ全体は載せない。
+  if (stop && Array.isArray(stop.failures) && stop.failures.length > 0) {
+    const failedSteps = [];
+    for (const job of stop.failures.slice(0, 3)) {
+      const steps = Array.isArray(job.steps) && job.steps.length > 0 ? job.steps : ['（step 不明）'];
+      for (const step of steps) failedSteps.push(`${escapeInline(step)}（job ${escapeInline(job.job)}）`);
+    }
+    rest.push('## 停止した理由', '');
+    rest.push('- 失敗した step：' + failedSteps.slice(0, 5).join('、'));
+    const line = typeof stop.error?.line === 'string' ? stop.error.line : '';
+    rest.push('- エラー：' + (line ? inlineCode(line) : '（ログから1行を取り出せませんでした）'));
+    if (stop.runUrl) {
+      rest.push('- 実行：' + (safeUrl(stop.runUrl) ?? escapeInline(stop.runUrl)));
+    }
+    rest.push('');
+  }
 
   rest.push('## 訳の修正', '');
   if (!fix.status) rest.push('- 記録なし');

@@ -271,6 +271,21 @@ test('workflow and jobs use short Japanese names', () => {
   }
 });
 
+test('a stopped run leaves the failed step and its error line in the Issue', () => {
+  // 報告の job だけが、同じ run の job とログを読む（actions: read）。
+  assert.match(jobBlock('report'), /^\s+actions: read$/m);
+  const record = stepBlock('停止の記録');
+  assert.match(record, /if: always\(\)/);
+  assert.match(record, /node tools\/stop-reason\.mjs --run "\$RUN_ID" --repo "\$REPO" --out work\/stop-reason\.json/);
+  assert.match(record, /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
+  // 読み取りだけ。書き込みトークンは渡さない。
+  assert.doesNotMatch(record, /JA_PACK_PUSH_TOKEN/);
+  // Issue 本文（shadow の結果 Issue と pr/auto の停止 Issue の両方）が同じ控えを使う。
+  assert.match(stepBlock('報告'), /--stop work\/stop-reason\.json/);
+  assert.match(stepBlock('停止通知'), /--body-file work\/report\.md/);
+  assert.match(stepBlock('Issue'), /--body-file work\/report\.md/);
+});
+
 test('step names are short nouns without parentheses', () => {
   const names = [...workflow.matchAll(/^      - name: (.+)$/gm)].map((match) => match[1]);
   assert.ok(names.length >= 20, 'only ' + names.length + ' named steps');
