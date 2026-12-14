@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { readBuiltinJapanese, readOrcaCatalogs, readPackRules, removedBreakdown, builtinAuditKeys, builtinJapaneseAudit, builtinJapaneseProblems, NOT_JAPANESE_LIMIT } from './build.mjs';
 import { preservesFormat } from './deepl.mjs';
 import { escapeMarkdown } from './markdown.mjs';
+import { expectedRef, refMatchesVersion } from './listing.mjs';
 
 const MAX_JA_BYTES = 2_600_000;
 const MAX_FIXES = 50;
@@ -87,6 +88,19 @@ export function describeCritical(items, ja) {
   });
   if (Array.isArray(items) && items.length > shown.length) shown.push('ほか' + (items.length - shown.length) + '件');
   return shown.join(' / ');
+}
+
+// 掲載一覧の ref が「前の版」を指しているか。旧形（refs/tags/<owner>/<repo>/<version>）と
+// 新形（v<version>）のどちらでも同じ版として扱う。別の版（v0.2.1 と v0.2.10 など）は一致にしない。
+export function listedRefProblems(entry, previous) {
+  const problems = [];
+  if (entry?.state !== 'listed') problems.push('previous state=' + entry?.state);
+  const ref = String(entry?.ref ?? '');
+  if (previous && !refMatchesVersion(ref, previous)) {
+    problems.push('listed ref is ' + (ref || 'missing') + ', expected ' + previous
+      + ' (v' + previous + ' or ' + expectedRef(previous) + ')');
+  }
+  return problems;
 }
 
 function apiBase() {
@@ -606,9 +620,7 @@ export async function runChecks(args) {
       const previous = (() => {
         try { return JSON.parse(git(work, ['show', args.base + ':orca-plugin.json'])).version; } catch { return null; }
       })();
-      const ref = String(entry?.ref ?? '');
-      if (entry?.state !== 'listed') problems.push('previous state=' + entry?.state);
-      if (previous && !ref.endsWith('/' + previous)) problems.push('listed ref is ' + (ref || 'missing') + ', expected ' + previous);
+      problems.push(...listedRefProblems(entry, previous));
     } catch (error) {
       ok = false;
       problems.push(String(error.message || error).slice(0, 160));
