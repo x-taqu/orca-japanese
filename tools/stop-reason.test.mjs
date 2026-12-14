@@ -54,6 +54,86 @@ test('secrets are redacted before the line is shortened', () => {
     'Build failed: Cannot locate the Orca Japanese translation catalog');
 });
 
+test('key shapes are redacted even when the variable name is not in the log', () => {
+  // この step の env にあるのは GITHUB_TOKEN だけなので、DeepL/Gemini の鍵は形で捕まえる。
+  const fakeDeepLKey = ['12345678', 'abcd', 'ef01', '2345', '6789abcdef01'].join('-') + ':fx';
+  const bareGemini = 'AIza' + 'SyDUMMY0123456789abcdefg';
+  const cases = [
+    ['DeepL refused the key ' + fakeDeepLKey + ' (401)', 'DeepL refused the key *** (401)'],
+    ['curl -H "Authorization: DeepL-Auth-Key ' + fakeDeepLKey + '" failed',
+      'curl -H "Authorization: DeepL-Auth-Key ***" failed'],
+    ['gemini said no: ' + bareGemini, 'gemini said no: ***'],
+    ['Authorization: Basic dXNlcjpwYXNzd29yZA==', 'Authorization: Basic ***'],
+    ['Proxy-Authorization: Basic dXNlcjpwYXNz', 'Proxy-Authorization: Basic ***'],
+  ];
+  for (const [input, expected] of cases) assert.equal(scrubSecrets(input), expected);
+  // UUID 形だけでも伏せる（迷う形は伏せる側に倒す）。
+  assert.equal(scrubSecrets('worker 08ba4794-52d9-448f-8a16-edc393f95085 died'), 'worker *** died');
+});
+
+test('an error line is taken from the failed step only, not from a later always step', () => {
+  const step = (command, output) => [
+    '##[group]Run ' + command,
+    command,
+    'shell: bash -e {0}',
+    '##[endgroup]',
+    ...output,
+  ].join('\n');
+  const log = [
+    step('node tools/build.mjs --orca-dir app', [
+      'Build failed: Cannot locate the Orca Japanese translation catalog',
+      '##[error]Process completed with exit code 1.',
+    ]),
+    // continue-on-error / if: always() の後続 step。ここに目立つエラーを置いても拾わない。
+    step('cat work/report.md', [
+      'Error: much later step failed loudly',
+      '##[error]Process completed with exit code 1.',
+    ]),
+  ].join('\n');
+  assert.equal(pickErrorLine(log, { blockIndex: 0 }),
+    'Build failed: Cannot locate the Orca Japanese translation catalog');
+  // 位置が分からないときも、最初に失敗した step の範囲から選ぶ。
+  assert.equal(pickErrorLine(log),
+    'Build failed: Cannot locate the Orca Japanese translation catalog');
+});
+
+test('the block index follows the jobs API steps, skipping synthesized steps', () => {
+  const step = (command, output) => [
+    '##[group]Run ' + command,
+    command,
+    'shell: bash -e {0}',
+    '##[endgroup]',
+    ...output,
+  ].join('\n');
+  const log = [
+    step('mkdir -p work', []),
+    step('node tools/build.mjs --orca-dir app', [
+      'Build failed: Cannot locate the Orca Japanese translation catalog',
+      '##[error]Process completed with exit code 1.',
+    ]),
+    step('cat work/report.md', ['Error: later step', '##[error]Process completed with exit code 1.']),
+  ].join('\n');
+  const stop = buildStopReason({
+    jobs: [{
+      id: 9, name: '作成', conclusion: 'failure', started_at: '2026-12-14T10:09:00Z',
+      steps: [
+        { name: 'Set up job', conclusion: 'success' },
+        { name: '控え', conclusion: 'success' },
+        { name: '作成', conclusion: 'failure' },
+        { name: '記録', conclusion: 'skipped' },
+        { name: '共有', conclusion: 'skipped' },
+        { name: 'Post Run actions/checkout@x', conclusion: 'success' },
+        { name: 'Complete job', conclusion: 'success' },
+      ],
+    }],
+    log,
+    runUrl: 'https://example.test/run',
+  });
+  // 控え（1番目の範囲）ではなく、作成（2番目の範囲）の行を選ぶ。
+  assert.equal(stop.error.step, '作成');
+  assert.equal(stop.error.line, 'Build failed: Cannot locate the Orca Japanese translation catalog');
+});
+
 test('a long line is cut, including a secret that sits past the limit', () => {
   const long = 'x'.repeat(500) + ' DEEPL_AUTH_KEY=' + FAKE_DEEPL;
   const line = truncateLine(scrubSecrets(long));

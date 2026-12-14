@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  builtinJapaneseAudit, builtinJapaneseProblems, needsJapanese, NOT_JAPANESE_LIMIT, readEnglishCatalog,
-  readMainCatalogs, removedBreakdown, renderReadme,
+  builtinJapaneseAudit, builtinJapaneseProblems, isLanguageChunk, needsJapanese, NOT_JAPANESE_LIMIT,
+  readEnglishCatalog, readMainCatalogs, removedBreakdown, renderReadme,
 } from './build.mjs';
 
 // Upstream release files are untrusted. Neither the renderer i18n bundle nor the old
@@ -130,6 +130,26 @@ test('the 1.4.290-1.4.308 named-export layout still reads', () => {
     { 'ui.save': 'Save' },
   );
   assert.equal(readMainCatalogs(archive).ja['ui.save'], '保存');
+});
+
+test('a lazy-misc chunk is never read through its default export', () => {
+  // 1.4.290〜1.4.308 の読み（名前付き書き出し）に失敗したとき、同じチャンクの
+  // default 書き出しを黙って読まない。読むのは 1.4.310 の言語専用チャンクだけ。
+  assert.equal(isLanguageChunk('ja-BJ8M9fo6.js'), true);
+  assert.equal(isLanguageChunk('main-lazy-misc-D0NWMrPQ.js'), false);
+  assert.equal(isLanguageChunk('ja'), false);
+  const archive = fakeArchive(
+    ['main-startup.js', 'misc.js'],
+    {
+      // 対応表は名前付き書き出し（c）を指すが、チャンク側にその書き出しが無い。
+      'main-startup.js': 'const m=new Map(Object.entries({ja:()=>Promise.resolve()'
+        + '.then(()=>require("./misc.js")).then(e=>e.c)}));',
+      'misc.js': 'var A={ui:{save:`保存`}};exports.default=A;',
+    },
+    { 'ui.save': 'Save' },
+  );
+  assert.throws(() => readMainCatalogs(archive),
+    /Cannot read the Orca Japanese translation catalog: misc\.js/);
 });
 
 test('a ja-*.js chunk is found even when the locale map cannot be read', () => {
