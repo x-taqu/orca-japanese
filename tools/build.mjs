@@ -736,6 +736,29 @@ export function removedBreakdown({ previous = {}, candidateKeys = new Set(), en 
   return result;
 }
 
+// 内蔵の日本語として監査するキーを集める。build と check が同じ集合を見るための関数。
+// 機械訳の控えから抜けた分（removedBreakdown）に加えて、前の版のパックに無い新しいキーで
+// Orca 内蔵の日本語が入っているものも入れる。内蔵の値が英語のまま追加されると、機械訳の
+// 控えからも外れるので、これまでは ④ の対象にならなかった（1.4.310 の
+// UsageMachineSwitcher.filterPlaceholder / noMachines がこの形）。
+export function builtinAuditKeys({ previous = {}, candidateKeys = new Set(), en = {}, builtin = {},
+  dictionary = {}, rules = null, basePack = null } = {}) {
+  const breakdown = removedBreakdown({ previous, candidateKeys, en, builtin, dictionary, rules });
+  const keys = [...breakdown.builtin];
+  if (basePack) {
+    const base = flatten(basePack);
+    const seen = new Set(keys);
+    for (const key of Object.keys(builtin)) {
+      if (seen.has(key) || !Object.hasOwn(en, key) || Object.hasOwn(base, key)) continue;
+      // 辞書で固定した訳は、build が内蔵より優先して入れるので監査の対象から外す。
+      if (Object.hasOwn(dictionary, key)) continue;
+      seen.add(key);
+      keys.push(key);
+    }
+  }
+  return { breakdown, keys };
+}
+
 // 内蔵の日本語が日本語の文字（かな・漢字）を含むか。値が英語のまま残っていないかを見る。
 const JAPANESE_SCRIPT = /[\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Han}]/u;
 
@@ -909,17 +932,19 @@ export async function build(args = {}) {
   // A key that moved into the reviewed dictionary still ships, so it is not "removed".
   // 「内蔵の日本語で足りる」ようになった分も、訳が消えたわけではないので removed に数えない。
   // 数えるのは、英語キーが消えた・保護に変わったなど、それ以外の理由で機械訳の控えから落ちた分だけ。
-  const breakdown = removedBreakdown({
+  const { breakdown, keys: builtinAuditKeysList } = builtinAuditKeys({
     previous, candidateKeys, en, builtin, dictionary: bundled, rules,
+    // 前の版のパックに無いキー（＝この版で新しく増えたキー）も監査する。
+    basePack: reportBase?.pack ?? previousPack,
   });
   cache.removedTotal = breakdown.total;
   cache.builtinCovered = breakdown.builtin.length;
   cache.removedProtected = breakdown.protected.length;
   cache.removedEnglishGone = breakdown.englishGone.length;
   cache.removed = cache.removedProtected + cache.removedEnglishGone + breakdown.other.length;
-  // 内蔵の日本語を理由に控えから外した訳は、値が本当に日本語か確かめる。
+  // 内蔵の日本語を理由に控えから外した訳と、新しく増えた内蔵訳は、値が本当に日本語か確かめる。
   // 英語のまま残っていれば check 4 が止める（件数と例を build-info に残す）。
-  const builtinAudit = builtinJapaneseAudit(breakdown.builtin.map((key) => ({
+  const builtinAudit = builtinJapaneseAudit(builtinAuditKeysList.map((key) => ({
     key, english: en[key], value: builtin[key],
   })));
   for (const [key, english] of candidates) {

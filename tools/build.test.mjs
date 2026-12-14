@@ -5,8 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  builtinJapaneseAudit, builtinJapaneseProblems, isLanguageChunk, needsJapanese, NOT_JAPANESE_LIMIT,
-  readEnglishCatalog, readMainCatalogs, removedBreakdown, renderReadme,
+  builtinAuditKeys, builtinJapaneseAudit, builtinJapaneseProblems, isLanguageChunk, needsJapanese,
+  NOT_JAPANESE_LIMIT, readEnglishCatalog, readMainCatalogs, removedBreakdown, renderReadme,
 } from './build.mjs';
 
 // Upstream release files are untrusted. Neither the renderer i18n bundle nor the old
@@ -196,6 +196,43 @@ test('build.mjs holds no code-execution path for upstream files', () => {
   assert.doesNotMatch(source, /\beval\s*\(/, 'eval() must not be used');
   assert.doesNotMatch(source, /createRequire/, 'no require() of upstream files');
   assert.doesNotMatch(source, /\brequire\s*\(/, 'no require() of upstream files');
+});
+
+test('a newly added built-in value that is still English is audited', () => {
+  const basePack = { 'old.key': '古い' };
+  const en = {
+    'old.key': 'Old',
+    'new.english': 'Filter machines…',
+    'new.brand': 'GitHub Copilot',
+    'fixed.key': 'No matching machines',
+  };
+  const builtin = {
+    'old.key': '古い',
+    'new.english': 'Filter machines…',
+    'new.brand': 'GitHub Copilot',
+    'fixed.key': 'No matching machines',
+  };
+  const dictionary = {
+    'fixed.key': { source: 'No matching machines', translation: '一致するマシンがありません', override: true },
+  };
+  const { keys } = builtinAuditKeys({
+    previous: { 'old.key': { source: 'Old', translation: '古い' } },
+    candidateKeys: new Set(),
+    en,
+    builtin,
+    dictionary,
+    basePack,
+  });
+  // 前の版からあるキーは 1 回だけ、新しいキーは加わり、辞書で固定したキーは外れる。
+  assert.deepEqual(keys, ['old.key', 'new.english', 'new.brand']);
+  const audit = builtinJapaneseAudit(keys.map((key) => ({ key, english: en[key], value: builtin[key] })));
+  assert.deepEqual(audit.englishLeft, ['new.english']);
+  assert.deepEqual(audit.notJapanese, ['new.english', 'new.brand']);
+  // 前の版のパックが分からないときは、従来どおり控えから抜けた分だけを見る。
+  const withoutBase = builtinAuditKeys({
+    previous: { 'old.key': { source: 'Old', translation: '古い' } }, candidateKeys: new Set(), en, builtin, dictionary,
+  });
+  assert.deepEqual(withoutBase.keys, ['old.key']);
 });
 
 test('removed reasons split built-in Japanese from the rest', () => {

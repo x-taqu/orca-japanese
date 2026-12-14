@@ -103,14 +103,32 @@ export function retryAfterMs(header, now = Date.now()) {
   return 20_000;
 }
 
-async function callGemini({ key, model, prompt, schemaHint }) {
+// Gemini の一時的な混雑（503 UNAVAILABLE など）は、DeepL の 429 と同じ考え方で
+// 倍々に待ってやり直す（Retry-After があればその値に従う）。
+// 429（枠切れ）と 401/403（認証）はやり直しても直らないので、すぐ止める。
+export const GEMINI_RETRYABLE = new Set([500, 502, 503, 504]);
+export const GEMINI_MAX_ATTEMPTS = 4;
+const GEMINI_RETRY_BASE_MS = 2_000;
+const GEMINI_RETRY_CAP_MS = 60_000;
+
+export function retryDelayMs({ status, attempt, retryAfter = null } = {}) {
+  if (!GEMINI_RETRYABLE.has(Number(status))) return null;
+  if (!Number.isInteger(attempt) || attempt + 1 >= GEMINI_MAX_ATTEMPTS) return null;
+  const header = String(retryAfter ?? '').trim();
+  if (header) return Math.min(Math.max(0, retryAfterMs(header)), GEMINI_RETRY_CAP_MS);
+  return Math.min(GEMINI_RETRY_BASE_MS * 2 ** attempt, GEMINI_RETRY_CAP_MS);
+}
+
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, Math.max(0, ms)));
+
+export async function callGemini({ key, model, prompt, schemaHint, sleep = defaultSleep }) {
   const url = apiBase() + '/v1beta/models/' + model + ':generateContent';
   const body = {
     contents: [{ role: 'user', parts: [{ text: prompt }] }],
     generationConfig: { temperature: 0.2, responseMimeType: 'application/json' },
     systemInstruction: { parts: [{ text: schemaHint }] },
   };
-  for (let attempt = 0; attempt < 3; attempt += 1) {
+  for (let attempt = 0; attempt < GEMINI_MAX_ATTEMPTS; attempt += 1) {
     const response = await fetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
@@ -124,11 +142,16 @@ async function callGemini({ key, model, prompt, schemaHint }) {
       return { text, usage: json.usageMetadata ?? null };
     }
     const detail = (await response.text()).slice(0, 300);
-    if (response.status === 429 || response.status >= 500) {
-      if (attempt < 2) {
-        await new Promise((resolve) => setTimeout(resolve, retryAfterMs(response.headers.get('retry-after'))));
-        continue;
-      }
+    const wait = retryDelayMs({
+      status: response.status,
+      attempt,
+      retryAfter: response.headers.get('retry-after'),
+    });
+    if (wait !== null) {
+      console.warn('Gemini ' + model + ' HTTP ' + response.status + ' (attempt ' + (attempt + 1)
+        + '); retrying in ' + wait + ' ms');
+      await sleep(wait);
+      continue;
     }
     const error = new Error('Gemini HTTP ' + response.status + ' (' + model + '): ' + detail);
     error.status = response.status;

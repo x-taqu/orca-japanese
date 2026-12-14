@@ -1063,11 +1063,13 @@
   },
   "wslMove.orchestrator.autoMovedNoticeSkippedNamed": {
     "source": "{{count}} projects stayed on this computer because their folder is already a project on the WSL host: {{names}}. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
-    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトであるため、このコンピューターに残りました: {{names}}。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでに WSL ホスト上のプロジェクトになっているため、このコンピューターに残りました: {{names}}。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] でそのホストの [プロジェクトを移動…] を実行してください。",
+    "override": true
   },
   "wslMove.orchestrator.autoMovedNoticeSkipped": {
     "source": "{{count}} projects stayed on this computer because their folder is already a project on the WSL host. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
-    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトとなっているため、このコンピューターに残りました。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでに WSL ホスト上のプロジェクトになっているため、このコンピューターに残りました。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] でそのホストの [プロジェクトを移動…] を実行してください。",
+    "override": true
   },
   "wslMove.orchestrator.autoLeftBehindNotice": {
     "source": "Some {{distro}} projects stay on this computer.",
@@ -1075,22 +1077,36 @@
   },
   "wslMove.orchestrator.autoMovedNoticeSkipped_one": {
     "source": "{{count}} project stayed on this computer because its folder is already a project on the WSL host. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
-    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトとなっているため、このコンピューターに残りました。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでに WSL ホスト上のプロジェクトになっているため、このコンピューターに残りました。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] でそのホストの [プロジェクトを移動…] を実行してください。",
+    "override": true
   },
   "wslMove.orchestrator.autoMovedNoticeSkipped_other": {
     "source": "{{count}} projects stayed on this computer because their folder is already a project on the WSL host. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
-    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトとなっているため、このコンピューターに残りました。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでに WSL ホスト上のプロジェクトになっているため、このコンピューターに残りました。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] でそのホストの [プロジェクトを移動…] を実行してください。",
+    "override": true
   },
   "wslMove.orchestrator.autoMovedNoticeSkippedNamed_one": {
     "source": "{{count}} project stayed on this computer because its folder is already a project on the WSL host: {{names}}. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
-    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトであるため、このコンピューターに残りました: {{names}}。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでに WSL ホスト上のプロジェクトになっているため、このコンピューターに残りました: {{names}}。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] でそのホストの [プロジェクトを移動…] を実行してください。",
+    "override": true
   },
   "wslMove.orchestrator.autoMovedNoticeSkippedNamed_other": {
     "source": "{{count}} projects stayed on this computer because their folder is already a project on the WSL host: {{names}}. Remove the copy you don’t need. To keep this computer’s copy instead, first remove the project on the {{distro}} host, then use Move projects on that host in Settings.",
-    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでにWSLホスト上のプロジェクトであるため、このコンピューターに残りました: {{names}}。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] の [そのホスト上のプロジェクトを移動] を使用してください。"
+    "translation": "{{count}}個のプロジェクトは、そのフォルダがすでに WSL ホスト上のプロジェクトになっているため、このコンピューターに残りました: {{names}}。不要なコピーを削除してください。代わりにこのコンピューター上のコピーを残したい場合は、まず{{distro}}ホスト上のプロジェクトを削除し、その後、[設定] でそのホストの [プロジェクトを移動…] を実行してください。",
+    "override": true
   },
   "agentCliUpdate.retryFailedCount_other": {
     "source": "Retry failed ({{count}})",
     "translation": "失敗分を再試行 ({{count}})"
+  },
+  "auto.components.status.bar.UsageMachineSwitcher.filterPlaceholder": {
+    "source": "Filter machines…",
+    "translation": "マシンを絞り込む…",
+    "override": true
+  },
+  "auto.components.status.bar.UsageMachineSwitcher.noMachines": {
+    "source": "No matching machines",
+    "translation": "一致するマシンがありません",
+    "override": true
   }
 }

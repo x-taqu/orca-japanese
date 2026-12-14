@@ -276,7 +276,7 @@ test('a stopped run leaves the failed step and its error line in the Issue', () 
   assert.match(jobBlock('report'), /^\s+actions: read$/m);
   const record = stepBlock('停止の記録');
   assert.match(record, /if: always\(\)/);
-  assert.match(record, /node tools\/stop-reason\.mjs --run "\$RUN_ID" --repo "\$REPO" --out work\/stop-reason\.json/);
+  assert.match(record, /node tools\/stop-reason\.mjs --run "\$RUN_ID" --repo "\$REPO" --checks work\/checks\.md --out work\/stop-reason\.json/);
   assert.match(record, /GITHUB_TOKEN: \$\{\{ secrets\.GITHUB_TOKEN \}\}/);
   // 読み取りだけ。書き込みトークンは渡さない。
   assert.doesNotMatch(record, /JA_PACK_PUSH_TOKEN/);

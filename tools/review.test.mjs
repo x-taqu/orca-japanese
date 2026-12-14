@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chunkEntries, keepEnglishKeys, missingChangedKeys, readCriticalPayload, retryAfterMs, validateFix } from './review.mjs';
+import { callGemini, chunkEntries, keepEnglishKeys, missingChangedKeys, readCriticalPayload, retryAfterMs, retryDelayMs, validateFix } from './review.mjs';
 
 const base = {
   source: '<b>Save</b>',
@@ -72,4 +72,71 @@ test('retry-after understands seconds, HTTP dates and a missing value', () => {
   assert.equal(retryAfterMs('Wed, 10 Dec 2026 00:00:00 GMT', now), 0);
   assert.equal(retryAfterMs(null), 20_000);
   assert.equal(retryAfterMs('garbage'), 20_000);
+});
+
+test('a Gemini 503 is retried with doubling waits; 429 and auth errors are not', () => {
+  // run 49306450663 attempt 1 の 503 (UNAVAILABLE) と同じ扱い。
+  assert.equal(retryDelayMs({ status: 503, attempt: 0 }), 2_000);
+  assert.equal(retryDelayMs({ status: 503, attempt: 1 }), 4_000);
+  assert.equal(retryDelayMs({ status: 503, attempt: 2 }), 8_000);
+  assert.equal(retryDelayMs({ status: 503, attempt: 3 }), null); // 4 回目で打ち切り
+  assert.equal(retryDelayMs({ status: 500, attempt: 0 }), 2_000);
+  // 枠切れ（429）と認証（401/403）は DeepL の 456 と同じく、やり直さずに止める。
+  assert.equal(retryDelayMs({ status: 429, attempt: 0 }), null);
+  assert.equal(retryDelayMs({ status: 401, attempt: 0 }), null);
+  assert.equal(retryDelayMs({ status: 403, attempt: 0 }), null);
+  // Retry-After があればその値に従う（上限 30 秒）。
+  assert.equal(retryDelayMs({ status: 503, attempt: 0, retryAfter: '7' }), 7_000);
+  assert.equal(retryDelayMs({ status: 503, attempt: 0, retryAfter: '999' }), 30_000);
+});
+
+test('callGemini retries the real 503 body and returns the next successful answer', async () => {
+  const original = globalThis.fetch;
+  const sleeps = [];
+  let calls = 0;
+  const body503 = JSON.stringify({
+    error: {
+      code: 503,
+      message: 'This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later.',
+      status: 'UNAVAILABLE',
+    },
+  });
+  globalThis.fetch = async () => {
+    calls += 1;
+    if (calls < 3) return new Response(body503, { status: 503, headers: { 'content-type': 'application/json' } });
+    return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"entries":[]}' }] } }] }),
+      { status: 200, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    const result = await callGemini({
+      key: 'test-key', model: 'gemini-3.6-flash', prompt: 'p', schemaHint: 's',
+      sleep: async (ms) => { sleeps.push(ms); },
+    });
+    assert.equal(result.text, '{"entries":[]}');
+    assert.equal(calls, 3);
+    assert.deepEqual(sleeps, [2_000, 4_000]);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
+
+test('callGemini stops at once when the quota is exhausted (429)', async () => {
+  const original = globalThis.fetch;
+  let calls = 0;
+  const sleeps = [];
+  globalThis.fetch = async () => {
+    calls += 1;
+    return new Response(JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED' } }),
+      { status: 429, headers: { 'content-type': 'application/json' } });
+  };
+  try {
+    await assert.rejects(() => callGemini({
+      key: 'test-key', model: 'gemini-3.6-flash', prompt: 'p', schemaHint: 's',
+      sleep: async (ms) => { sleeps.push(ms); },
+    }), /Gemini HTTP 429/);
+    assert.equal(calls, 1);
+    assert.deepEqual(sleeps, []);
+  } finally {
+    globalThis.fetch = original;
+  }
 });
