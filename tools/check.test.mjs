@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { catalogProblems, enKeyProblems, findResiduals, removedLimits, removedProblems, runChecks, updatePrVersion } from './check.mjs';
+import { catalogProblems, enKeyProblems, findResiduals, listedRefProblems, removedLimits, removedProblems, runChecks, updatePrVersion } from './check.mjs';
 import { builtinJapaneseAudit } from './build.mjs';
 
 const gitleaks = process.env.GITLEAKS || 'gitleaks';
@@ -473,6 +473,20 @@ test('check 3 compares the final ja.json with every renderer and main key', () =
   // No rules means the protected/translatable split is unknown; that must stop, not pass.
   const noRules = catalogProblems({ en, rules: null, ja: {} });
   assert.match(noRules.problems.join(' '), /coverage rules unavailable/);
+});
+
+test('check 7 accepts the listing ref in both shapes and never confuses versions', () => {
+  // v0.2.10 で確認した実物: status.json の ref は "v0.2.10"（旧形は "refs/tags/x-taqu/orca-japanese/0.2.10"）。
+  assert.deepEqual(listedRefProblems({ state: 'listed', ref: 'v0.2.10' }, '0.2.10'), []);
+  assert.deepEqual(listedRefProblems({ state: 'listed', ref: 'refs/tags/x-taqu/orca-japanese/0.2.10' }, '0.2.10'), []);
+  assert.deepEqual(listedRefProblems({ state: 'listed', ref: '0.2.10' }, '0.2.10'), []);
+  const stale = listedRefProblems({ state: 'listed', ref: 'v0.2.9' }, '0.2.10');
+  assert.equal(stale.length, 1);
+  assert.match(stale[0], /listed ref is v0\.2\.9, expected 0\.2\.10/);
+  // 前方一致で v0.2.1 を v0.2.10 と取り違えない。
+  assert.equal(listedRefProblems({ state: 'listed', ref: 'v0.2.1' }, '0.2.10').length, 1);
+  const notListed = listedRefProblems({ state: 'processing', ref: null }, '0.2.10');
+  assert.ok(notListed.some((problem) => /previous state=processing/.test(problem)));
 });
 
 test('check 3 fails when the final file is missing or empty even if build-info says 100%', async () => {

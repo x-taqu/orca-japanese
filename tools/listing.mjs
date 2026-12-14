@@ -10,7 +10,40 @@ export const PACK_REPO = 'x-taqu/orca-japanese';
 export const LISTING_REPO = 'stablyai/orca-community-plugins';
 export const MIRROR_REPO = 'stablyai/orca-community-mirror';
 
-export const expectedRef = (version) => 'refs/tags/' + PACK_REPO + '/' + version;
+const repoTagRef = (version, repo = PACK_REPO) => 'refs/tags/' + repo + '/' + version;
+
+export const expectedRef = (version) => repoTagRef(version);
+
+// 掲載一覧（status.json）の ref は、2026-12 の v0.2.10 から "v0.2.10" のような短い形になった
+// （それ以前は "refs/tags/<owner>/<repo>/<version>"。ほかのリポジトリには両方ある）。
+// 版の文字列は完全一致で比べるので、v0.2.1 と v0.2.10 を取り違えない。
+export function refMatchesVersion(ref, version, repo = PACK_REPO) {
+  const text = String(ref ?? '').trim();
+  if (!text || !version) return false;
+  return [
+    repoTagRef(version, repo),
+    'refs/tags/' + version,
+    'refs/tags/v' + version,
+    'v' + version,
+    version,
+  ].includes(text);
+}
+
+// mirror（掲載側のリポジトリ）で実際に引ける ref の候補。mirror は全プラグインで共有していて、
+// 名前空間なしの v0.2.10 が別プラグインのタグを指すことがありうるので、自分のリポジトリの
+// 名前空間つきの旧形を最初に試す。掲載一覧の短い形は、同じ版を指しているときだけ後ろに足す。
+export function mirrorRefs(version, listingRef = null, repo = PACK_REPO) {
+  const refs = [];
+  const add = (ref) => {
+    if (typeof ref === 'string' && ref.length > 0 && !refs.includes(ref)) refs.push(ref);
+  };
+  add(repoTagRef(version, repo));
+  if (listingRef && refMatchesVersion(listingRef, version, repo)) add(listingRef);
+  add('refs/tags/v' + version);
+  add('v' + version);
+  add(version);
+  return refs;
+}
 
 export function listingEntry(status, repo = PACK_REPO) {
   return status?.repos?.[repo] ?? null;
@@ -22,7 +55,7 @@ export function classifyListing(entry, version) {
   if (entry.state === 'held' || entry.state === 'rejected') {
     return { kind: 'failed', state: entry.state, notes: Array.isArray(entry.notes) ? entry.notes : [] };
   }
-  if (entry.state === 'listed' && entry.ref === expectedRef(version)) {
+  if (entry.state === 'listed' && refMatchesVersion(entry.ref, version)) {
     return { kind: 'listed', state: 'listed', ref: entry.ref };
   }
   return { kind: 'pending', state: String(entry.state ?? 'unknown'), ref: entry.ref ?? null };
@@ -76,23 +109,41 @@ export async function waitForListing({
       const status = await getStatus(token);
       lastEntry = listingEntry(status);
       const classified = classifyListing(lastEntry, version);
-      log('listing: ' + classified.state + (lastEntry?.ref ? ' ' + lastEntry.ref : ''));
+      log('listing: ' + classified.kind
+        + (classified.state && classified.state !== classified.kind ? ' state=' + classified.state : '')
+        + (lastEntry?.ref ? ' ' + lastEntry.ref : ''));
       if (classified.kind === 'failed') {
         return { ok: false, state: classified.state, ref: lastEntry?.ref ?? null,
           reason: 'listing state is ' + classified.state, notes: classified.notes };
       }
       if (classified.kind === 'listed') {
-        try {
-          const mirror = await getMirrorSha(expectedRef(version), token);
-          if (sameBlob(mirror, blob)) {
-            return { ok: true, state: 'listed', ref: lastEntry.ref, blob: mirror };
+        // 掲載一覧の ref は短い形（v0.2.10）で、mirror のタグは旧形の名前のことがある。
+        // 名前空間つきの候補から順に引き、blob が食い違ったら次の候補へ進む。どれか一致すれば
+        // ok、全部食い違えば理由つきで失敗する（名前空間なしのタグが別プラグインを指していても、
+        // そこで打ち切らない）。
+        const mismatched = [];
+        for (const ref of mirrorRefs(version, lastEntry?.ref)) {
+          let sha;
+          try {
+            sha = await getMirrorSha(ref, token);
+          } catch (error) {
+            lastError = error;
+            continue;
           }
-          lastError = new Error('mirror blob ' + mirror + ' does not match ' + blob);
-        } catch (error) {
-          lastError = error;
+          if (sameBlob(sha, blob)) {
+            return { ok: true, state: 'listed', ref: lastEntry.ref, mirrorRef: ref, blob: sha };
+          }
+          mismatched.push({ ref, sha });
+        }
+        if (mismatched.length > 0) {
+          lastError = new Error('mirror blob does not match ' + blob + ' for any ref ('
+            + mismatched.map((item) => item.ref + '=' + item.sha).join(', ') + ')');
         }
       } else {
-        lastError = null;
+        // 掲載一覧が listed でも、指しているのが別の版なら「この版」ではない。
+        lastError = lastEntry?.state === 'listed' && lastEntry.ref
+          ? new Error('listed ref ' + lastEntry.ref + ' is not version ' + version)
+          : null;
       }
     } catch (error) {
       lastError = error;
@@ -141,6 +192,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       `- 結果：${result.ok ? '掲載済み' : '確認できませんでした'}`,
       `- state：${result.state}`,
       result.ref ? `- ref：${result.ref}` : '',
+      result.mirrorRef ? `- mirror の ref：${result.mirrorRef}` : '',
       result.blob ? `- mirror の blob：${result.blob}` : '',
       result.reason ? `- 理由：${result.reason}` : '',
       ...(result.notes ?? []).map((note) => `- note：${note}`),

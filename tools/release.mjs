@@ -83,6 +83,7 @@ function reportLines({ ok, reason, steps, prUrl, tag, blob, listing }) {
     tag ? '- タグ：' + tag : '',
     blob ? '- ja.json の blob：' + blob : '',
     listing?.state ? '- 掲載：' + listing.state + (listing.ref ? '（' + listing.ref + '）' : '') : '',
+    listing?.mirrorRef ? '- mirror の ref：' + listing.mirrorRef : '',
     '',
     '## 手順', '',
     ...(steps.length ? steps.map((step) => '- ' + step) : ['- なし']),
