@@ -122,8 +122,16 @@ export function buildReport(args) {
     }
     rest.push('## 停止した理由', '');
     rest.push('- 失敗した step：' + failedSteps.slice(0, 5).join('、'));
-    const line = typeof stop.error?.line === 'string' ? stop.error.line : '';
-    rest.push('- エラー：' + (line ? inlineCode(line) : '（ログから1行を取り出せませんでした）'));
+    // 理由は複数のことがある（③ 翻訳と ④ 変化量のように、機械チェックが同時に止める）。
+    const lines = Array.isArray(stop.error?.lines)
+      ? stop.error.lines.filter((line) => typeof line === 'string' && line.length > 0)
+      : typeof stop.error?.line === 'string' && stop.error.line ? [stop.error.line] : [];
+    if (lines.length === 0) rest.push('- エラー：（ログから理由を取り出せませんでした）');
+    else if (lines.length === 1) rest.push('- エラー：' + inlineCode(lines[0]));
+    else {
+      rest.push('- エラー：');
+      for (const line of lines.slice(0, 3)) rest.push('  - ' + inlineCode(line));
+    }
     if (stop.runUrl) {
       rest.push('- 実行：' + (safeUrl(stop.runUrl) ?? escapeInline(stop.runUrl)));
     }
