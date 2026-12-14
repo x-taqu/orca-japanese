@@ -95,44 +95,65 @@ export function stepBlocks(lines) {
   return blocks;
 }
 
-// ログからエラーの1行を選ぶ。優先順は (1) 意味のある ##[error]、(2) ##[error]Process
-// completed の直前の行、(3) 最後に出てくるエラーらしい行。どれも無ければ空。
+// `##[error]Process completed` の直前の行は、チェック表を出した step では表の最終行
+// （"| 7 | 掲載 | OK | ok |"）になる。停止を表す行（結果の列が「停止」）を先に選ぶ。
+const STOP_ROW = /^\|\s*(?:-|\d+)\s*\|[^|]*\|\s*停止\s*\|/;
+
+function blockScope(lines, blockIndex) {
+  const blocks = stepBlocks(lines);
+  if (blocks.length === 0) return lines;
+  if (Number.isInteger(blockIndex) && blockIndex >= 0 && blockIndex < blocks.length) {
+    return blocks[blockIndex];
+  }
+  // 位置が分からないときは、最初の「Process completed」を含む step の範囲に限る。
+  const block = blocks.find((blockLines) => blockLines.some((line) =>
+    /^##\[error\]Process completed with exit code/.test(line.trim())));
+  return block ?? lines;
+}
+
+// ログから理由の行を選ぶ。優先順は (1) 停止を表すチェック表の行（③④ のような複数も）、
+// (2) 意味のある ##[error]、(3) ##[error]Process completed の直前の行、
+// (4) 最後に出てくるエラーらしい行。どれも無ければ空の配列。
 // blockIndex は失敗した step の位置（jobs API の steps の並びから数えた、実際に動いた
 // step の番号）。その step の範囲だけを見る。
-export function pickErrorLine(logText, { blockIndex = null } = {}) {
+export function pickErrorLines(logText, { blockIndex = null, limit = 3 } = {}) {
   const lines = String(logText ?? '').split(/\r?\n/).map((line) => stripTimestamp(line).trimEnd());
-  const blocks = stepBlocks(lines);
-  let scope = lines;
-  if (blocks.length > 0) {
-    if (Number.isInteger(blockIndex) && blockIndex >= 0 && blockIndex < blocks.length) {
-      scope = blocks[blockIndex];
-    } else {
-      // 位置が分からないときは、最初の「Process completed」を含む step の範囲に限る。
-      const block = blocks.find((blockLines) => blockLines.some((line) =>
-        /^##\[error\]Process completed with exit code/.test(line.trim())));
-      if (block) scope = block;
-    }
+  const scope = blockScope(lines, blockIndex);
+
+  const rows = [];
+  for (const line of scope) {
+    const text = line.trim();
+    if (!STOP_ROW.test(text) || rows.includes(text)) continue;
+    rows.push(text);
+    if (rows.length >= limit) break;
   }
+  if (rows.length > 0) return rows.map((row) => truncateLine(scrubSecrets(row)));
+
   for (let i = scope.length - 1; i >= 0; i -= 1) {
     const match = /^##\[error\](.*)$/.exec(scope[i].trim());
     if (match && !/^Process completed with exit code/.test(match[1].trim())) {
-      return truncateLine(scrubSecrets(match[1]));
+      return [truncateLine(scrubSecrets(match[1]))];
     }
   }
   for (let i = scope.length - 1; i >= 0; i -= 1) {
     if (!/^##\[error\]Process completed with exit code/.test(scope[i].trim())) continue;
     for (let j = i - 1; j >= 0; j -= 1) {
       if (isNoise(scope[j]) || /^Post job cleanup\.$/.test(scope[j].trim())) continue;
-      return truncateLine(scrubSecrets(scope[j]));
+      return [truncateLine(scrubSecrets(scope[j]))];
     }
   }
   for (let i = scope.length - 1; i >= 0; i -= 1) {
     if (isNoise(scope[i])) continue;
     if (/(?:^|[\s:])(?:error|failed|failure|Error|Failed|Failure|失敗)/.test(scope[i])) {
-      return truncateLine(scrubSecrets(scope[i]));
+      return [truncateLine(scrubSecrets(scope[i]))];
     }
   }
-  return '';
+  return [];
+}
+
+// 1行だけ使う呼び側（テストや単純な用途）向け。
+export function pickErrorLine(logText, options = {}) {
+  return pickErrorLines(logText, options)[0] ?? '';
 }
 
 // 実行そのものが作られない step（ログに `##[group]Run …` の範囲を持たない）。
@@ -171,12 +192,13 @@ export function buildStopReason({ jobs, log = '', runUrl = null }) {
   if (failures.length === 0) return null;
   const primary = failures[0];
   // 失敗した step の範囲からだけ選ぶ。後続の continue-on-error / if: always() の step の
-  // 行は拾わない。
-  const line = log ? pickErrorLine(log, { blockIndex: primary.firstBlockIndex }) : '';
+  // 行は拾わない。停止を表すチェック表の行があれば、それを（複数でも）理由にする。
+  const lines = log ? pickErrorLines(log, { blockIndex: primary.firstBlockIndex }) : [];
   return {
     runUrl,
     failures: failures.map(({ job, steps }) => ({ job, steps })),
-    error: { job: primary.job, step: primary.firstStep, line },
+    // line は 1 行だけ使う呼び側のため。lines が実際の理由（最大3行）。
+    error: { job: primary.job, step: primary.firstStep, line: lines[0] ?? '', lines },
   };
 }
 
@@ -252,8 +274,9 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
       } else {
         console.log(JSON.stringify(stop, null, 2));
       }
+      const lines = Array.isArray(stop.error.lines) ? stop.error.lines : [stop.error.line];
       console.log('stop-reason: ' + stop.error.job + ' / ' + (stop.error.step ?? '?') + ': '
-        + (stop.error.line || '（ログから1行を取り出せませんでした）'));
+        + (lines.filter(Boolean).join(' / ') || '（ログから理由を取り出せませんでした）'));
     }
   } catch (error) {
     // 理由が取れないことで報告 job を止めない。Issue には従来どおり「ログを確認」と出る。

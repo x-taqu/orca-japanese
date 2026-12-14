@@ -6,8 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  MAX_LINE, buildStopReason, findFailures, parseArgs, pickErrorLine, scrubSecrets, stripTimestamp,
-  truncateLine,
+  MAX_LINE, buildStopReason, findFailures, parseArgs, pickErrorLine, pickErrorLines, scrubSecrets,
+  stripTimestamp, truncateLine,
 } from './stop-reason.mjs';
 
 const TOOL = fileURLToPath(new URL('./stop-reason.mjs', import.meta.url));
@@ -22,6 +22,56 @@ const realLog = [
 ].join('\n');
 
 const jobsFixture = (jobs) => ({ jobs });
+
+// 実 run 49301697256（1.4.310 / pr モード）の「機械チェック」step のログから、
+// 時刻と ANSI 色を落とした抜粋。①〜⑦ の表を出したあとに ##[error] が来る。
+const machineCheckLog = [
+  '##[group]Run git fetch --no-tags origin main',
+  'git fetch --no-tags origin main',
+  'node tools/check.mjs --base "$BASE" --only 1,2,3,4,5,6,7 --app app \\',
+  '  --record work/fetch-record.json --translated-info work/build-info-translated.json \\',
+  '  --review work/fix-report.json --expect-main "$BASE" --report work/checks.md',
+  'shell: /usr/bin/bash -e {0}',
+  'env:',
+  '  GITHUB_TOKEN: ***',
+  '  BASE: d7406532765a0365819a979f002bf39987a8e725',
+  '##[endgroup]',
+  'From https://github.com/x-taqu/orca-japanese',
+  ' * branch            main       -> FETCH_HEAD',
+  ' * [new branch]      main       -> origin/main',
+  '| # | チェック | 結果 | 内容 |',
+  '|---|---|---|---|',
+  '| 1 | 取得 | OK | version 1.4.310, sha512 aSC7d7M7uecM… |',
+  '| 2 | 対象ファイル | OK | 6 files |',
+  '| 3 | 翻訳 | 停止 | 1 invalid translations (e.g. components.native-chat.sideChat.argumentHint) |',
+  '| 4 | 変化量 | 停止 | 内蔵の訳が英語のまま 3件（例: auto.components.settings.AppearancePane.leftSidebarAppearance.tintOpacityRange, worktreeJumpPalette.taskUrl.githubPr, worktreeJumpPalette.taskUrl.gitlabMr）; removed 3/808 (limit 100 件 for 2 versions); 内蔵で足りる 374・保護 0・英語に無い 3; 内蔵の値が日本語でない 4/374（上限 100、英文が残る 3）; residual 0/3 |',
+  '| 5 | サイズ | OK | 2,107,930 bytes (limit 2,600,000) |',
+  '| 6 | gitleaks | OK | 0 findings |',
+  '| 7 | 掲載 | OK | ok |',
+  '##[error]Process completed with exit code 1.',
+].join('\n');
+
+test('the machine check rows that stopped are chosen, not the last OK row (run 49301697256)', () => {
+  const lines = pickErrorLines(machineCheckLog, { blockIndex: 0 });
+  assert.equal(lines.length, 2);
+  assert.match(lines[0], /^\| 3 \| 翻訳 \| 停止 \| 1 invalid translations/);
+  assert.match(lines[1], /^\| 4 \| 変化量 \| 停止 \| 内蔵の訳が英語のまま 3件/);
+  assert.ok(!lines.some((line) => line.includes('| 7 | 掲載 | OK |')));
+  // 1行だけ使う呼び側（と従来の Issue 本文）でも ③ の行を返す。
+  assert.match(pickErrorLine(machineCheckLog, { blockIndex: 0 }), /^\| 3 \| 翻訳 \| 停止 \|/);
+});
+
+test('a stop row outside the failed step is not picked', () => {
+  const step = (command, output) => [
+    '##[group]Run ' + command, command, 'shell: bash -e {0}', '##[endgroup]', ...output,
+  ].join('\n');
+  const log = [
+    step('node tools/check.mjs --base main', ['| 3 | 翻訳 | 停止 | 1 invalid translations |',
+      '##[error]Process completed with exit code 1.']),
+    step('node tools/check.mjs --base main --recheck', ['| 9 | 別 | 停止 | later step |']),
+  ].join('\n');
+  assert.deepEqual(pickErrorLines(log, { blockIndex: 0 }), ['| 3 | 翻訳 | 停止 | 1 invalid translations |']);
+});
 
 test('the failed line before ##[error] becomes the reason', () => {
   assert.equal(stripTimestamp('2026-12-14T10:09:57.9850053Z Build failed: x'),

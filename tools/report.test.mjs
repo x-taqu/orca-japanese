@@ -321,6 +321,38 @@ test('the copied error line stays one line and cannot turn into Markdown', () =>
   }
 });
 
+test('several stopped checks are listed one per line', () => {
+  const dir = fixture({
+    'pr-body.md': '',
+    'checks.md': checksStopped,
+    'fix.json': '{}',
+    'verify.json': '{}',
+    'info.json': '{}',
+    'ja.json': '{}',
+    'stop.json': JSON.stringify({
+      runUrl: 'https://github.com/x-taqu/orca-japanese/actions/runs/49301697256',
+      failures: [{ job: '確かめ', steps: ['機械チェック'] }],
+      error: {
+        job: '確かめ',
+        step: '機械チェック',
+        line: '| 3 | 翻訳 | 停止 | 1 invalid translations (e.g. components.native-chat.sideChat.argumentHint) |',
+        lines: [
+          '| 3 | 翻訳 | 停止 | 1 invalid translations (e.g. components.native-chat.sideChat.argumentHint) |',
+          '| 4 | 変化量 | 停止 | 内蔵の訳が英語のまま 3件 |',
+        ],
+      },
+    }),
+  });
+  try {
+    const output = runReport(dir, ['--stop', path.join(dir, 'stop.json')], 'pr');
+    assert.match(output, /## 停止した理由/);
+    assert.match(output, /- エラー：\n {2}- `\| 3 \| 翻訳 \| 停止 \| 1 invalid translations/);
+    assert.match(output, /\n {2}- `\| 4 \| 変化量 \| 停止 \| 内蔵の訳が英語のまま 3件 \|`/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('a run without a stop reason keeps the Issue free of that section', () => {
   const dir = fixture({
     'pr-body.md': '',

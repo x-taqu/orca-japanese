@@ -1016,5 +1016,25 @@
   "auth.callback.htmlLang": {
     "source": "en",
     "translation": "ja"
+  },
+  "components.native-chat.sideChat.argumentHint": {
+    "source": "<question>",
+    "translation": "<question>",
+    "override": true
+  },
+  "auto.components.settings.AppearancePane.leftSidebarAppearance.tintOpacityRange": {
+    "source": "0 to {{max}}",
+    "translation": "0〜{{max}}",
+    "override": true
+  },
+  "worktreeJumpPalette.taskUrl.githubPr": {
+    "source": "GitHub pull request",
+    "translation": "GitHub PR",
+    "override": true
+  },
+  "worktreeJumpPalette.taskUrl.gitlabMr": {
+    "source": "GitLab merge request",
+    "translation": "GitLab MR",
+    "override": true
   }
 }
