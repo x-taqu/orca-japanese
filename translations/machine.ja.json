@@ -39,54 +39,6 @@
     "source": "{{count}} CLIs updated",
     "translation": "{{count}}個のCLIが更新されました"
   },
-  "agentCliUpdate.showInstructions": {
-    "source": "Show instructions",
-    "translation": "手順を表示"
-  },
-  "agentCliUpdate.showCommand": {
-    "source": "Show command",
-    "translation": "コマンドを表示"
-  },
-  "agentCliUpdate.showErrorDetails": {
-    "source": "Show error details",
-    "translation": "エラーの詳細を表示"
-  },
-  "agentCliUpdate.updateFailedFallback": {
-    "source": "Update failed.",
-    "translation": "更新に失敗しました。"
-  },
-  "agentCliUpdate.runInTerminalWithVersion": {
-    "source": "Run in terminal ({{versions}})",
-    "translation": "ターミナルで実行 ({{versions}})"
-  },
-  "agentCliUpdate.runInTerminal": {
-    "source": "Run in terminal",
-    "translation": "ターミナルで実行"
-  },
-  "agentCliUpdate.machinesCount": {
-    "source": "{{count}} machines",
-    "translation": "{{count}}台のマシン"
-  },
-  "agentCliUpdate.popoverTitle": {
-    "source": "CLI updates",
-    "translation": "CLIの更新"
-  },
-  "agentCliUpdate.dismiss": {
-    "source": "Dismiss",
-    "translation": "閉じる"
-  },
-  "agentCliUpdate.dismissShortcut": {
-    "source": "Dismiss (Esc)",
-    "translation": "閉じる (Esc)"
-  },
-  "agentCliUpdate.allUpToDate": {
-    "source": "All CLIs up to date",
-    "translation": "すべての CLI が最新の状態です"
-  },
-  "agentCliUpdate.updateAllCount": {
-    "source": "Update all ({{count}})",
-    "translation": "すべて更新 ({{count}})"
-  },
   "settings.agents.permissionOverridesKept": {
     "source": "{{count}} agents still use their own permission setting:",
     "translation": "{{count}}人のエージェントが依然として独自の権限設定を使用しています:"
@@ -230,10 +182,6 @@
   "bots.panel.showNeedYou": {
     "source": "Show panel · {{count}} need you",
     "translation": "パネルを表示 · {{count}}があなたを必要としています"
-  },
-  "tabWindow.hostOutdated": {
-    "source": "Update Orca on this workspace’s server to move its tabs between windows.",
-    "translation": "このワークスペースのサーバー上の Orca を更新して、タブをウィンドウ間で移動できるようにしてください。"
   },
   "sidebar.sourceControl.toggle": {
     "source": "source-control",
@@ -387,10 +335,6 @@
     "source": "{{count}} changes",
     "translation": "{{count}}件の変更"
   },
-  "components.tab.bar.BrowserTab.moveToSplit": {
-    "source": "Move to split",
-    "translation": "分割画面へ移動"
-  },
   "auto.components.right.sidebar.github.pr.stack.merge.mergeThroughLabel": {
     "source": "Merge through #{{pr}} · {{count}} PRs",
     "translation": "#{{pr}} · {{count}}件のプルリクエストをマージ"
@@ -527,6 +471,10 @@
     "source": "{{count}} unresolved conflicts",
     "translation": "未解決の競合: {{count}}件"
   },
+  "auto.components.feature.wall.AgentCapabilitiesSetupAction.grantMacosAccess": {
+    "source": "Grant macOS access",
+    "translation": "macOS へのアクセスを許可"
+  },
   "auto.components.right.sidebar.fileExplorerMultiDrag.moreItems": {
     "source": "+{{count}} more",
     "translation": "+ {{count}}件 もっと見る"
@@ -611,6 +559,10 @@
     "source": "Worktree scan paused for {{count}} projects",
     "translation": "{{count}}個のプロジェクトについて、ワークツリーのスキャンが一時停止しました"
   },
+  "components.native-chat.usageLimitActions.titleModelLimitHit": {
+    "source": "{{model}} limit hit",
+    "translation": "{{model}}の制限に達しました"
+  },
   "components.native-chat.workerDock.workerCount": {
     "source": "{{count}} workers",
     "translation": "{{count}}個のワーカー"
@@ -639,10 +591,6 @@
     "source": "Clear all {{count}} failed workers",
     "translation": "{{count}}件の失敗したワーカーをすべてクリア"
   },
-  "components.native-chat.queuedMessages.queuedCount": {
-    "source": "{{count}} queued",
-    "translation": "キューに{{count}}件"
-  },
   "components.native-chat.goal.checks": {
     "source": "{{count}} checks",
     "translation": "{{count}}件のチェック"
@@ -650,6 +598,10 @@
   "components.native-chat.mcp.status.tools": {
     "source": "{{count}} tools",
     "translation": "{{count}}のツール"
+  },
+  "components.native-chat.queuedMessages.queuedCount": {
+    "source": "{{count}} queued",
+    "translation": "キューに{{count}}件"
   },
   "bots.new.parts.skillsKept": {
     "source": "{{kept}}/{{count}} skills",
@@ -959,6 +911,42 @@
     "source": "Uploading {{count}} files to remote…",
     "translation": "{{count}}個のファイルをリモートにアップロード中…"
   },
+  "terminal.codexRestart.bulkQueuedRemote": {
+    "source": "Queued {{count}} remote Codex sessions to restart on {{account}} when opened.",
+    "translation": "{{account}}で開かれた際に再起動するよう、{{count}}件のリモートCodexセッションがキューに登録されました。"
+  },
+  "terminal.codexRestart.confirmWorkspaces": {
+    "source": "{{count}} workspaces",
+    "translation": "{{count}}個のワークスペース"
+  },
+  "terminal.codexRestart.confirmTitle": {
+    "source": "Restart {{count}} Codex sessions?",
+    "translation": "{{count}}個のCodexセッションを再起動しますか？"
+  },
+  "auto.components.LinuxPackageInstallRecoveryCard.checking": {
+    "source": "Checking...",
+    "translation": "確認中..."
+  },
+  "auto.components.LinuxPackageInstallRecoveryCard.showPackage": {
+    "source": "Show package",
+    "translation": "パッケージを表示"
+  },
+  "auto.components.LinuxPackageInstallRecoveryCard.bodyCommandUnavailable": {
+    "source": "Quit Orca, then install the package.",
+    "translation": "Orca を終了してから、パッケージをインストールしてください。"
+  },
+  "auto.components.LinuxPackageInstallRecoveryCard.body": {
+    "source": "Quit Orca, then run it in a terminal.",
+    "translation": "Orca を終了し、ターミナルから実行してください。"
+  },
+  "auto.components.LinuxPackageInstallRecoveryCard.download": {
+    "source": "Download",
+    "translation": "ダウンロード"
+  },
+  "auto.components.LinuxPackageInstallRecoveryCard.downloadManually": {
+    "source": "Download manually",
+    "translation": "手動でダウンロード"
+  },
   "sourceControl.branchPicker.dirty": {
     "source": "Commit or discard {{count}} changed files before switching branches.",
     "translation": "ブランチを切り替える前に、変更された{{count}}個のファイルをコミットするか、破棄してください。"
@@ -1171,6 +1159,18 @@
     "source": "{{count}} sites chosen.",
     "translation": "{{count}}件のサイトが選択されました。"
   },
+  "browser.import.result.passwordsCount": {
+    "source": "{{count}} passwords added",
+    "translation": "{{count}}件のパスワードが追加されました"
+  },
+  "browser.import.result.cookiesCount": {
+    "source": "{{count}} cookies imported",
+    "translation": "{{count}}個のクッキーがインポートされました"
+  },
+  "browser.import.result.historyCount": {
+    "source": "{{count}} pages imported",
+    "translation": "{{count}}ページがインポートされました"
+  },
   "browser.cookieRefresh.toast.keptChanged": {
     "source": "Kept {{count}} sites that changed in Orca: {{sites}}",
     "translation": "Orcaで変更された{{count}}のサイトを保持しました: {{sites}}"
@@ -1343,6 +1343,34 @@
     "source": "+{{count}} more",
     "translation": "+さらに {{count}}"
   },
+  "auto.components.right.sidebar.source.control.dropdown.items.pushCount": {
+    "source": "Push {{count}} commits",
+    "translation": "{{count}}件のコミットをプッシュ"
+  },
+  "auto.components.right.sidebar.source.control.dropdown.items.pullCount": {
+    "source": "Pull {{count}} commits",
+    "translation": "{{count}}件のコミットをプル"
+  },
+  "auto.components.right.sidebar.source.control.dropdown.items.fastForwardCount": {
+    "source": "Fast-forward {{count}} commits",
+    "translation": "{{count}}件のコミットを早送り"
+  },
+  "auto.components.right.sidebar.source.control.dropdown.items.titleForcePushOlderCopiesCount": {
+    "source": "Remote only has older copies of local commits. Force push {{count}} branch commits with lease to update {{upstreamName}}.",
+    "translation": "リモートには、ローカルのコミットの古いコピーしかありません。{{count}} 件のブランチコミットをリース付きで強制プッシュし、{{upstreamName}} を更新します。"
+  },
+  "auto.components.right.sidebar.source.control.dropdown.items.titleManualForcePushReplaceRemote": {
+    "source": "Force push {{count}} local commits with lease to update {{upstreamName}} and replace remote-only commits.",
+    "translation": "{{count}}件のローカルコミットをリース付きで強制プッシュし、{{upstreamName}}を更新して、リモート専用のコミットを置き換えます。"
+  },
+  "auto.components.right.sidebar.source.control.dropdown.items.titleManualForcePush": {
+    "source": "Force push {{count}} local commits with lease to update {{upstreamName}}.",
+    "translation": "{{count}}件のローカルコミットをリース付きで強制プッシュし、{{upstreamName}}を更新します。"
+  },
+  "auto.components.right.sidebar.source.control.dropdown.items.titleUnpublishedForcePushCount": {
+    "source": "Force push {{count}} branch commits with lease and set an upstream if needed.",
+    "translation": "リースを設定して{{count}}件のブランチコミットを強制プッシュし、必要に応じてアップストリームを設定します。"
+  },
   "components.workspace.delete.unsavedEdits.closedToast": {
     "source": "Closed {{count}} files with unsaved edits from {{workspace}}",
     "translation": "{{workspace}} から、未保存の編集内容を含む {{count}} 個のファイルを閉じました"
@@ -1399,6 +1427,10 @@
     "source": "{{count}} commits",
     "translation": "{{count}}件のコミット"
   },
+  "sourceControl.multiRepo.selectedCount": {
+    "source": "{{count}} files selected",
+    "translation": "{{count}}個のファイルが選択されました"
+  },
   "auto.components.right.sidebar.SourceControl.discardFailed": {
     "source": "Failed to discard {{count}} files",
     "translation": "{{count}}個のファイルの破棄に失敗しました"
@@ -1411,33 +1443,9 @@
     "source": "{{paths}}, +{{count}} more",
     "translation": "{{paths}}、さらに +{{count}} 件"
   },
-  "auto.components.right.sidebar.source.control.dropdown.items.pushCount": {
-    "source": "Push {{count}} commits",
-    "translation": "{{count}}件のコミットをプッシュ"
-  },
-  "auto.components.right.sidebar.source.control.dropdown.items.pullCount": {
-    "source": "Pull {{count}} commits",
-    "translation": "{{count}}件のコミットをプル"
-  },
-  "auto.components.right.sidebar.source.control.dropdown.items.fastForwardCount": {
-    "source": "Fast-forward {{count}} commits",
-    "translation": "{{count}}件のコミットを早送り"
-  },
-  "auto.components.right.sidebar.source.control.dropdown.items.titleForcePushOlderCopiesCount": {
-    "source": "Remote only has older copies of local commits. Force push {{count}} branch commits with lease to update {{upstreamName}}.",
-    "translation": "リモートには、ローカルのコミットの古いコピーしかありません。{{count}} 件のブランチコミットをリース付きで強制プッシュし、{{upstreamName}} を更新します。"
-  },
-  "auto.components.right.sidebar.source.control.dropdown.items.titleManualForcePushReplaceRemote": {
-    "source": "Force push {{count}} local commits with lease to update {{upstreamName}} and replace remote-only commits.",
-    "translation": "{{count}}件のローカルコミットをリース付きで強制プッシュし、{{upstreamName}}を更新して、リモート専用のコミットを置き換えます。"
-  },
-  "auto.components.right.sidebar.source.control.dropdown.items.titleManualForcePush": {
-    "source": "Force push {{count}} local commits with lease to update {{upstreamName}}.",
-    "translation": "{{count}}件のローカルコミットをリース付きで強制プッシュし、{{upstreamName}}を更新します。"
-  },
-  "auto.components.right.sidebar.source.control.dropdown.items.titleUnpublishedForcePushCount": {
-    "source": "Force push {{count}} branch commits with lease and set an upstream if needed.",
-    "translation": "リースを設定して{{count}}件のブランチコミットを強制プッシュし、必要に応じてアップストリームを設定します。"
+  "auto.components.right.sidebar.SourceControl.createPrIntentAutostashConflict": {
+    "source": "Your uncommitted changes conflict with the updated branch. Resolve the conflicts, then retry Create PR.",
+    "translation": "コミットされていない変更内容が、更新されたブランチと競合しています。競合を解決してから、PRの作成を再試行してください。"
   },
   "auto.components.prCheckCounts.checksFailing": {
     "source": "{{count}} checks failing",
@@ -1558,6 +1566,10 @@
   "settings.project.members.refreshAdded": {
     "source": "Added {{count}} repositories from folder",
     "translation": "フォルダから{{count}}個のリポジトリを追加しました"
+  },
+  "settings.project.env.saveError": {
+    "source": "Could not save environment variables. Try again.",
+    "translation": "環境変数を保存できませんでした。もう一度試してください。"
   },
   "settings.project.header.folderCount": {
     "source": "{{count}} folders",
@@ -1835,6 +1847,10 @@
     "source": "{{count}} session folders could not be checked.",
     "translation": "{{count}}件のセッションフォルダを確認できませんでした。"
   },
+  "components.settings.nativeChat.continueInTerminalButtonSearchCli": {
+    "source": "CLI",
+    "translation": "CLI"
+  },
   "components.settings.workspaceCleanup.rules.workspaceCount": {
     "source": "{{count}} workspaces",
     "translation": "{{count}}個のワークスペース"
@@ -1862,21 +1878,5 @@
   "auto.components.status.bar.workspaceSpaceFormat.scanningRepos": {
     "source": "Scanning {{scanned}} of {{count}} repos · {{current}}",
     "translation": "{{count}}個のリポジトリのうち{{scanned}}個をスキャン中 · {{current}}"
-  },
-  "agentCliUpdate.machinesCount_one": {
-    "source": "{{count}} machine",
-    "translation": "{{count}}台のマシン"
-  },
-  "agentCliUpdate.machinesCount_other": {
-    "source": "{{count}} machines",
-    "translation": "{{count}}台のマシン"
-  },
-  "agentCliUpdate.updateAllCount_one": {
-    "source": "Update all ({{count}})",
-    "translation": "すべて更新 ({{count}})"
-  },
-  "agentCliUpdate.updateAllCount_other": {
-    "source": "Update all ({{count}})",
-    "translation": "すべて更新 ({{count}})"
   }
 }
