@@ -1109,53 +1109,41 @@
     "translation": "一致するマシンがありません",
     "override": true
   },
+  "bots.people.title": {
+    "source": "People",
+    "translation": "メンバー"
+  },
+  "appRail.intro.heroNeedYou": {
+    "source": "2 need you",
+    "translation": "2件が対応待ち"
+  },
+  "appRail.intro.heroRow1Title": {
+    "source": "Claude needs you",
+    "translation": "Claudeが対応を求めています"
+  },
+  "appRail.intro.notNow": {
+    "source": "Not now",
+    "translation": "後で"
+  },
+  "appRail.intro.body": {
+    "source": "Every page one click away, and an Activity inbox that tells you the moment an agent needs you.",
+    "translation": "すべてのページへワンクリックでアクセスでき、エージェントの対応が必要になった瞬間に知らせるアクティビティ受信トレイを備えています。"
+  },
+  "bots.new.usePicture": {
+    "source": "Use",
+    "translation": "使用"
+  },
   "auto.components.NativeChatResumeToast.didntResumeOn": {
     "source": "{{count}} agents didn’t resume on {{machine}}.",
-    "translation": "{{count}} 件のエージェントが {{machine}} で再開しませんでした。"
+    "translation": "{{count}}件のエージェントが {{machine}} で再開されませんでした。"
   },
-  "components.native-chat.usageLimitActions.titleUnnamedModelLimitHit": {
-    "source": "Model limit hit",
-    "translation": "モデルの上限に達しました"
+  "components.contextualTours.appRail.activity.title": {
+    "source": "Know when agents need you",
+    "translation": "エージェントの対応が必要なタイミングを把握する"
   },
-  "terminal.codexRestart.bulkRestarting": {
-    "source": "Restarting {{count}} Codex sessions on {{account}}.",
-    "translation": "{{account}} の {{count}} 件の Codex セッションを再起動しています。"
-  },
-  "terminal.codexRestart.bulkDeferredRemoteNote": {
-    "source": "{{count}} remote sessions will restart when opened.",
-    "translation": "{{count}} 件のリモートセッションは、開いたときに再起動します。"
-  },
-  "terminal.codexRestart.confirmFreshSessions": {
-    "source": "{{count}} start a new chat",
-    "translation": "{{count}} 件は新しいチャットを開始"
-  },
-  "auto.components.LinuxPackageInstallRecoveryCard.title": {
-    "source": "Install update manually",
-    "translation": "手動でアップデートをインストール"
-  },
-  "auto.components.LinuxPackageInstallRecoveryCard.copyCommand": {
-    "source": "Copy command",
-    "translation": "コマンドをコピー"
-  },
-  "auto.components.right.sidebar.SourceControl.pullAutostashConflict": {
-    "source": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
-    "translation": "プルしました。コミットされていない変更は正常に再適用されませんでした。変更内容はスタッシュに保存されています。"
-  },
-  "accounts.rename.unsupportedHostNoName": {
-    "source": "Update Orca on the remote server to change this setting there.",
-    "translation": "この設定を変更するには、リモートサーバー上の Orca を更新してください。"
-  },
-  "components.settings.nativeChat.continueInTerminalButtonTitle": {
-    "source": "Show Continue in terminal button",
-    "translation": "「ターミナルで続行」ボタンを表示"
-  },
-  "accounts.automaticSwitchReason.allCoolingDownModel": {
-    "source": "All saved {{agent}} accounts are out of {{model}} usage. This chat will continue once one resets.",
-    "translation": "保存されているすべての {{agent}} アカウントが {{model}} の利用枠を使い切っています。いずれかがリセットされると、このチャットは再開されます。"
-  },
-  "accounts.automaticSwitchReason.allCoolingDownUnnamedModel": {
-    "source": "All saved {{agent}} accounts are out of this model's usage. This chat will continue once one resets.",
-    "translation": "保存されているすべての{{agent}}アカウントが、このモデルの利用枠を使い切っています。いずれかがリセットされると、このチャットは再開されます。"
+  "components.contextualTours.appRail.activity.body": {
+    "source": "Questions, finished runs and bot requests land in one inbox. A blue dot means something’s waiting.",
+    "translation": "質問、完了した実行、ボットのリクエストはすべて1つの受信トレイに届きます。青いドットは対応待ちがあることを示します。"
   },
   "newWorkspace.memberBaseBranches.selected": {
     "source": "{{count}} of {{total}}",

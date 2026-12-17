@@ -115,6 +115,30 @@
     "source": "{{count}} start new conversations, because Orca doesn't know which ones they were in.",
     "translation": "{{count}}件の新しい会話が開始されます。これは、Orcaがそれらがどの会話に属していたかを認識していないためです。"
   },
+  "appRail.intro.keepFailed": {
+    "source": "Couldn’t save the App rail. Try again.",
+    "translation": "Appレールを保存できませんでした。もう一度お試しください。"
+  },
+  "appRail.intro.keptTitle": {
+    "source": "App rail and Activity Center are on",
+    "translation": "App Rail とアクティビティセンターが有効になっています"
+  },
+  "appRail.intro.keptDescription": {
+    "source": "You can change or turn them off anytime in Settings › Experimental.",
+    "translation": "「設定」›「実験的機能」で、いつでも変更または無効にできます。"
+  },
+  "appRail.intro.openSettings": {
+    "source": "Open Settings",
+    "translation": "「設定」を開く"
+  },
+  "appRail.intro.declinedTitle": {
+    "source": "App rail stays off",
+    "translation": "Appレールはオフのまま"
+  },
+  "appRail.intro.declinedDescription": {
+    "source": "You can turn on App rail anytime in Settings › Experimental.",
+    "translation": "「設定」›「実験的機能」で、いつでも App レールを有効にできます。"
+  },
   "auto.components.sidebar.SidebarWorkspaceOptionsMenu.optionsActiveFilters": {
     "source": "Workspace options ({{count}} filters active)",
     "translation": "ワークスペースオプション（{{count}}個のフィルターが有効）"
@@ -179,6 +203,54 @@
     "source": "{{remaining}} of {{count}} contained projects remained after deleting the group.",
     "translation": "グループを削除した後、{{count}}個のプロジェクトのうち{{remaining}}個が残りました。"
   },
+  "bots.slack.setupTitle": {
+    "source": "Set up Slack",
+    "translation": "Slack を設定する"
+  },
+  "bots.telegram.setupTitle": {
+    "source": "Set up Telegram",
+    "translation": "Telegram の設定"
+  },
+  "auto.components.right.sidebar.index.explorer": {
+    "source": "Explorer",
+    "translation": "エクスプローラー"
+  },
+  "auto.components.right.sidebar.index.sourceControl": {
+    "source": "Source Control",
+    "translation": "ソース管理"
+  },
+  "auto.components.right.sidebar.index.checks": {
+    "source": "Checks",
+    "translation": "チェック項目"
+  },
+  "auto.components.right.sidebar.index.ports": {
+    "source": "Ports",
+    "translation": "ポート"
+  },
+  "auto.components.right.sidebar.index.vault": {
+    "source": "AI Vault",
+    "translation": "AI Vault"
+  },
+  "auto.components.right.sidebar.index.workspaces": {
+    "source": "Workspaces",
+    "translation": "ワークスペース"
+  },
+  "auto.components.right.sidebar.index.prChecks": {
+    "source": "PR Checks",
+    "translation": "PR チェック"
+  },
+  "bots.connectors.title": {
+    "source": "Connectors",
+    "translation": "コネクター"
+  },
+  "rightSidebar.loadingNamedPanel": {
+    "source": "Loading {{panel}}…",
+    "translation": "{{panel}}の読み込み中…"
+  },
+  "rightSidebar.loadingPanel": {
+    "source": "Loading panel…",
+    "translation": "パネルの読み込み中…"
+  },
   "bots.panel.showNeedYou": {
     "source": "Show panel · {{count}} need you",
     "translation": "パネルを表示 · {{count}}があなたを必要としています"
@@ -194,6 +266,62 @@
   "sidebar.ports.toggle": {
     "source": "ports",
     "translation": "ports"
+  },
+  "appRail.intro.heroActivity": {
+    "source": "Activity",
+    "translation": "アクティビティ"
+  },
+  "appRail.intro.heroRow1Detail": {
+    "source": "Approve the migration plan?",
+    "translation": "移行計画を承認しますか？"
+  },
+  "appRail.intro.heroRow2Title": {
+    "source": "Release bot",
+    "translation": "リリースボット"
+  },
+  "appRail.intro.heroRow2Detail": {
+    "source": "Pick a reviewer for the PR",
+    "translation": "PRのレビュー担当者を指定する"
+  },
+  "appRail.intro.heroRow3Title": {
+    "source": "Codex finished",
+    "translation": "Codex 完了"
+  },
+  "appRail.intro.heroRow3Detail": {
+    "source": "All 42 tests pass",
+    "translation": "42件のテストすべてが成功しました"
+  },
+  "appRail.intro.eyebrow": {
+    "source": "New in Orca",
+    "translation": "Orcaの新機能"
+  },
+  "appRail.intro.title": {
+    "source": "Meet the App rail",
+    "translation": "Appレールの紹介"
+  },
+  "appRail.intro.preview": {
+    "source": "Preview it",
+    "translation": "プレビューを表示"
+  },
+  "appRail.intro.previewRegion": {
+    "source": "App rail preview",
+    "translation": "Appレールのプレビュー"
+  },
+  "appRail.intro.previewTitle": {
+    "source": "You’re previewing the App rail",
+    "translation": "Appレールのプレビューを表示しています"
+  },
+  "appRail.intro.previewBody": {
+    "source": "Keep it to save your rail choices.",
+    "translation": "この状態を維持して、レールの選択内容を保存してください。"
+  },
+  "appRail.intro.goBack": {
+    "source": "Go back",
+    "translation": "戻る"
+  },
+  "appRail.intro.keep": {
+    "source": "Keep it",
+    "translation": "そのままにする"
   },
   "auto.components.artifacts.ArtifactListSelectionBar.selected": {
     "source": "{{count}} selected",
@@ -435,6 +563,26 @@
     "source": "{{count}} agents stopped when Orca closed.",
     "translation": "Orcaが終了した際、{{count}}人のエージェントが停止しました。"
   },
+  "components.contextualTours.appRail.pages.title": {
+    "source": "Every page, one click away",
+    "translation": "すべてのページへ、ワンクリックでアクセス"
+  },
+  "components.contextualTours.appRail.pages.body": {
+    "source": "Tasks, Automations, Skills and more live on the rail now. Use ••• to choose which ones show.",
+    "translation": "タスク、オートメーション、スキルなどがレールに表示されるようになりました。••• を使って、表示する項目を選択してください。"
+  },
+  "components.contextualTours.appRail.hide.title": {
+    "source": "Need the room? Tuck it away",
+    "translation": "スペースが必要ですか？ 非表示にしましょう"
+  },
+  "components.contextualTours.appRail.hide.body": {
+    "source": "Use the tab on the rail’s edge to toggle auto-hide. After the tour, point at the left edge of the window to reveal a hidden rail.",
+    "translation": "レールの端にあるタブを使って、自動非表示のオン/オフを切り替えてください。ツアー終了後、ウィンドウの左端にカーソルを合わせると、非表示のレールが表示されます。"
+  },
+  "components.contextualTours.appRail.hide.action": {
+    "source": "Done",
+    "translation": "完了"
+  },
   "auto.components.editor.CsvViewer.rowCount": {
     "source": "{{formatted}} rows",
     "translation": "{{formatted}}行"
@@ -559,9 +707,33 @@
     "source": "Worktree scan paused for {{count}} projects",
     "translation": "{{count}}個のプロジェクトについて、ワークツリーのスキャンが一時停止しました"
   },
+  "components.native-chat.composer.uploadTooLarge": {
+    "source": "{{name}} is too large (max {{limit}})",
+    "translation": "{{name}}は大きすぎます（最大 {{limit}}）"
+  },
+  "components.native-chat.composer.uploadMissing": {
+    "source": "{{name}} can't be found",
+    "translation": "{{name}}が見つかりません"
+  },
+  "components.native-chat.composer.uploadUnreadable": {
+    "source": "Can't read {{name}}",
+    "translation": "{{name}} を読み取れません"
+  },
+  "components.native-chat.composer.uploadMoreNotAttached": {
+    "source": "{{count}} more files weren't attached",
+    "translation": "{{count}}件のファイルが添付されませんでした"
+  },
+  "components.native-chat.composer.uploadOldHost": {
+    "source": "{{host}} can't receive files. Update Orca on it.",
+    "translation": "{{host}}はファイルを受信できません。Orcaを更新してください。"
+  },
   "components.native-chat.usageLimitActions.titleModelLimitHit": {
     "source": "{{model}} limit hit",
     "translation": "{{model}}の制限に達しました"
+  },
+  "components.native-chat.usageLimitActions.titleUnnamedModelLimitHit": {
+    "source": "Model limit hit",
+    "translation": "モデル制限に達しました"
   },
   "components.native-chat.workerDock.workerCount": {
     "source": "{{count}} workers",
@@ -630,6 +802,66 @@
   "auto.components.sidebar.NewExternalWorktreesInboxLine.reviewHiddenWorktrees": {
     "source": "Review {{count}} hidden worktrees in {{scope}}",
     "translation": "{{scope}} 内の非表示のワークツリー {{count}} 件を確認する"
+  },
+  "auto.components.settings.PluginManager.results": {
+    "source": "Results",
+    "translation": "結果"
+  },
+  "auto.components.plugins.PluginCatalogHighlights.newThisWeek": {
+    "source": "New this week",
+    "translation": "今週の新着"
+  },
+  "auto.components.settings.PluginManager.allPlugins": {
+    "source": "All plugins",
+    "translation": "すべてのプラグイン"
+  },
+  "auto.components.plugins.PluginCatalogHighlights.seeAll": {
+    "source": "See all",
+    "translation": "すべて表示"
+  },
+  "auto.components.plugins.PluginCatalogHighlights.popular": {
+    "source": "Popular",
+    "translation": "人気"
+  },
+  "auto.components.plugins.PluginCatalogHighlights.topThemes": {
+    "source": "Top themes",
+    "translation": "人気のテーマ"
+  },
+  "auto.components.plugins.PluginCatalogHighlights.seeAllLabel": {
+    "source": "See all: {{value0}}",
+    "translation": "すべて表示: {{value0}}"
+  },
+  "auto.components.plugins.PluginCatalogHighlights.popularDetail": {
+    "source": "most installed tools",
+    "translation": "最もインストールされているツール"
+  },
+  "auto.components.plugins.PluginCatalogHighlights.topThemesDetail": {
+    "source": "themes and icons",
+    "translation": "テーマとアイコン"
+  },
+  "auto.components.plugins.PluginBrowseAll.sortLabel": {
+    "source": "Sort plugins",
+    "translation": "プラグインの並べ替え"
+  },
+  "auto.components.plugins.PluginBrowseAll.showEverything": {
+    "source": "All plugins",
+    "translation": "すべてのプラグイン"
+  },
+  "auto.components.plugins.PluginBrowseAll.sortPopular": {
+    "source": "Most installed",
+    "translation": "インストール数が多い順"
+  },
+  "auto.components.plugins.PluginBrowseAll.sortNewest": {
+    "source": "Newest",
+    "translation": "最新"
+  },
+  "auto.components.plugins.PluginBrowseAll.sortName": {
+    "source": "Name",
+    "translation": "名前"
+  },
+  "auto.components.plugins.PluginBrowseAll.showMore": {
+    "source": "Show more · {{value0}} left",
+    "translation": "さらに表示 · 残り{{value0}}"
   },
   "auto.components.status.bar.PortsStatusSegment.portsAria": {
     "source": "Ports, {{count}} workspace ports",
@@ -915,9 +1147,21 @@
     "source": "Queued {{count}} remote Codex sessions to restart on {{account}} when opened.",
     "translation": "{{account}}で開かれた際に再起動するよう、{{count}}件のリモートCodexセッションがキューに登録されました。"
   },
+  "terminal.codexRestart.bulkRestarting": {
+    "source": "Restarting {{count}} Codex sessions on {{account}}.",
+    "translation": "{{account}} 上の {{count}} 個の Codex セッションを再起動しています。"
+  },
+  "terminal.codexRestart.bulkDeferredRemoteNote": {
+    "source": "{{count}} remote sessions will restart when opened.",
+    "translation": "{{count}}のリモートセッションは、開かれた際に再起動されます。"
+  },
   "terminal.codexRestart.confirmWorkspaces": {
     "source": "{{count}} workspaces",
     "translation": "{{count}}個のワークスペース"
+  },
+  "terminal.codexRestart.confirmFreshSessions": {
+    "source": "{{count}} start a new chat",
+    "translation": "{{count}}新しいチャットを開始"
   },
   "terminal.codexRestart.confirmTitle": {
     "source": "Restart {{count}} Codex sessions?",
@@ -931,6 +1175,10 @@
     "source": "Show package",
     "translation": "パッケージを表示"
   },
+  "auto.components.LinuxPackageInstallRecoveryCard.title": {
+    "source": "Install update manually",
+    "translation": "手動でアップデートをインストールする"
+  },
   "auto.components.LinuxPackageInstallRecoveryCard.bodyCommandUnavailable": {
     "source": "Quit Orca, then install the package.",
     "translation": "Orca を終了してから、パッケージをインストールしてください。"
@@ -938,6 +1186,10 @@
   "auto.components.LinuxPackageInstallRecoveryCard.body": {
     "source": "Quit Orca, then run it in a terminal.",
     "translation": "Orca を終了し、ターミナルから実行してください。"
+  },
+  "auto.components.LinuxPackageInstallRecoveryCard.copyCommand": {
+    "source": "Copy command",
+    "translation": "コピーコマンド"
   },
   "auto.components.LinuxPackageInstallRecoveryCard.download": {
     "source": "Download",
@@ -1171,6 +1423,10 @@
     "source": "{{count}} pages imported",
     "translation": "{{count}}ページがインポートされました"
   },
+  "browser.cookieRefresh.rowSiteCount": {
+    "source": "{{count}} sites",
+    "translation": "{{count}}のサイト"
+  },
   "browser.cookieRefresh.toast.keptChanged": {
     "source": "Kept {{count}} sites that changed in Orca: {{sites}}",
     "translation": "Orcaで変更された{{count}}のサイトを保持しました: {{sites}}"
@@ -1343,6 +1599,10 @@
     "source": "+{{count}} more",
     "translation": "+さらに {{count}}"
   },
+  "auto.components.right.sidebar.SourceControl.pullAutostashConflict": {
+    "source": "Pulled. Your uncommitted changes didn't reapply cleanly; they're saved in the stash.",
+    "translation": "プルされました。コミットされていない変更は正常に再適用されませんでした。これらの変更はスタッシュに保存されています。"
+  },
   "auto.components.right.sidebar.source.control.dropdown.items.pushCount": {
     "source": "Push {{count}} commits",
     "translation": "{{count}}件のコミットをプッシュ"
@@ -1374,6 +1634,18 @@
   "components.workspace.delete.unsavedEdits.closedToast": {
     "source": "Closed {{count}} files with unsaved edits from {{workspace}}",
     "translation": "{{workspace}} から、未保存の編集内容を含む {{count}} 個のファイルを閉じました"
+  },
+  "auto.components.diff.comments.displacedFailedSubmit": {
+    "source": "Failed to save comment on line {{line}}",
+    "translation": "{{line}} 行のコメントの保存に失敗しました"
+  },
+  "auto.components.diff.comments.restoreDraft": {
+    "source": "Restore",
+    "translation": "復元"
+  },
+  "auto.components.diff.comments.discardDraft": {
+    "source": "Discard",
+    "translation": "破棄"
   },
   "languages.pluginsDisabledCount": {
     "source": "{{count}} community translations need plugins turned on.",
@@ -1487,6 +1759,10 @@
     "source": "{{count}} resets available",
     "translation": "利用可能なリセット回数：{{count}}回"
   },
+  "accounts.rename.unsupportedHostNoName": {
+    "source": "Update Orca on the remote server to change this setting there.",
+    "translation": "リモートサーバー上の Orca を更新して、その設定を変更してください。"
+  },
   "settings.uninstall.hookTargets.agents": {
     "source": "{{count}} agents",
     "translation": "{{count}}個のエージェント"
@@ -1498,6 +1774,34 @@
   "settings.uninstall.summary.problems": {
     "source": "{{count}} items need you before you delete the app.",
     "translation": "アプリを削除する前に、{{count}}件の項目について対応が必要です。"
+  },
+  "accounts.antigravity.chatsUseKey": {
+    "source": "New chats use this key",
+    "translation": "新しいチャットではこのキーが使用されます"
+  },
+  "accounts.antigravity.chatsUseActive": {
+    "source": "New chats use the active account",
+    "translation": "新しいチャットでは、アクティブなアカウントが使用されます"
+  },
+  "accounts.antigravity.chatsUseLogin": {
+    "source": "New chats use this login",
+    "translation": "新しいチャットではこのログイン情報が使用されます"
+  },
+  "accounts.antigravity.replaceKeyMenu": {
+    "source": "Replace key…",
+    "translation": "キーを置き換えてください…"
+  },
+  "accounts.antigravity.editSettingsMenu": {
+    "source": "Edit settings…",
+    "translation": "設定を編集…"
+  },
+  "accounts.antigravity.useGoogleInstead": {
+    "source": "Use Google account instead",
+    "translation": "代わりに Google アカウントを使用する"
+  },
+  "accounts.antigravity.terminalUses": {
+    "source": "agy in the terminal uses this account",
+    "translation": "ターミナル上の「agy」はこのアカウントを使用しています"
   },
   "auto.components.settings.computerUseSummary.permissionsRequired": {
     "source": "{{value0}} permissions required before agents can operate app windows.",
@@ -1511,10 +1815,6 @@
     "source": "Moved {{count}} servers to Orca",
     "translation": "{{count}}台のサーバーをOrcaに移動しました"
   },
-  "browser.cookieRefresh.rowSiteCount": {
-    "source": "{{count}} sites",
-    "translation": "{{count}}のサイト"
-  },
   "settings.browser.passwords.neverHeading": {
     "source": "Never saved for {{count}} sites",
     "translation": "{{count}}件のサイトについては、一度も保存されていません"
@@ -1526,6 +1826,14 @@
   "settings.browser.passwords.imported": {
     "source": "Imported {{count}} passwords",
     "translation": "{{count}}件のパスワードをインポートしました"
+  },
+  "emulator.clipboard.label": {
+    "source": "Copy from Android to this computer",
+    "translation": "Androidからこのコンピュータへコピー"
+  },
+  "emulator.clipboard.description": {
+    "source": "Text you copy on an Android device open in Orca goes to this computer's clipboard. Android shows its clipboard notice for each copy. Turning this on applies to devices opened afterwards.",
+    "translation": "Orcaで開いているAndroidデバイス上でコピーしたテキストは、このコンピュータのクリップボードに保存されます。Androidでは、コピーするたびにクリップボードの通知が表示されます。この機能を有効にすると、その後開かれたデバイスに適用されます。"
   },
   "stats.usageBreakdown.sessions": {
     "source": "{{count}} sessions",
@@ -1775,6 +2083,14 @@
     "source": "{{count}} tabs in {{window}}",
     "translation": "{{window}} 内の {{count}} タブ"
   },
+  "auto.components.tab.bar.tab.create.entry.classifier.domainLookupFailed": {
+    "source": "Could not verify domain. Enter an http:// or https:// URL.",
+    "translation": "ドメインを確認できませんでした。http:// または https:// の URL を入力してください。"
+  },
+  "auto.components.tab.bar.tab.create.entry.classifier.checkingDomain": {
+    "source": "Checking domain...",
+    "translation": "ドメインを確認中…"
+  },
   "diffEditor.unchangedRegionForeground": {
     "source": "foreground",
     "translation": "foreground"
@@ -1847,9 +2163,41 @@
     "source": "{{count}} session folders could not be checked.",
     "translation": "{{count}}件のセッションフォルダを確認できませんでした。"
   },
+  "components.settings.nativeChat.continueInTerminalButtonTitle": {
+    "source": "Show Continue in terminal button",
+    "translation": "ターミナルに「続行」ボタンを表示"
+  },
   "components.settings.nativeChat.continueInTerminalButtonSearchCli": {
     "source": "CLI",
     "translation": "CLI"
+  },
+  "emulator.clipboard.searchDescription": {
+    "source": "Put text copied on an Android device on this computer's clipboard.",
+    "translation": "Android デバイスでコピーされたテキストを、このコンピュータのクリップボードに貼り付けます。"
+  },
+  "emulator.clipboard.keywordClipboard": {
+    "source": "clipboard",
+    "translation": "clipboard"
+  },
+  "emulator.clipboard.keywordCopy": {
+    "source": "copy",
+    "translation": "copy"
+  },
+  "emulator.clipboard.keywordAndroid": {
+    "source": "android",
+    "translation": "android"
+  },
+  "auto.components.TaskPage.issueStateCompleted": {
+    "source": "Completed",
+    "translation": "完了"
+  },
+  "auto.components.TaskPage.issueStateNotPlanned": {
+    "source": "Not planned",
+    "translation": "予定なし"
+  },
+  "auto.components.TaskPage.issueStateDuplicate": {
+    "source": "Duplicate",
+    "translation": "重複"
   },
   "components.settings.workspaceCleanup.rules.workspaceCount": {
     "source": "{{count}} workspaces",
@@ -1878,5 +2226,13 @@
   "auto.components.status.bar.workspaceSpaceFormat.scanningRepos": {
     "source": "Scanning {{scanned}} of {{count}} repos · {{current}}",
     "translation": "{{count}}個のリポジトリのうち{{scanned}}個をスキャン中 · {{current}}"
+  },
+  "accounts.automaticSwitchReason.allCoolingDownModel": {
+    "source": "All saved {{agent}} accounts are out of {{model}} usage. This chat will continue once one resets.",
+    "translation": "保存されているすべての {{agent}} アカウントの {{model}} 使用枠が上限に達しています。いずれかのアカウントがリセットされると、このチャットは再開されます。"
+  },
+  "accounts.automaticSwitchReason.allCoolingDownUnnamedModel": {
+    "source": "All saved {{agent}} accounts are out of this model's usage. This chat will continue once one resets.",
+    "translation": "保存されているすべての{{agent}}アカウントが、このモデルの利用制限を超えています。いずれかのアカウントが制限を解除されると、このチャットは再開されます。"
   }
 }
