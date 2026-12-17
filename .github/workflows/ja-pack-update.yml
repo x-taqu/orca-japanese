@@ -192,7 +192,7 @@ jobs:
             orca-plugin.json
             translations/
             upload/
-          retention-days: 2
+          retention-days: 7
 
   # 確かめ: AI の前に機械チェックを回す。AI は鍵が要るので別 step。
   verify:
