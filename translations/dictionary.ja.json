@@ -1171,5 +1171,37 @@
     "source": "{{count}} of {{total}}",
     "translation": "{{total}} 件中 {{count}} 件",
     "override": true
+  },
+  "bots.people.title": {
+    "source": "People",
+    "translation": "メンバー"
+  },
+  "appRail.intro.heroNeedYou": {
+    "source": "2 need you",
+    "translation": "2件が対応待ち"
+  },
+  "appRail.intro.heroRow1Title": {
+    "source": "Claude needs you",
+    "translation": "Claudeが対応を求めています"
+  },
+  "appRail.intro.notNow": {
+    "source": "Not now",
+    "translation": "後で"
+  },
+  "appRail.intro.body": {
+    "source": "Every page one click away, and an Activity inbox that tells you the moment an agent needs you.",
+    "translation": "すべてのページへワンクリックでアクセスでき、エージェントの対応が必要になった瞬間に知らせるアクティビティ受信トレイを備えています。"
+  },
+  "bots.new.usePicture": {
+    "source": "Use",
+    "translation": "使用"
+  },
+  "components.contextualTours.appRail.activity.title": {
+    "source": "Know when agents need you",
+    "translation": "エージェントの対応が必要なタイミングを把握する"
+  },
+  "components.contextualTours.appRail.activity.body": {
+    "source": "Questions, finished runs and bot requests land in one inbox. A blue dot means something’s waiting.",
+    "translation": "質問、完了した実行、ボットのリクエストはすべて1つの受信トレイに届きます。青いドットは対応待ちがあることを示します。"
   }
 }
