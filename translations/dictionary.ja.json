@@ -1203,5 +1203,33 @@
   "components.contextualTours.appRail.activity.body": {
     "source": "Questions, finished runs and bot requests land in one inbox. A blue dot means something’s waiting.",
     "translation": "質問、完了した実行、ボットのリクエストはすべて1つの受信トレイに届きます。青いドットは対応待ちがあることを示します。"
+  },
+  "bots.lark.whoCanAsk.loadFailedWithGroups": {
+    "source": "Could not load people or groups from {{service}}. Try again.",
+    "translation": "{{service}} からメンバーやグループを読み込めませんでした。もう一度試してください。"
+  },
+  "bots.lark.whoCanAsk.searchInWithGroups": {
+    "source": "Search groups or people in {{org}}",
+    "translation": "{{org}}内のグループやメンバーを検索"
+  },
+  "bots.lark.whoCanAsk.addPeopleOrGroups": {
+    "source": "Add people or groups",
+    "translation": "メンバーまたはグループを追加"
+  },
+  "bots.lark.whoCanAsk.noMatchWithGroups": {
+    "source": "No group or person matching “{{query}}”",
+    "translation": "「{{query}}」に一致するグループやメンバーは見つかりませんでした"
+  },
+  "bots.lark.whoCanAsk.addManyGroups": {
+    "source": "Add {{count}} groups",
+    "translation": "{{count}}個のグループを追加"
+  },
+  "components.native-chat.queuedMessages.couldNotSendRetryAfterTurn": {
+    "source": "Couldn't send · retry after this turn",
+    "translation": "送信できませんでした · この処理が終わってから再試行してください"
+  },
+  "bots.lark.whoCanAsk.noMatchWithGroupsDetail": {
+    "source": "Groups {{name}} is in and people it has seen in {{org}} appear here.",
+    "translation": "{{name}}が所属するグループと、{{org}}内で見かけたメンバーがここに表示されます。"
   }
 }
