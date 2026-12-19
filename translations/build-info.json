@@ -1,15 +1,15 @@
 {
-  "orcaVersion": "1.4.312",
-  "jaCatalog": "ja-BqGtMHii.json",
-  "enCatalog": "en-CgymcvtY.json",
-  "rendererEnCatalog": "623 JS chunks",
-  "builtAt": "2026-12-17T04:29:07.900Z",
-  "jaKeys": 28518,
-  "enKeys": 25761,
-  "translatedKeys": 25761,
-  "machineKeys": 548,
+  "orcaVersion": "1.4.313",
+  "jaCatalog": "ja-C9yDOi7n.json",
+  "enCatalog": "en-D8h6TO1G.json",
+  "rendererEnCatalog": "789 JS chunks",
+  "builtAt": "2026-12-18T22:09:38.418Z",
+  "jaKeys": 28708,
+  "enKeys": 25858,
+  "translatedKeys": 25858,
+  "machineKeys": 483,
   "machineCache": {
-    "reused": 548,
+    "reused": 483,
     "reusedFallbacks": 0,
     "new": 0,
     "changed": 0,
@@ -21,12 +21,15 @@
     "retranslated": 0
   },
   "builtinJapanese": {
-    "checked": 18,
-    "japanese": 18,
-    "notJapanese": 0,
+    "checked": 128,
+    "japanese": 126,
+    "notJapanese": 2,
     "englishLeft": 0,
     "limit": 100,
-    "notJapaneseSample": [],
+    "notJapaneseSample": [
+      "settings.pages.groups.agents",
+      "settings.pages.agents"
+    ],
     "englishLeftSample": []
   },
   "deeplTranslatedKeys": 0,
