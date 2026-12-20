@@ -1231,5 +1231,49 @@
   "bots.lark.whoCanAsk.noMatchWithGroupsDetail": {
     "source": "Groups {{name}} is in and people it has seen in {{org}} appear here.",
     "translation": "{{name}}が所属するグループと、{{org}}内で見かけたメンバーがここに表示されます。"
+  },
+  "accounts.antigravity.verificationOpenedBody": {
+    "source": "Finished verifying in your browser? Sign in again to complete setup, or request a fresh link.",
+    "translation": "ブラウザでの確認は完了しましたか？セットアップを完了するには再度サインインするか、新しいリンクをリクエストしてください。"
+  },
+  "accounts.antigravity.verificationBody": {
+    "source": "Google requires verification for this Antigravity plan. Complete Google's check in your browser, then sign in again.",
+    "translation": "Google では、この Antigravity プランの利用に認証が必要です。ブラウザで Google の確認手続きを完了してから、再度サインインしてください。"
+  },
+  "accounts.antigravity.verificationHelpBody": {
+    "source": "Google requires verification for this Antigravity plan. Update agy CLI to get a direct verification link here, or check Google verification help, then sign in again.",
+    "translation": "Google では、この Antigravity プランに対して本人確認を要求しています。agy CLI を更新して、ここから直接本人確認リンクを取得するか、Google の本人確認に関するヘルプを確認してから、再度サインインしてください。"
+  },
+  "bots.folders.local": {
+    "source": "This computer",
+    "translation": "このコンピューター"
+  },
+  "plugins.catalogGitMissing": {
+    "source": "Orca can’t find Git. Install Git on this computer or add it to PATH, then restart Orca and refresh.",
+    "translation": "Orca が Git を検出できません。このコンピューターに Git をインストールするか、PATH に追加してから、Orca を再起動して更新してください。"
+  },
+  "components.settings.plugins.localOnlyNotice": {
+    "source": "Plugins installed on this computer. {{host}} keeps its own plugins.",
+    "translation": "このコンピューターにインストールされたプラグイン。{{host}}は独自のプラグインを保持します。"
+  },
+  "bots.folders.down": {
+    "source": "Move down",
+    "translation": "下へ移動"
+  },
+  "bots.folders.one": {
+    "source": "1 needs you",
+    "translation": "1件が対応待ち"
+  },
+  "bots.folders.many": {
+    "source": "{{count}} need you",
+    "translation": "{{count}}件が対応待ち"
+  },
+  "bots.folders.missing": {
+    "source": "The destination folder no longer exists.",
+    "translation": "移動先のフォルダはもう存在しません。"
+  },
+  "auto.components.TaskPage.blockedBadge": {
+    "source": "Blocked",
+    "translation": "ブロック中"
   }
 }

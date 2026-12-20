@@ -1,15 +1,15 @@
 {
-  "orcaVersion": "1.4.313",
-  "jaCatalog": "ja-C9yDOi7n.json",
-  "enCatalog": "en-D8h6TO1G.json",
-  "rendererEnCatalog": "789 JS chunks",
-  "builtAt": "2026-12-18T22:09:38.418Z",
-  "jaKeys": 28708,
-  "enKeys": 25858,
-  "translatedKeys": 25858,
-  "machineKeys": 483,
+  "orcaVersion": "1.4.315",
+  "jaCatalog": "ja-HNOJQ74X.json",
+  "enCatalog": "en-CE01PZs4.json",
+  "rendererEnCatalog": "814 JS chunks",
+  "builtAt": "2026-12-20T01:26:31.858Z",
+  "jaKeys": 28851,
+  "enKeys": 26043,
+  "translatedKeys": 26043,
+  "machineKeys": 553,
   "machineCache": {
-    "reused": 483,
+    "reused": 553,
     "reusedFallbacks": 0,
     "new": 0,
     "changed": 0,
@@ -21,14 +21,13 @@
     "retranslated": 0
   },
   "builtinJapanese": {
-    "checked": 128,
-    "japanese": 126,
-    "notJapanese": 2,
+    "checked": 194,
+    "japanese": 193,
+    "notJapanese": 1,
     "englishLeft": 0,
     "limit": 100,
     "notJapaneseSample": [
-      "settings.pages.groups.agents",
-      "settings.pages.agents"
+      "settings.experimental.slackQuestionCards.kw.slack"
     ],
     "englishLeftSample": []
   },
