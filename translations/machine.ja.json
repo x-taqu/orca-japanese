@@ -87,6 +87,34 @@
     "source": "{{agent}}: {{settled}} of {{total}} history candidates checked",
     "translation": "{{agent}}：{{total}}件の履歴候補のうち、{{settled}}件を確認しました"
   },
+  "accounts.antigravity.openVerificationAgain": {
+    "source": "Open verification link",
+    "translation": "認証リンクを開く"
+  },
+  "accounts.antigravity.verifyGoogleAccount": {
+    "source": "Verify Google account",
+    "translation": "Google アカウントを確認する"
+  },
+  "accounts.antigravity.googleVerificationHelp": {
+    "source": "Google verification help",
+    "translation": "Google 認証のヘルプ"
+  },
+  "accounts.antigravity.copyVerificationLink": {
+    "source": "Copy link",
+    "translation": "リンクをコピー"
+  },
+  "accounts.antigravity.verificationLinkMeta": {
+    "source": "{{host}} · Verification links expire after a few minutes.",
+    "translation": "{{host}} · 認証リンクは数分後に失効します。"
+  },
+  "accounts.antigravity.verificationTitle": {
+    "source": "Account verification required",
+    "translation": "アカウントの確認が必要です"
+  },
+  "accounts.antigravity.dismissVerification": {
+    "source": "Dismiss",
+    "translation": "閉じる"
+  },
   "accounts.claude.switchSessions.body": {
     "source": "{{count}} Claude sessions are still running on {{previous}}. Restarting continues each conversation on {{next}}. Busy sessions stop their current work and restart now.",
     "translation": "{{count}}件のClaudeセッションが{{previous}}でまだ実行中です。再起動により、各会話が{{next}}で継続されます。稼働中のセッションは現在の処理を中断し、直ちに再起動します。"
@@ -119,13 +147,17 @@
     "source": "Workspace options ({{count}} filters)",
     "translation": "ワークスペースオプション ({{count}}個のフィルター)"
   },
-  "auto.components.sidebar.WorktreeList.projectGroupRefreshSuccess": {
-    "source": "Added {{count}} projects to {{group}}",
-    "translation": "{{count}}個のプロジェクトを{{group}}に追加しました"
+  "sidebar.sourceControl.toggle": {
+    "source": "source-control",
+    "translation": "source-control"
   },
-  "auto.components.sidebar.WorktreeList.groupProjectsRemained": {
-    "source": "{{remaining}} of {{count}} contained projects remained after deleting the group.",
-    "translation": "グループを削除した後、{{count}}個のプロジェクトのうち{{remaining}}個が残りました。"
+  "sidebar.checks.toggle": {
+    "source": "checks",
+    "translation": "checks"
+  },
+  "sidebar.ports.toggle": {
+    "source": "ports",
+    "translation": "ports"
   },
   "bots.panel.showNeedYou": {
     "source": "Show panel · {{count}} need you",
@@ -138,18 +170,6 @@
   "auto.components.sidebar.worktreeCardModel.sparsePreviewMore": {
     "source": "{{preview}}, +{{count}} more",
     "translation": "{{preview}}、さらに +{{count}} 件"
-  },
-  "sidebar.sourceControl.toggle": {
-    "source": "source-control",
-    "translation": "source-control"
-  },
-  "sidebar.checks.toggle": {
-    "source": "checks",
-    "translation": "checks"
-  },
-  "sidebar.ports.toggle": {
-    "source": "ports",
-    "translation": "ports"
   },
   "auto.components.artifacts.ArtifactListSelectionBar.selected": {
     "source": "{{count}} selected",
@@ -227,33 +247,117 @@
     "source": "{{count}} more matches. Search for more of a name to narrow it.",
     "translation": "{{count}}件の検索結果があります。名前をさらに指定して絞り込んでください。"
   },
-  "bots.lark.whoCanAsk.groupTag": {
-    "source": "Group",
-    "translation": "グループ"
+  "bots.folders.find": {
+    "source": "Search bots and group chats",
+    "translation": "ボットとグループチャットの検索"
   },
-  "bots.lark.whoCanAsk.groupsHeading": {
-    "source": "{{service}} groups",
-    "translation": "{{service}}グループ"
+  "bots.folders.noMatches": {
+    "source": "No matches",
+    "translation": "一致する項目はありません"
   },
-  "bots.lark.whoCanAsk.outsidersWithGroups": {
-    "source": "Everyone else in {{org}} outside {{groups}} is told that only the owner or invited people can ask.",
-    "translation": "{{groups}} 以外の {{org}} 内の全員には、所有者または招待されたメンバーのみが質問できると通知されます。"
+  "bots.folders.noMore": {
+    "source": "No other bots or group chats available.",
+    "translation": "利用可能な他のボットやグループチャットはありません。"
   },
-  "bots.lark.connection.cantSendReplies": {
-    "source": "Can’t send replies",
-    "translation": "返信を送信できません"
+  "bots.folders.noColor": {
+    "source": "No color",
+    "translation": "色なし"
   },
-  "bots.lark.connection.cantSendRepliesDetail": {
-    "source": "{{name}} can’t reply in {{service}} until “Send messages as an app” is turned on and published.",
-    "translation": "{{name}}は、「アプリとしてメッセージを送信」が有効化され、公開されるまで、{{service}} で返信できません。"
+  "bots.folders.dropReplace": {
+    "source": "Drop or click to replace image",
+    "translation": "画像をドラッグするかクリックして置き換える"
   },
-  "bots.lark.connection.openPermissions": {
-    "source": "Open {{service}} permissions",
-    "translation": "{{service}}の権限を開く"
+  "bots.folders.dropImage": {
+    "source": "Drop an image or click to choose",
+    "translation": "画像をドラッグするか、クリックして選択してください"
+  },
+  "bots.folders.imageError": {
+    "source": "Could not load this image. Try a different file.",
+    "translation": "この画像を読み込めませんでした。別のファイルを試してください。"
+  },
+  "bots.folders.formats": {
+    "source": "PNG, JPEG or WebP, up to 10 MB",
+    "translation": "PNG、JPEG、またはWebP、最大10 MB"
+  },
+  "bots.folders.none": {
+    "source": "No folder",
+    "translation": "フォルダなし"
+  },
+  "bots.folders.new": {
+    "source": "New folder",
+    "translation": "新しいフォルダ"
+  },
+  "bots.folders.rename": {
+    "source": "Rename folder",
+    "translation": "フォルダの名前を変更"
+  },
+  "bots.folders.icon": {
+    "source": "Change icon",
+    "translation": "アイコンの変更"
+  },
+  "bots.folders.add": {
+    "source": "Add bots or group chats",
+    "translation": "ボットまたはグループチャットを追加"
+  },
+  "bots.folders.delete": {
+    "source": "Delete folder",
+    "translation": "フォルダを削除"
+  },
+  "bots.folders.keep": {
+    "source": "Delete “{{name}}”? Bots and group chats return to the top level. All conversations are kept.",
+    "translation": "「{{name}}」を削除しますか？ ボットとグループチャットは最上位レベルに戻ります。すべての会話は保持されます。"
+  },
+  "bots.folders.moveInto": {
+    "source": "Move the selected entries into “{{name}}”.",
+    "translation": "選択したエントリを「{{name}}」に移動します。"
+  },
+  "bots.folders.moveCount": {
+    "source": "Move selection into a new folder ({{count}}).",
+    "translation": "選択した項目を新しいフォルダ（{{count}}）に移動します。"
+  },
+  "bots.folders.explain": {
+    "source": "Folders only organize your sidebar on this device.",
+    "translation": "フォルダは、このデバイスのサイドバーを整理するためのものです。"
+  },
+  "bots.folders.name": {
+    "source": "Folder name",
+    "translation": "フォルダ名"
+  },
+  "bots.folders.conflict": {
+    "source": "This name is already in use.",
+    "translation": "この名前はすでに使用されています。"
+  },
+  "bots.folders.stale": {
+    "source": "Could not apply the change. Reopen the folder and try again.",
+    "translation": "変更を適用できませんでした。フォルダを再度開き、もう一度お試しください。"
+  },
+  "bots.folders.moveSelected": {
+    "source": "Move ({{count}})",
+    "translation": "移動 ({{count}})"
+  },
+  "bots.folders.create": {
+    "source": "Create folder",
+    "translation": "フォルダを作成"
+  },
+  "bots.hover.needsYouHeading": {
+    "source": "{{count}} things need you",
+    "translation": "{{count}}件の項目があなたの対応を待っています"
+  },
+  "bots.hover.moreAsks": {
+    "source": "+{{count}} more asks",
+    "translation": "+ {{count}}件の質問"
+  },
+  "bots.hover.itemsNeedYou": {
+    "source": "{{count}} items it flagged for you",
+    "translation": "{{count}}件の項目がフラグ付けされました"
   },
   "bots.items.snooze.inHours": {
     "source": "In {{count}} hours",
     "translation": "{{count}}時間後"
+  },
+  "bots.folders.move": {
+    "source": "Move to folder",
+    "translation": "フォルダに移動"
   },
   "bots.batchMenu.deleteTitle": {
     "source": "Delete {{count}} bots?",
@@ -278,18 +382,6 @@
   "bots.batchMenu.deleteCount": {
     "source": "Delete {{count}} Bots…",
     "translation": "{{count}}個のボットを削除…"
-  },
-  "bots.hover.needsYouHeading": {
-    "source": "{{count}} things need you",
-    "translation": "{{count}}件の項目があなたの対応を待っています"
-  },
-  "bots.hover.moreAsks": {
-    "source": "+{{count}} more asks",
-    "translation": "+ {{count}}件の質問"
-  },
-  "bots.hover.itemsNeedYou": {
-    "source": "{{count}} items it flagged for you",
-    "translation": "{{count}}件の項目がフラグ付けされました"
   },
   "bots.settingsView.memoryFiles": {
     "source": "{{count}} files",
@@ -318,22 +410,6 @@
   "bots.chats.showMoreWorkers": {
     "source": "Show {{count}} more workers",
     "translation": "{{count}}件のワーカーをさらに表示"
-  },
-  "bots.lark.whoCanAsk.addOneGroup": {
-    "source": "Add 1 group",
-    "translation": "グループを1つ追加"
-  },
-  "bots.whoCanAsk.addSelected": {
-    "source": "Add {{count}}",
-    "translation": "{{count}}人を追加"
-  },
-  "bots.lark.whoCanAsk.groupNoteOne": {
-    "source": "Everyone in {{groups}} can ask by @mentioning {{name}} in that group. They can’t message it directly or approve actions.",
-    "translation": "{{groups}}のメンバーは、そのグループ内で{{name}}を@メンションすることで質問できます。ただし、直接メッセージを送ったり、アクションを承認したりすることはできません。"
-  },
-  "bots.lark.whoCanAsk.groupNoteMany": {
-    "source": "Everyone in {{groups}} can ask by @mentioning {{name}} in those groups. They can’t message it directly or approve actions.",
-    "translation": "{{groups}}内のすべてのメンバーは、それらのグループ内で{{name}}を@メンションすることで質問できます。ただし、直接メッセージを送ったり、アクションを承認したりすることはできません。"
   },
   "auto.components.right.sidebar.github.pr.stack.merge.mergeThroughLabel": {
     "source": "Merge through #{{pr}} · {{count}} PRs",
@@ -575,6 +651,10 @@
     "source": "{{host}} can't receive files. Update Orca on it.",
     "translation": "{{host}}はファイルを受信できません。Orcaを更新してください。"
   },
+  "components.native-chat.providerFrame.byteCount": {
+    "source": "{{count}} bytes",
+    "translation": "{{count}}バイト"
+  },
   "components.native-chat.usageLimitActions.titleModelLimitHit": {
     "source": "{{model}} limit hit",
     "translation": "{{model}}の制限に達しました"
@@ -615,10 +695,6 @@
     "source": "{{count}} tools",
     "translation": "{{count}}のツール"
   },
-  "components.native-chat.queuedMessages.automationSender": {
-    "source": "Automation",
-    "translation": "自動化"
-  },
   "components.native-chat.queuedMessages.queuedCount": {
     "source": "{{count}} queued",
     "translation": "キューに{{count}}件"
@@ -651,6 +727,10 @@
     "source": "Review {{count}} hidden worktrees in {{scope}}",
     "translation": "{{scope}} 内の非表示のワークツリー {{count}} 件を確認する"
   },
+  "plugins.catalogWindowsGitMissing": {
+    "source": "Orca can’t find Git on Windows. Git in WSL alone won’t work. Install Git for Windows or add Git to the Windows PATH, then restart Orca and refresh.",
+    "translation": "Orca は Windows 上で Git を検出できません。WSL 内の Git だけでは動作しません。「Git for Windows」をインストールするか、Windows の PATH に Git を追加してから、Orca を再起動してページを更新してください。"
+  },
   "auto.components.status.bar.PortsStatusSegment.portsAria": {
     "source": "Ports, {{count}} workspace ports",
     "translation": "ポート、{{count}}個のワークスペースポート"
@@ -662,6 +742,18 @@
   "auto.components.status.bar.PortsStatusSegment.portsTooltip": {
     "source": "Ports — {{count}} workspace ports",
     "translation": "ポート — {{count}}個のワークスペースポート"
+  },
+  "bots.folders.chooseColor": {
+    "source": "Choose custom folder color",
+    "translation": "カスタムフォルダの色を選択"
+  },
+  "bots.folders.customColor": {
+    "source": "Custom folder color {{color}}",
+    "translation": "カスタムフォルダの色 {{color}}"
+  },
+  "bots.folders.useColor": {
+    "source": "Use {{color}} folder color",
+    "translation": "{{color}}のフォルダ色を使用する"
   },
   "auto.components.QuickOpen.filesFound": {
     "source": "{{count}} files found",
@@ -719,13 +811,53 @@
     "source": "Show {{count}} more lines",
     "translation": "{{count}}行さらに表示"
   },
-  "bots.options.activeFilters": {
-    "source": "Bot options ({{count}} filters active)",
-    "translation": "ボットのオプション（{{count}}個のフィルターが有効）"
+  "bots.folders.newChat": {
+    "source": "New group chat",
+    "translation": "新しいグループチャット"
+  },
+  "bots.folders.createMenu": {
+    "source": "New bot, group chat or folder",
+    "translation": "新しいボット、グループチャット、またはフォルダ"
   },
   "bots.search.pausedMatches": {
     "source": "{{count}} paused matches",
     "translation": "{{count}}件の一時停止された一致"
+  },
+  "bots.folders.up": {
+    "source": "Move up",
+    "translation": "上へ移動"
+  },
+  "bots.folders.options": {
+    "source": "Options for {{name}}",
+    "translation": "{{name}} のオプション"
+  },
+  "bots.folders.incomplete": {
+    "source": "Some pending decisions could not be loaded.",
+    "translation": "一部の保留中の決定を読み込めませんでした。"
+  },
+  "bots.folders.openFailed": {
+    "source": "Could not open this decision.",
+    "translation": "この決定を開くことができませんでした。"
+  },
+  "bots.folders.last": {
+    "source": "Last decision in this folder",
+    "translation": "このフォルダ内の最後の決定"
+  },
+  "bots.folders.unavailable": {
+    "source": "No pending decisions available.",
+    "translation": "保留中の決定事項はありません。"
+  },
+  "bots.folders.activity": {
+    "source": "View activity",
+    "translation": "アクティビティを表示"
+  },
+  "bots.folders.loadFailed": {
+    "source": "Could not load pending decisions.",
+    "translation": "保留中の決定を読み込めませんでした。"
+  },
+  "bots.options.activeFilters": {
+    "source": "Bot options ({{count}} filters active)",
+    "translation": "ボットのオプション（{{count}}個のフィルターが有効）"
   },
   "bots.search.matchCount": {
     "source": "{{count}} matches",
@@ -874,6 +1006,10 @@
   "auto.components.TaskPage.changedFileCount": {
     "source": "{{count}} files",
     "translation": "{{count}}件のファイル"
+  },
+  "auto.components.TaskPage.blockedByOpenIssues": {
+    "source": "Blocked by {{count}} open issues",
+    "translation": "{{count}}件の未解決課題によりブロックされています"
   },
   "auto.components.TaskPage.projectsFailedToLoad": {
     "source": "{{failed}} of {{count}} projects failed to load",
@@ -1147,6 +1283,10 @@
     "source": "{{count}} new suggestions",
     "translation": "{{count}}件の新しい候補"
   },
+  "auto.components.sidebar.WorktreeList.groupProjectsRemained": {
+    "source": "{{remaining}} of {{count}} contained projects remained after deleting the group.",
+    "translation": "グループを削除した後、{{count}}個のプロジェクトのうち{{remaining}}個が残りました。"
+  },
   "workspace.links.linkedCount": {
     "source": "{{count}} linked",
     "translation": "{{count}}件のリンク"
@@ -1175,6 +1315,18 @@
     "source": "{{count}} resets available",
     "translation": "利用可能なリセット回数：{{count}}回"
   },
+  "auto.components.tab.bar.nativeChatCliFork.queuedPromptsDescription": {
+    "source": "This chat has {{count}} queued prompts. Terminal sessions can't carry over Orca's prompt queue — they stay in the chat and may still run there.",
+    "translation": "このチャットには{{count}}件のプロンプトがキューに入っています。ターミナルセッションでは、Orcaのプロンプトキューを引き継ぐことはできません。プロンプトはチャットに残り、そこで実行される可能性があります。"
+  },
+  "auto.components.tab.bar.nativeChatCliFork.queuedPromptsUnknownDescription": {
+    "source": "Orca couldn't check whether this chat has queued prompts. Terminal sessions can't carry over Orca's prompt queue — any queued prompts stay in the chat and may still run there.",
+    "translation": "Orca は、このチャットにキューに入れられたプロンプトがあるかどうかを確認できませんでした。ターミナルセッションでは Orca のプロンプトキューを引き継ぐことはできません。キューに入れられたプロンプトはチャットに残り、そこで実行される可能性があります。"
+  },
+  "auto.components.tab.bar.nativeChatCliFork.queuedPromptsTitle": {
+    "source": "Queued prompts won't move to terminal",
+    "translation": "キューに入れられたプロンプトがターミナルに移動しません"
+  },
   "auto.components.status.bar.RemoteServerUpdateStatusSegment.failedCount": {
     "source": "{{count}} server updates failed",
     "translation": "{{count}}件のサーバー更新に失敗しました"
@@ -1191,9 +1343,45 @@
     "source": "Updating {{count}} skills…",
     "translation": "{{count}}個のスキルを更新中…"
   },
+  "automations.runFailures.providerDetail": {
+    "source": "Error: {{detail}}",
+    "translation": "エラー：{{detail}}"
+  },
   "automations.botEvents.unnamed.linearProject": {
     "source": "{{count}} Linear projects",
     "translation": "{{count}}件のLinearプロジェクト"
+  },
+  "browser.cookieImport.errors.blockedByTeamPolicy": {
+    "source": "Cookie import is turned off by your team.",
+    "translation": "Cookieのインポートは、所属チームによって無効にされています。"
+  },
+  "auto.lib.browser.cookie.import.toast.undecryptableUnrecognizedReason": {
+    "source": "{{value0}} cookies could not be decrypted and were skipped for a reason this version of Orca does not recognize. Update Orca to see the details, then try the import again.",
+    "translation": "{{value0}}個のクッキーは、このバージョンのOrcaでは認識できない理由により復号できず、スキップされました。詳細を確認するためにOrcaをアップデートしてから、インポートを再試行してください。"
+  },
+  "auto.lib.browser.cookie.import.toast.otherUndecryptableCookies": {
+    "source": "{{count}} more cookies could not be decrypted for another reason.",
+    "translation": "さらに {{count}} 個のクッキーは、別の理由により復号できませんでした。"
+  },
+  "auto.lib.browser.cookie.import.toast.undecryptableKeyringMixed": {
+    "source": "{{value0}} cookies could not be decrypted because the system keyring was unavailable; {{value1}} more could not be decrypted for another reason. Unlock your login keyring (or install a Secret Service provider such as gnome-keyring) and import again.",
+    "translation": "{{value0}}個のクッキーは、システムキーリングが利用できなかったため復号できませんでした。さらに{{value1}}個は、別の理由で復号できませんでした。ログインキーリングのロックを解除するか（またはgnome-keyringなどのSecret Serviceプロバイダをインストールし）、再度インポートしてください。"
+  },
+  "auto.lib.browser.cookie.import.toast.undecryptableKeyring": {
+    "source": "{{value0}} cookies could not be decrypted because the system keyring was unavailable. Unlock your login keyring (or install a Secret Service provider such as gnome-keyring) and import again.",
+    "translation": "{{value0}}個のクッキーは、システムキーリングが利用できなかったため復号できませんでした。ログイン用キーリングのロックを解除するか（またはgnome-keyringなどのSecret Serviceプロバイダをインストールし）、再度インポートしてください。"
+  },
+  "auto.lib.browser.cookie.import.toast.undecryptableUnknown": {
+    "source": "{{value0}} cookies could not be decrypted and were skipped. Close the source browser completely and try the import again.",
+    "translation": "{{value0}}個のクッキーは復号化できず、スキップされました。元のブラウザを完全に終了してから、インポートを再試行してください。"
+  },
+  "auto.lib.browser.cookie.import.toast.partitionSkipped": {
+    "source": "{{value0}} cookies were not imported because their site-partition could not be read. Sign in to those sites again in Orca.",
+    "translation": "{{value0}}個のクッキーは、サイトパーティションを読み取ることができなかったためインポートされませんでした。Orcaでそれらのサイトに再度ログインしてください。"
+  },
+  "auto.lib.browser.cookie.import.toast.cookiesSkipped": {
+    "source": "{{value0}} cookies skipped.",
+    "translation": "{{value0}}個のクッキーはスキップされました。"
   },
   "browser.import.sites.cookieCount": {
     "source": "{{count}} cookies",
@@ -1270,6 +1458,14 @@
   "auto.components.GitHubItemDialog.reactionCount": {
     "source": "{{count}} {{reaction}} reactions",
     "translation": "{{count}}件の{{reaction}}リアクション"
+  },
+  "accounts.claude.signedInAsOtherShort": {
+    "source": "Signed in as {{value0}} instead",
+    "translation": "代わりに {{value0}} としてログインしています"
+  },
+  "accounts.claude.signedInAsOther": {
+    "source": "Signed in as {{value0}} instead. Sign in again to use this account",
+    "translation": "代わりに {{value0}} としてログインしています。このアカウントを使用するには、再度ログインしてください"
   },
   "sidebar.agentSummary.stateCount.waiting": {
     "source": "{{count}} waiting",
@@ -1475,6 +1671,10 @@
     "source": "+{{count}} more",
     "translation": "+さらに {{count}}"
   },
+  "auto.components.sidebar.WorktreeList.projectGroupRefreshSuccess": {
+    "source": "Added {{count}} projects to {{group}}",
+    "translation": "{{count}}個のプロジェクトを{{group}}に追加しました"
+  },
   "auto.components.status.bar.StatusBar.rateLimitResetsUnsupportedWsl": {
     "source": "{{count}} resets available · not in WSL yet",
     "translation": "{{count}}回のリセットが可能 · WSLにはまだ実装されていません"
@@ -1495,6 +1695,14 @@
     "source": "{{count}} resets available",
     "translation": "利用可能なリセット回数：{{count}}回"
   },
+  "bots.folders.invalid": {
+    "source": "Invalid bot folder",
+    "translation": "無効なボットフォルダ"
+  },
+  "bots.folders.saveFailed": {
+    "source": "Could not save bot folders on this device.",
+    "translation": "このデバイスにボットフォルダを保存できませんでした。"
+  },
   "settings.uninstall.hookTargets.agents": {
     "source": "{{count}} agents",
     "translation": "{{count}}個のエージェント"
@@ -1506,6 +1714,10 @@
   "settings.uninstall.summary.problems": {
     "source": "{{count}} items need you before you delete the app.",
     "translation": "アプリを削除する前に、{{count}}件の項目について対応が必要です。"
+  },
+  "accounts.claude.signedInAsOtherInfo": {
+    "source": "Needs attention · Signed in as {{value0}} instead",
+    "translation": "対応が必要 · 代わりに {{value0}} としてログインしています"
   },
   "auto.components.settings.computerUseSummary.permissionsRequired": {
     "source": "{{value0}} permissions required before agents can operate app windows.",
@@ -1795,6 +2007,10 @@
     "source": "Also tidied {{count}} lines",
     "translation": "また、{{count}}行を整理しました"
   },
+  "auto.components.dictation.queued-send.canceled": {
+    "source": "Send canceled because you left the draft. Your text is still saved as a draft.",
+    "translation": "下書き画面を離れたため、送信がキャンセルされました。入力したテキストは引き続き下書きとして保存されています。"
+  },
   "tabWindow.chip": {
     "source": "{{count}} tabs in {{window}}",
     "translation": "{{window}} 内の {{count}} タブ"
@@ -1818,10 +2034,6 @@
   "config.editor.inlineSuggest.showToolbar": {
     "source": "always",
     "translation": "always"
-  },
-  "components.native-chat.providerFrame.byteCount": {
-    "source": "{{count}} bytes",
-    "translation": "{{count}}バイト"
   },
   "components.native-chat.composer.botCount": {
     "source": "{{count}} bots",
@@ -1862,6 +2074,14 @@
   "auto.components.skills.count.retry": {
     "source": "Retry {{count}} skills",
     "translation": "{{count}}個のスキルを再試行"
+  },
+  "sessionHistory.status.searchableSessions": {
+    "source": "{{sessions}} sessions searchable",
+    "translation": "検索可能なセッション：{{sessions}}"
+  },
+  "sessionHistory.status.searchable": {
+    "source": "{{sessions}} sessions · {{messages}} messages searchable",
+    "translation": "{{sessions}}件のセッション · {{messages}}件のメッセージが検索可能です"
   },
   "sessionHistory.status.unreadable": {
     "source": "{{count}} sessions could not be read and will be retried.",
@@ -1930,5 +2150,65 @@
   "auto.store.slices.worktrees.localBaseRefSyncedMoved": {
     "source": "New branch {{value0}} has your {{count}} commits",
     "translation": "新しいブランチ {{value0}} には、{{count}} 件のコミットが含まれています"
+  },
+  "browser.import.cookieWarning.undecryptable_one": {
+    "source": "{{count}} cookie couldn't be decrypted. Try closing the browser or importing a cookie file.",
+    "translation": "{{count}}個のクッキーを復号できませんでした。ブラウザを閉じるか、クッキーファイルをインポートしてみてください。"
+  },
+  "browser.import.cookieWarning.partitionSkipped_one": {
+    "source": "{{count}} cookie had an unreadable site partition.",
+    "translation": "{{count}}個のクッキーに、読み取れないサイトパーティションが含まれていました。"
+  },
+  "browser.import.cookieWarning.writeRejected_one": {
+    "source": "{{count}} cookie couldn't be written to the session.",
+    "translation": "{{count}}個のクッキーをセッションに書き込むことができませんでした。"
+  },
+  "browser.import.cookiesAppBound_one": {
+    "source": "{{count}} cookie uses app-bound encryption and couldn't be decrypted.",
+    "translation": "{{count}}個のクッキーはアプリ固有の暗号化を使用しており、復号できませんでした。"
+  },
+  "browser.import.cookiesKeyringUnavailable_one": {
+    "source": "{{count}} cookie couldn't be decrypted because the system keyring was unavailable.",
+    "translation": "システムキーリングが利用できなかったため、{{count}}個のクッキーを復号できませんでした。"
+  },
+  "browser.import.cookiesPartitionSkipped_one": {
+    "source": "{{count}} cookie had an unreadable site partition and was skipped.",
+    "translation": "{{count}}個のクッキーには読み取れないサイトパーティションが含まれていたため、スキップされました。"
+  },
+  "browser.import.cookiesUndecryptable_one": {
+    "source": "{{count}} cookie couldn't be decrypted. Make sure the browser is fully closed.",
+    "translation": "{{count}}個のクッキーを復号できませんでした。ブラウザが完全に閉じられていることを確認してください。"
+  },
+  "browser.import.passwordsUndecryptableCsvHint_one": {
+    "source": "{{count}} saved password couldn't be decrypted. Export a CSV from {{browser}} to import it.",
+    "translation": "{{count}}件の保存済みパスワードを復号できませんでした。{{browser}}からCSVをエクスポートしてインポートしてください。"
+  },
+  "auto.lib.rateLimits.errors.antigravityCliTooOld": {
+    "source": "Antigravity usage needs agy {{minVersion}} or newer (found {{detectedVersion}}). Update the agy CLI to show quota in the status bar.",
+    "translation": "Antigravity を使用するには、agy {{minVersion}} 以降が必要です（検出されたバージョンは {{detectedVersion}}）。ステータスバーにクォータを表示するには、agy CLI を更新してください。"
+  },
+  "auto.lib.rateLimits.errors.antigravityCliVersionUnreadable": {
+    "source": "Antigravity usage is unavailable because the agy CLI version could not be read. Update agy to {{minVersion}} or newer.",
+    "translation": "agy CLI のバージョンを読み取れなかったため、Antigravity を使用できません。agy を {{minVersion}} 以降に更新してください。"
+  },
+  "auto.lib.rateLimits.errors.antigravityUnifiedSessionCliTooOld": {
+    "source": "Antigravity usage needs agy {{minVersion}} or newer for the active unified session (found {{detectedVersion}}). Run `agy update` to show accurate quota.",
+    "translation": "Antigravity を使用するには、アクティブな統合セッションで agy {{minVersion}} 以降が必要です（検出されたバージョンは {{detectedVersion}}）。正確なクォータを表示するには、`agy update` を実行してください。"
+  },
+  "auto.components.TaskPage.blockedByOpenIssues_one": {
+    "source": "Blocked by {{count}} open issue",
+    "translation": "{{count}}件の未解決課題によりブロックされています"
+  },
+  "auto.components.TaskPage.blockedByOpenIssues_other": {
+    "source": "Blocked by {{count}} open issues",
+    "translation": "{{count}}件の未解決課題によりブロックされています"
+  },
+  "auto.components.tab.bar.nativeChatCliFork.queuedPromptsDescription_one": {
+    "source": "This chat has {{count}} queued prompt. Terminal sessions can't carry over Orca's prompt queue — it stays in the chat and may still run there.",
+    "translation": "このチャットには{{count}}個のプロンプトがキューに入っています。ターミナルセッションでは、Orcaのプロンプトキューを引き継ぐことはできません。プロンプトはチャットに残り、そこで実行される可能性があります。"
+  },
+  "auto.components.tab.bar.nativeChatCliFork.queuedPromptsDescription_other": {
+    "source": "This chat has {{count}} queued prompts. Terminal sessions can't carry over Orca's prompt queue — they stay in the chat and may still run there.",
+    "translation": "このチャットには{{count}}件のプロンプトがキューに入っています。ターミナルセッションでは、Orcaのプロンプトキューを引き継ぐことはできません。プロンプトはチャットに残り、そこで実行される可能性があります。"
   }
 }
