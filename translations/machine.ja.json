@@ -87,34 +87,6 @@
     "source": "{{agent}}: {{settled}} of {{total}} history candidates checked",
     "translation": "{{agent}}：{{total}}件の履歴候補のうち、{{settled}}件を確認しました"
   },
-  "accounts.antigravity.openVerificationAgain": {
-    "source": "Open verification link",
-    "translation": "認証リンクを開く"
-  },
-  "accounts.antigravity.verifyGoogleAccount": {
-    "source": "Verify Google account",
-    "translation": "Google アカウントを確認する"
-  },
-  "accounts.antigravity.googleVerificationHelp": {
-    "source": "Google verification help",
-    "translation": "Google 認証のヘルプ"
-  },
-  "accounts.antigravity.copyVerificationLink": {
-    "source": "Copy link",
-    "translation": "リンクをコピー"
-  },
-  "accounts.antigravity.verificationLinkMeta": {
-    "source": "{{host}} · Verification links expire after a few minutes.",
-    "translation": "{{host}} · 認証リンクは数分後に失効します。"
-  },
-  "accounts.antigravity.verificationTitle": {
-    "source": "Account verification required",
-    "translation": "アカウントの確認が必要です"
-  },
-  "accounts.antigravity.dismissVerification": {
-    "source": "Dismiss",
-    "translation": "閉じる"
-  },
   "accounts.claude.switchSessions.body": {
     "source": "{{count}} Claude sessions are still running on {{previous}}. Restarting continues each conversation on {{next}}. Busy sessions stop their current work and restart now.",
     "translation": "{{count}}件のClaudeセッションが{{previous}}でまだ実行中です。再起動により、各会話が{{next}}で継続されます。稼働中のセッションは現在の処理を中断し、直ちに再起動します。"
@@ -247,98 +219,6 @@
     "source": "{{count}} more matches. Search for more of a name to narrow it.",
     "translation": "{{count}}件の検索結果があります。名前をさらに指定して絞り込んでください。"
   },
-  "bots.folders.find": {
-    "source": "Search bots and group chats",
-    "translation": "ボットとグループチャットの検索"
-  },
-  "bots.folders.noMatches": {
-    "source": "No matches",
-    "translation": "一致する項目はありません"
-  },
-  "bots.folders.noMore": {
-    "source": "No other bots or group chats available.",
-    "translation": "利用可能な他のボットやグループチャットはありません。"
-  },
-  "bots.folders.noColor": {
-    "source": "No color",
-    "translation": "色なし"
-  },
-  "bots.folders.dropReplace": {
-    "source": "Drop or click to replace image",
-    "translation": "画像をドラッグするかクリックして置き換える"
-  },
-  "bots.folders.dropImage": {
-    "source": "Drop an image or click to choose",
-    "translation": "画像をドラッグするか、クリックして選択してください"
-  },
-  "bots.folders.imageError": {
-    "source": "Could not load this image. Try a different file.",
-    "translation": "この画像を読み込めませんでした。別のファイルを試してください。"
-  },
-  "bots.folders.formats": {
-    "source": "PNG, JPEG or WebP, up to 10 MB",
-    "translation": "PNG、JPEG、またはWebP、最大10 MB"
-  },
-  "bots.folders.none": {
-    "source": "No folder",
-    "translation": "フォルダなし"
-  },
-  "bots.folders.new": {
-    "source": "New folder",
-    "translation": "新しいフォルダ"
-  },
-  "bots.folders.rename": {
-    "source": "Rename folder",
-    "translation": "フォルダの名前を変更"
-  },
-  "bots.folders.icon": {
-    "source": "Change icon",
-    "translation": "アイコンの変更"
-  },
-  "bots.folders.add": {
-    "source": "Add bots or group chats",
-    "translation": "ボットまたはグループチャットを追加"
-  },
-  "bots.folders.delete": {
-    "source": "Delete folder",
-    "translation": "フォルダを削除"
-  },
-  "bots.folders.keep": {
-    "source": "Delete “{{name}}”? Bots and group chats return to the top level. All conversations are kept.",
-    "translation": "「{{name}}」を削除しますか？ ボットとグループチャットは最上位レベルに戻ります。すべての会話は保持されます。"
-  },
-  "bots.folders.moveInto": {
-    "source": "Move the selected entries into “{{name}}”.",
-    "translation": "選択したエントリを「{{name}}」に移動します。"
-  },
-  "bots.folders.moveCount": {
-    "source": "Move selection into a new folder ({{count}}).",
-    "translation": "選択した項目を新しいフォルダ（{{count}}）に移動します。"
-  },
-  "bots.folders.explain": {
-    "source": "Folders only organize your sidebar on this device.",
-    "translation": "フォルダは、このデバイスのサイドバーを整理するためのものです。"
-  },
-  "bots.folders.name": {
-    "source": "Folder name",
-    "translation": "フォルダ名"
-  },
-  "bots.folders.conflict": {
-    "source": "This name is already in use.",
-    "translation": "この名前はすでに使用されています。"
-  },
-  "bots.folders.stale": {
-    "source": "Could not apply the change. Reopen the folder and try again.",
-    "translation": "変更を適用できませんでした。フォルダを再度開き、もう一度お試しください。"
-  },
-  "bots.folders.moveSelected": {
-    "source": "Move ({{count}})",
-    "translation": "移動 ({{count}})"
-  },
-  "bots.folders.create": {
-    "source": "Create folder",
-    "translation": "フォルダを作成"
-  },
   "bots.hover.needsYouHeading": {
     "source": "{{count}} things need you",
     "translation": "{{count}}件の項目があなたの対応を待っています"
@@ -354,10 +234,6 @@
   "bots.items.snooze.inHours": {
     "source": "In {{count}} hours",
     "translation": "{{count}}時間後"
-  },
-  "bots.folders.move": {
-    "source": "Move to folder",
-    "translation": "フォルダに移動"
   },
   "bots.batchMenu.deleteTitle": {
     "source": "Delete {{count}} bots?",
@@ -450,6 +326,10 @@
   "auto.components.rightSidebar.checksPanel.commentTime.monthsAgo": {
     "source": "{{count}}mo ago",
     "translation": "{{count}}ヶ月前"
+  },
+  "checksPanel.summaryOnly.viewOnProvider": {
+    "source": "Detailed checks and comments are available on {{provider}}.",
+    "translation": "詳細なチェック結果とコメントは、{{provider}} でご確認いただけます。"
   },
   "auto.components.status.bar.StatusBar.staleCodexSessions": {
     "source": "{{count}} Codex sessions are still on the old account.",
@@ -631,33 +511,17 @@
     "source": "Worktree scan paused for {{count}} projects",
     "translation": "{{count}}個のプロジェクトについて、ワークツリーのスキャンが一時停止しました"
   },
-  "components.native-chat.composer.uploadTooLarge": {
-    "source": "{{name}} is too large (max {{limit}})",
-    "translation": "{{name}}は大きすぎます（最大 {{limit}}）"
-  },
-  "components.native-chat.composer.uploadMissing": {
-    "source": "{{name}} can't be found",
-    "translation": "{{name}}が見つかりません"
-  },
-  "components.native-chat.composer.uploadUnreadable": {
-    "source": "Can't read {{name}}",
-    "translation": "{{name}} を読み取れません"
-  },
-  "components.native-chat.composer.uploadMoreNotAttached": {
-    "source": "{{count}} more files weren't attached",
-    "translation": "{{count}}件のファイルが添付されませんでした"
-  },
-  "components.native-chat.composer.uploadOldHost": {
-    "source": "{{host}} can't receive files. Update Orca on it.",
-    "translation": "{{host}}はファイルを受信できません。Orcaを更新してください。"
+  "components.native-chat.notes.copyToRecover": {
+    "source": "Copy notes, paste them somewhere safe, then Discard to close.",
+    "translation": "メモをコピーして安全な場所に貼り付け、その後「破棄」を選択して閉じてください。"
   },
   "components.native-chat.providerFrame.byteCount": {
     "source": "{{count}} bytes",
     "translation": "{{count}}バイト"
   },
-  "components.native-chat.usageLimitActions.titleModelLimitHit": {
-    "source": "{{model}} limit hit",
-    "translation": "{{model}}の制限に達しました"
+  "components.native-chat.groupMember.sendInRoom": {
+    "source": "Send messages in the group chat.",
+    "translation": "グループチャットでメッセージを送信します。"
   },
   "components.native-chat.workerDock.workerCount": {
     "source": "{{count}} workers",
@@ -727,10 +591,6 @@
     "source": "Review {{count}} hidden worktrees in {{scope}}",
     "translation": "{{scope}} 内の非表示のワークツリー {{count}} 件を確認する"
   },
-  "plugins.catalogWindowsGitMissing": {
-    "source": "Orca can’t find Git on Windows. Git in WSL alone won’t work. Install Git for Windows or add Git to the Windows PATH, then restart Orca and refresh.",
-    "translation": "Orca は Windows 上で Git を検出できません。WSL 内の Git だけでは動作しません。「Git for Windows」をインストールするか、Windows の PATH に Git を追加してから、Orca を再起動してページを更新してください。"
-  },
   "auto.components.status.bar.PortsStatusSegment.portsAria": {
     "source": "Ports, {{count}} workspace ports",
     "translation": "ポート、{{count}}個のワークスペースポート"
@@ -742,18 +602,6 @@
   "auto.components.status.bar.PortsStatusSegment.portsTooltip": {
     "source": "Ports — {{count}} workspace ports",
     "translation": "ポート — {{count}}個のワークスペースポート"
-  },
-  "bots.folders.chooseColor": {
-    "source": "Choose custom folder color",
-    "translation": "カスタムフォルダの色を選択"
-  },
-  "bots.folders.customColor": {
-    "source": "Custom folder color {{color}}",
-    "translation": "カスタムフォルダの色 {{color}}"
-  },
-  "bots.folders.useColor": {
-    "source": "Use {{color}} folder color",
-    "translation": "{{color}}のフォルダ色を使用する"
   },
   "auto.components.QuickOpen.filesFound": {
     "source": "{{count}} files found",
@@ -811,49 +659,21 @@
     "source": "Show {{count}} more lines",
     "translation": "{{count}}行さらに表示"
   },
-  "bots.folders.newChat": {
-    "source": "New group chat",
-    "translation": "新しいグループチャット"
-  },
-  "bots.folders.createMenu": {
-    "source": "New bot, group chat or folder",
-    "translation": "新しいボット、グループチャット、またはフォルダ"
-  },
   "bots.search.pausedMatches": {
     "source": "{{count}} paused matches",
     "translation": "{{count}}件の一時停止された一致"
   },
-  "bots.folders.up": {
-    "source": "Move up",
-    "translation": "上へ移動"
+  "bots.folders.items": {
+    "source": "{{count}} items",
+    "translation": "{{count}}件"
   },
-  "bots.folders.options": {
-    "source": "Options for {{name}}",
-    "translation": "{{name}} のオプション"
+  "bots.folders.size": {
+    "source": "{{count}} bots",
+    "translation": "{{count}}個のボット"
   },
-  "bots.folders.incomplete": {
-    "source": "Some pending decisions could not be loaded.",
-    "translation": "一部の保留中の決定を読み込めませんでした。"
-  },
-  "bots.folders.openFailed": {
-    "source": "Could not open this decision.",
-    "translation": "この決定を開くことができませんでした。"
-  },
-  "bots.folders.last": {
-    "source": "Last decision in this folder",
-    "translation": "このフォルダ内の最後の決定"
-  },
-  "bots.folders.unavailable": {
-    "source": "No pending decisions available.",
-    "translation": "保留中の決定事項はありません。"
-  },
-  "bots.folders.activity": {
-    "source": "View activity",
-    "translation": "アクティビティを表示"
-  },
-  "bots.folders.loadFailed": {
-    "source": "Could not load pending decisions.",
-    "translation": "保留中の決定を読み込めませんでした。"
+  "bots.options.manualSortSwitchDescription": {
+    "source": "Manual keeps bots where you drop them.",
+    "translation": "「手動」を選択すると、ボットはドロップした位置に留まります。"
   },
   "bots.options.activeFilters": {
     "source": "Bot options ({{count}} filters active)",
@@ -1079,30 +899,6 @@
     "source": "Restart {{count}} Codex sessions?",
     "translation": "{{count}}個のCodexセッションを再起動しますか？"
   },
-  "auto.components.LinuxPackageInstallRecoveryCard.checking": {
-    "source": "Checking...",
-    "translation": "確認中..."
-  },
-  "auto.components.LinuxPackageInstallRecoveryCard.showPackage": {
-    "source": "Show package",
-    "translation": "パッケージを表示"
-  },
-  "auto.components.LinuxPackageInstallRecoveryCard.bodyCommandUnavailable": {
-    "source": "Quit Orca, then install the package.",
-    "translation": "Orca を終了してから、パッケージをインストールしてください。"
-  },
-  "auto.components.LinuxPackageInstallRecoveryCard.body": {
-    "source": "Quit Orca, then run it in a terminal.",
-    "translation": "Orca を終了し、ターミナルから実行してください。"
-  },
-  "auto.components.LinuxPackageInstallRecoveryCard.download": {
-    "source": "Download",
-    "translation": "ダウンロード"
-  },
-  "auto.components.LinuxPackageInstallRecoveryCard.downloadManually": {
-    "source": "Download manually",
-    "translation": "手動でダウンロード"
-  },
   "auto.components.sidebar.HostSectionHeader.workspaceCount": {
     "source": "{{count}} workspaces",
     "translation": "{{count}}のワークスペース"
@@ -1146,34 +942,6 @@
   "components.workspace.cleanup.row.unsavedFiles": {
     "source": "{{count}} unsaved files",
     "translation": "{{count}}件の未保存ファイル"
-  },
-  "components.settings.workspaceCleanup.status.lastRunChats": {
-    "source": "Last run {{when}} deleted {{count}} chats from deleted workspaces.",
-    "translation": "前回の実行時（{{when}}）、削除済みのワークスペースから{{count}}件のチャットが削除されました。"
-  },
-  "components.settings.workspaceCleanup.status.lastRunFreed": {
-    "source": "Last run {{when}} removed {{count}} workspaces and freed {{size}}.",
-    "translation": "前回の実行時（{{when}}）に、{{count}}個のワークスペースが削除され、{{size}}の空き容量が確保されました。"
-  },
-  "components.settings.workspaceCleanup.status.lastRunRemoved": {
-    "source": "Last run {{when}} removed {{count}} workspaces.",
-    "translation": "前回の実行時（{{when}}）に、{{count}}個のワークスペースが削除されました。"
-  },
-  "components.settings.workspaceCleanup.activity.notListed": {
-    "source": "{{count}} more kept workspaces are not listed.",
-    "translation": "{{count}}件のワークスペースが保持されていますが、リストには表示されていません。"
-  },
-  "components.settings.workspaceCleanup.activity.chatsDeletedCount": {
-    "source": "{{count}} chats deleted",
-    "translation": "{{count}}件のチャットが削除されました"
-  },
-  "components.settings.workspaceCleanup.activity.chatsDeleted": {
-    "source": "Deleted {{count}} chats from deleted workspaces",
-    "translation": "削除されたワークスペースから{{count}}件のチャットを削除しました"
-  },
-  "components.settings.workspaceCleanup.activity.chatsFailed": {
-    "source": "{{count}} chats couldn't be deleted",
-    "translation": "{{count}}件のチャットを削除できませんでした"
   },
   "workspaceCleanup.setup.deletedWithSize": {
     "source": "Deleted {{count}} workspaces and freed {{size}}",
@@ -1295,6 +1063,18 @@
     "source": "Search {{count}} worktrees…",
     "translation": "{{count}}個のワークツリーを検索中…"
   },
+  "accounts.mistralVibe.searchDescription": {
+    "source": "Monthly Vibe Code budget from the vibe CLI sign-in or MISTRAL_API_KEY.",
+    "translation": "Vibe CLI サインインまたは MISTRAL_API_KEY からの Vibe Code の月間利用枠。"
+  },
+  "auto.components.settings.appearance.search.mistral": {
+    "source": "mistral",
+    "translation": "mistral"
+  },
+  "auto.components.settings.appearance.search.vibe": {
+    "source": "vibe",
+    "translation": "vibe"
+  },
   "auto.components.activity.clearCompleted.cleared": {
     "source": "Cleared {{count}} completed agents",
     "translation": "{{count}}件の完了済みエージェントを削除しました"
@@ -1319,13 +1099,9 @@
     "source": "This chat has {{count}} queued prompts. Terminal sessions can't carry over Orca's prompt queue — they stay in the chat and may still run there.",
     "translation": "このチャットには{{count}}件のプロンプトがキューに入っています。ターミナルセッションでは、Orcaのプロンプトキューを引き継ぐことはできません。プロンプトはチャットに残り、そこで実行される可能性があります。"
   },
-  "auto.components.tab.bar.nativeChatCliFork.queuedPromptsUnknownDescription": {
-    "source": "Orca couldn't check whether this chat has queued prompts. Terminal sessions can't carry over Orca's prompt queue — any queued prompts stay in the chat and may still run there.",
-    "translation": "Orca は、このチャットにキューに入れられたプロンプトがあるかどうかを確認できませんでした。ターミナルセッションでは Orca のプロンプトキューを引き継ぐことはできません。キューに入れられたプロンプトはチャットに残り、そこで実行される可能性があります。"
-  },
-  "auto.components.tab.bar.nativeChatCliFork.queuedPromptsTitle": {
-    "source": "Queued prompts won't move to terminal",
-    "translation": "キューに入れられたプロンプトがターミナルに移動しません"
+  "components.native-chat.resumeInNewChat.workerTaskOpen": {
+    "source": "This terminal still has an open worker task. Try again after that task ends.",
+    "translation": "この端末にはまだ実行中のワーカータスクがあります。そのタスクが終了してから、もう一度お試しください。"
   },
   "auto.components.status.bar.RemoteServerUpdateStatusSegment.failedCount": {
     "source": "{{count}} server updates failed",
@@ -1343,17 +1119,9 @@
     "source": "Updating {{count}} skills…",
     "translation": "{{count}}個のスキルを更新中…"
   },
-  "automations.runFailures.providerDetail": {
-    "source": "Error: {{detail}}",
-    "translation": "エラー：{{detail}}"
-  },
   "automations.botEvents.unnamed.linearProject": {
     "source": "{{count}} Linear projects",
     "translation": "{{count}}件のLinearプロジェクト"
-  },
-  "browser.cookieImport.errors.blockedByTeamPolicy": {
-    "source": "Cookie import is turned off by your team.",
-    "translation": "Cookieのインポートは、所属チームによって無効にされています。"
   },
   "auto.lib.browser.cookie.import.toast.undecryptableUnrecognizedReason": {
     "source": "{{value0}} cookies could not be decrypted and were skipped for a reason this version of Orca does not recognize. Update Orca to see the details, then try the import again.",
@@ -1403,6 +1171,10 @@
     "source": "{{count}} pages imported",
     "translation": "{{count}}ページがインポートされました"
   },
+  "browser.import.fileImported": {
+    "source": "Imported {{count}} cookies from file.",
+    "translation": "ファイルから{{count}}個のクッキーをインポートしました。"
+  },
   "browser.cookieRefresh.rowSiteCount": {
     "source": "{{count}} sites",
     "translation": "{{count}}のサイト"
@@ -1426,6 +1198,14 @@
   "browser.grabToast.selectedElements": {
     "source": "{{count}} elements selected",
     "translation": "{{count}}個の要素が選択されました"
+  },
+  "auto.components.browser.pane.BrowserToolbarMenu.c5f0e4d3b2a1": {
+    "source": "Imported {{value0}} cookies from {{value1}} ({{value2}}).",
+    "translation": "{{value1}} ({{value2}}) から {{value0}} の Cookie をインポートしました。"
+  },
+  "auto.components.browser.pane.BrowserToolbarMenu.d6a1f5e4c3b2": {
+    "source": "Imported {{value0}} cookies from {{value1}}.",
+    "translation": "{{value1}} から {{value0}} のクッキーをインポートしました。"
   },
   "browser.signInImport.imported": {
     "source": "Imported {{count}} {{site}} cookies from {{browser}}",
@@ -1458,14 +1238,6 @@
   "auto.components.GitHubItemDialog.reactionCount": {
     "source": "{{count}} {{reaction}} reactions",
     "translation": "{{count}}件の{{reaction}}リアクション"
-  },
-  "accounts.claude.signedInAsOtherShort": {
-    "source": "Signed in as {{value0}} instead",
-    "translation": "代わりに {{value0}} としてログインしています"
-  },
-  "accounts.claude.signedInAsOther": {
-    "source": "Signed in as {{value0}} instead. Sign in again to use this account",
-    "translation": "代わりに {{value0}} としてログインしています。このアカウントを使用するには、再度ログインしてください"
   },
   "sidebar.agentSummary.stateCount.waiting": {
     "source": "{{count}} waiting",
@@ -1623,10 +1395,6 @@
     "source": "{{count}} commits",
     "translation": "{{count}}件のコミット"
   },
-  "sourceControl.multiRepo.selectedCount": {
-    "source": "{{count}} files selected",
-    "translation": "{{count}}個のファイルが選択されました"
-  },
   "auto.components.right.sidebar.SourceControl.discardFailed": {
     "source": "Failed to discard {{count}} files",
     "translation": "{{count}}個のファイルの破棄に失敗しました"
@@ -1638,10 +1406,6 @@
   "auto.components.right.sidebar.SourceControl.discardFailedSampleMore": {
     "source": "{{paths}}, +{{count}} more",
     "translation": "{{paths}}、さらに +{{count}} 件"
-  },
-  "auto.components.right.sidebar.SourceControl.createPrIntentAutostashConflict": {
-    "source": "Your uncommitted changes conflict with the updated branch. Resolve the conflicts, then retry Create PR.",
-    "translation": "コミットされていない変更内容が、更新されたブランチと競合しています。競合を解決してから、PRの作成を再試行してください。"
   },
   "auto.components.prCheckCounts.checksFailing": {
     "source": "{{count}} checks failing",
@@ -1695,14 +1459,6 @@
     "source": "{{count}} resets available",
     "translation": "利用可能なリセット回数：{{count}}回"
   },
-  "bots.folders.invalid": {
-    "source": "Invalid bot folder",
-    "translation": "無効なボットフォルダ"
-  },
-  "bots.folders.saveFailed": {
-    "source": "Could not save bot folders on this device.",
-    "translation": "このデバイスにボットフォルダを保存できませんでした。"
-  },
   "settings.uninstall.hookTargets.agents": {
     "source": "{{count}} agents",
     "translation": "{{count}}個のエージェント"
@@ -1715,9 +1471,65 @@
     "source": "{{count}} items need you before you delete the app.",
     "translation": "アプリを削除する前に、{{count}}件の項目について対応が必要です。"
   },
-  "accounts.claude.signedInAsOtherInfo": {
-    "source": "Needs attention · Signed in as {{value0}} instead",
-    "translation": "対応が必要 · 代わりに {{value0}} としてログインしています"
+  "accounts.mistralVibe.source.env": {
+    "source": "API key from MISTRAL_API_KEY",
+    "translation": "MISTRAL_API_KEY からの API キー"
+  },
+  "accounts.mistralVibe.source.dotenv": {
+    "source": "API key from the Vibe .env file",
+    "translation": "Vibeの.envファイルからのAPIキー"
+  },
+  "accounts.mistralVibe.source.keyring": {
+    "source": "API key saved by Vibe in the system keyring",
+    "translation": "Vibe によってシステムキーリングに保存された API キー"
+  },
+  "accounts.mistralVibe.source.oidc": {
+    "source": "Vibe browser sign-in",
+    "translation": "Vibeのブラウザサインイン"
+  },
+  "accounts.mistralVibe.title": {
+    "source": "Mistral Vibe",
+    "translation": "Mistral Vibe"
+  },
+  "accounts.mistralVibe.description": {
+    "source": "Shows your monthly Vibe Code budget using the same sign-in as the vibe CLI.",
+    "translation": "vibe CLI と同じサインイン情報を使用して、Vibe Code の月間利用枠を表示します。"
+  },
+  "accounts.mistralVibe.docs": {
+    "source": "Vibe CLI docs",
+    "translation": "Vibe CLI ドキュメント"
+  },
+  "accounts.mistralVibe.loading": {
+    "source": "Loading…",
+    "translation": "読み込み中…"
+  },
+  "accounts.mistralVibe.disabled": {
+    "source": "Usage tracking is off. Enable Mistral Vibe and its status bar item to see usage.",
+    "translation": "利用状況の追跡は無効になっています。Mistral Vibe およびそのステータスバー項目を有効にすると、利用状況を確認できます。"
+  },
+  "accounts.mistralVibe.signedIn": {
+    "source": "Signed in",
+    "translation": "サインイン済み"
+  },
+  "accounts.mistralVibe.notSignedIn": {
+    "source": "Not signed in to Mistral Vibe",
+    "translation": "Mistral Vibe にサインインしていません"
+  },
+  "accounts.mistralVibe.signInHint": {
+    "source": "Run vibe and sign in or set MISTRAL_API_KEY on the host, then refresh usage.",
+    "translation": "vibe を実行してサインインするか、ホスト上で MISTRAL_API_KEY を設定してから、使用状況を更新してください。"
+  },
+  "accounts.mistralVibe.refresh": {
+    "source": "Refresh usage",
+    "translation": "使用状況の更新"
+  },
+  "accounts.mistralVibe.monthlyTitle": {
+    "source": "Monthly budget used",
+    "translation": "月間予算の使用状況"
+  },
+  "accounts.mistralVibe.resets": {
+    "source": "Resets {{when}}",
+    "translation": "{{when}}のリセット"
   },
   "auto.components.settings.computerUseSummary.permissionsRequired": {
     "source": "{{value0}} permissions required before agents can operate app windows.",
@@ -1971,6 +1783,14 @@
     "source": "{{count}} selected projects",
     "translation": "{{count}}件のプロジェクトが選択されました"
   },
+  "auto.components.status.bar.tooltip.mistralVibe.refresh.label": {
+    "source": "Run Vibe to refresh",
+    "translation": "Vibe を実行して更新してください"
+  },
+  "auto.components.status.bar.tooltip.mistralVibe.refresh.message": {
+    "source": "Run vibe in a terminal on the computer running Orca and wait for it to start, then retry usage.",
+    "translation": "Orca を実行しているコンピュータのターミナルで `vibe` を実行し、起動するのを待ってから、操作を再試行してください。"
+  },
   "auto.components.status.bar.StatusBar.a95969101f": {
     "source": "{{value0}} credits",
     "translation": "{{value0}}クレジット"
@@ -2006,10 +1826,6 @@
   "settings.bots.tidyUp.alsoTidied": {
     "source": "Also tidied {{count}} lines",
     "translation": "また、{{count}}行を整理しました"
-  },
-  "auto.components.dictation.queued-send.canceled": {
-    "source": "Send canceled because you left the draft. Your text is still saved as a draft.",
-    "translation": "下書き画面を離れたため、送信がキャンセルされました。入力したテキストは引き続き下書きとして保存されています。"
   },
   "tabWindow.chip": {
     "source": "{{count}} tabs in {{window}}",
@@ -2075,6 +1891,34 @@
     "source": "Retry {{count}} skills",
     "translation": "{{count}}個のスキルを再試行"
   },
+  "components.settings.workspaceCleanup.status.lastRunChats": {
+    "source": "Last run {{when}} deleted {{count}} chats from deleted workspaces.",
+    "translation": "前回の実行時（{{when}}）、削除済みのワークスペースから{{count}}件のチャットが削除されました。"
+  },
+  "components.settings.workspaceCleanup.status.lastRunFreed": {
+    "source": "Last run {{when}} removed {{count}} workspaces and freed {{size}}.",
+    "translation": "前回の実行時（{{when}}）に、{{count}}個のワークスペースが削除され、{{size}}の空き容量が確保されました。"
+  },
+  "components.settings.workspaceCleanup.status.lastRunRemoved": {
+    "source": "Last run {{when}} removed {{count}} workspaces.",
+    "translation": "前回の実行時（{{when}}）に、{{count}}個のワークスペースが削除されました。"
+  },
+  "components.settings.workspaceCleanup.activity.notListed": {
+    "source": "{{count}} more kept workspaces are not listed.",
+    "translation": "{{count}}件のワークスペースが保持されていますが、リストには表示されていません。"
+  },
+  "components.settings.workspaceCleanup.activity.chatsDeletedCount": {
+    "source": "{{count}} chats deleted",
+    "translation": "{{count}}件のチャットが削除されました"
+  },
+  "components.settings.workspaceCleanup.activity.chatsDeleted": {
+    "source": "Deleted {{count}} chats from deleted workspaces",
+    "translation": "削除されたワークスペースから{{count}}件のチャットを削除しました"
+  },
+  "components.settings.workspaceCleanup.activity.chatsFailed": {
+    "source": "{{count}} chats couldn't be deleted",
+    "translation": "{{count}}件のチャットを削除できませんでした"
+  },
   "sessionHistory.status.searchableSessions": {
     "source": "{{sessions}} sessions searchable",
     "translation": "検索可能なセッション：{{sessions}}"
@@ -2098,6 +1942,18 @@
   "workspace.links.showLinked": {
     "source": "Show {{count}} linked reviews and tasks",
     "translation": "{{count}}件のリンクされたレビューとタスクを表示"
+  },
+  "auto.components.settings.appearance.search.mistralVibeUsage": {
+    "source": "Mistral Vibe usage",
+    "translation": "Mistral Vibe の使用状況"
+  },
+  "auto.components.settings.appearance.search.mistralVibeUsageDescription": {
+    "source": "Show the Mistral Vibe monthly budget in the status bar.",
+    "translation": "ステータスバーにMistral Vibeの月間予算を表示します。"
+  },
+  "settings.appearance.statusBar.mistralVibeToggleDescription": {
+    "source": "Monthly budget from the Vibe CLI.",
+    "translation": "Vibe CLI からの月間予算。"
   },
   "components.settings.workspaceCleanup.rules.workspaceCount": {
     "source": "{{count}} workspaces",
@@ -2151,6 +2007,10 @@
     "source": "New branch {{value0}} has your {{count}} commits",
     "translation": "新しいブランチ {{value0}} には、{{count}} 件のコミットが含まれています"
   },
+  "browser.import.fileImported_one": {
+    "source": "Imported {{count}} cookie from file.",
+    "translation": "ファイルから{{count}}個のクッキーをインポートしました。"
+  },
   "browser.import.cookieWarning.undecryptable_one": {
     "source": "{{count}} cookie couldn't be decrypted. Try closing the browser or importing a cookie file.",
     "translation": "{{count}}個のクッキーを復号できませんでした。ブラウザを閉じるか、クッキーファイルをインポートしてみてください。"
@@ -2183,32 +2043,24 @@
     "source": "{{count}} saved password couldn't be decrypted. Export a CSV from {{browser}} to import it.",
     "translation": "{{count}}件の保存済みパスワードを復号できませんでした。{{browser}}からCSVをエクスポートしてインポートしてください。"
   },
-  "auto.lib.rateLimits.errors.antigravityCliTooOld": {
-    "source": "Antigravity usage needs agy {{minVersion}} or newer (found {{detectedVersion}}). Update the agy CLI to show quota in the status bar.",
-    "translation": "Antigravity を使用するには、agy {{minVersion}} 以降が必要です（検出されたバージョンは {{detectedVersion}}）。ステータスバーにクォータを表示するには、agy CLI を更新してください。"
-  },
-  "auto.lib.rateLimits.errors.antigravityCliVersionUnreadable": {
-    "source": "Antigravity usage is unavailable because the agy CLI version could not be read. Update agy to {{minVersion}} or newer.",
-    "translation": "agy CLI のバージョンを読み取れなかったため、Antigravity を使用できません。agy を {{minVersion}} 以降に更新してください。"
-  },
-  "auto.lib.rateLimits.errors.antigravityUnifiedSessionCliTooOld": {
-    "source": "Antigravity usage needs agy {{minVersion}} or newer for the active unified session (found {{detectedVersion}}). Run `agy update` to show accurate quota.",
-    "translation": "Antigravity を使用するには、アクティブな統合セッションで agy {{minVersion}} 以降が必要です（検出されたバージョンは {{detectedVersion}}）。正確なクォータを表示するには、`agy update` を実行してください。"
-  },
   "auto.components.TaskPage.blockedByOpenIssues_one": {
     "source": "Blocked by {{count}} open issue",
-    "translation": "{{count}}件の未解決課題によりブロックされています"
-  },
-  "auto.components.TaskPage.blockedByOpenIssues_other": {
-    "source": "Blocked by {{count}} open issues",
     "translation": "{{count}}件の未解決課題によりブロックされています"
   },
   "auto.components.tab.bar.nativeChatCliFork.queuedPromptsDescription_one": {
     "source": "This chat has {{count}} queued prompt. Terminal sessions can't carry over Orca's prompt queue — it stays in the chat and may still run there.",
     "translation": "このチャットには{{count}}個のプロンプトがキューに入っています。ターミナルセッションでは、Orcaのプロンプトキューを引き継ぐことはできません。プロンプトはチャットに残り、そこで実行される可能性があります。"
   },
-  "auto.components.tab.bar.nativeChatCliFork.queuedPromptsDescription_other": {
-    "source": "This chat has {{count}} queued prompts. Terminal sessions can't carry over Orca's prompt queue — they stay in the chat and may still run there.",
-    "translation": "このチャットには{{count}}件のプロンプトがキューに入っています。ターミナルセッションでは、Orcaのプロンプトキューを引き継ぐことはできません。プロンプトはチャットに残り、そこで実行される可能性があります。"
+  "auto.components.browser.pane.BrowserToolbarMenu.c5f0e4d3b2a1_one": {
+    "source": "Imported {{value0}} cookie from {{value1}} ({{value2}}).",
+    "translation": "{{value1}} ({{value2}}) から {{value0}} クッキーをインポートしました。"
+  },
+  "auto.components.browser.pane.BrowserToolbarMenu.d6a1f5e4c3b2_one": {
+    "source": "Imported {{value0}} cookie from {{value1}}.",
+    "translation": "{{value1}} から {{value0}} クッキーをインポートしました。"
+  },
+  "bots.folders.size_one": {
+    "source": "{{count}} bot",
+    "translation": "{{count}}個のボット"
   }
 }

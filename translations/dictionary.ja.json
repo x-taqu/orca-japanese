@@ -1275,5 +1275,13 @@
   "auto.components.TaskPage.blockedBadge": {
     "source": "Blocked",
     "translation": "ブロック中"
+  },
+  "auto.components.status.bar.StatusBar.mistralVibeUsageMenu": {
+    "source": "Mistral Vibe Usage",
+    "translation": "Mistral Vibe の使用状況"
+  },
+  "accounts.mistralVibe.searchTitle": {
+    "source": "Mistral Vibe Usage",
+    "translation": "Mistral Vibe の使用状況"
   }
 }
