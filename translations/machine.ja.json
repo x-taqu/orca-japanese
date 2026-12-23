@@ -215,6 +215,10 @@
     "source": "Cancel {{count}} stale items?",
     "translation": "{{count}}件の期限切れアイテムをキャンセルしますか？"
   },
+  "bots.avatar.generate.readyFor": {
+    "source": "New picture ready for {{name}}",
+    "translation": "{{name}} 用の新しい画像が準備できました"
+  },
   "bots.chats.moreMatches": {
     "source": "{{count}} more matches. Search for more of a name to narrow it.",
     "translation": "{{count}}件の検索結果があります。名前をさらに指定して絞り込んでください。"
@@ -258,6 +262,14 @@
   "bots.batchMenu.deleteCount": {
     "source": "Delete {{count}} Bots…",
     "translation": "{{count}}個のボットを削除…"
+  },
+  "bots.avatar.generate.tryAgain": {
+    "source": "Try again",
+    "translation": "もう一度お試しください"
+  },
+  "bots.avatar.generate.discard": {
+    "source": "Discard",
+    "translation": "破棄"
   },
   "bots.settingsView.memoryFiles": {
     "source": "{{count}} files",
@@ -2058,6 +2070,10 @@
   "auto.components.browser.pane.BrowserToolbarMenu.d6a1f5e4c3b2_one": {
     "source": "Imported {{value0}} cookie from {{value1}}.",
     "translation": "{{value1}} から {{value0}} クッキーをインポートしました。"
+  },
+  "components.native-chat.notices.dshSandboxKept": {
+    "source": "This chat was saved with the DeepSeek Harness sandbox on, so commands and file changes start in the sandbox. With Full access, Orca automatically approves requests to run outside it. To work without the sandbox, start a new chat.",
+    "translation": "このチャットは DeepSeek Harness サンドボックスが有効な状態で保存されたため、コマンドやファイルの変更はサンドボックス内で開始されます。「フルアクセス」権限がある場合、Orca はサンドボックス外での実行リクエストを自動的に承認します。サンドボックスを使用せずに作業するには、新しいチャットを開始してください。"
   },
   "bots.folders.size_one": {
     "source": "{{count}} bot",

@@ -1283,5 +1283,9 @@
   "accounts.mistralVibe.searchTitle": {
     "source": "Mistral Vibe Usage",
     "translation": "Mistral Vibe の使用状況"
+  },
+  "bots.avatar.generate.unsaved": {
+    "source": "New picture, not saved yet: {{description}}",
+    "translation": "新しい画像（まだ保存されていません）：{{description}}"
   }
 }
