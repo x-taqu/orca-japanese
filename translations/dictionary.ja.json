@@ -1287,5 +1287,17 @@
   "bots.avatar.generate.unsaved": {
     "source": "New picture, not saved yet: {{description}}",
     "translation": "新しい画像（まだ保存されていません）：{{description}}"
+  },
+  "accounts.mistralVibe.resets": {
+    "source": "Resets {{when}}",
+    "translation": "{{when}}にリセット"
+  },
+  "auto.components.status.bar.tooltip.mistralVibe.refresh.message": {
+    "source": "Run vibe in a terminal on the computer running Orca and wait for it to start, then retry usage.",
+    "translation": "Orca を実行しているコンピュータのターミナルで `vibe` を実行し、起動するのを待ってから、使用状況をもう一度取得してください。"
+  },
+  "bots.avatar.generate.tryAgain": {
+    "source": "Try again",
+    "translation": "もう一度試す"
   }
 }
