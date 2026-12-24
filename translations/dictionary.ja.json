@@ -1299,5 +1299,61 @@
   "bots.avatar.generate.tryAgain": {
     "source": "Try again",
     "translation": "もう一度試す"
+  },
+  "settings.sidebarSections.intro.laterDescription": {
+    "source": "You can show or hide sections anytime in Settings › Appearance.",
+    "translation": "「設定」›「外観」で、いつでもセクションの表示/非表示を切り替えられます。"
+  },
+  "settings.sidebarSections.intro.keptTitle": {
+    "source": "Sidebar sections saved",
+    "translation": "サイドバーのセクションを保存しました"
+  },
+  "sidebar.revealCurrent.projectsHidden": {
+    "source": "Show Projects to reveal this workspace",
+    "translation": "このワークスペースを表示するには、「プロジェクト」を表示してください"
+  },
+  "settings.sidebarSections.intro.notNow": {
+    "source": "Not now",
+    "translation": "後で"
+  },
+  "settings.sidebarSections.intro.previewTitle": {
+    "source": "Choose your sections",
+    "translation": "セクションを選択"
+  },
+  "settings.sidebarSections.intro.previewBody": {
+    "source": "The sidebar updates as you switch. Go back to undo your changes.",
+    "translation": "切り替えるとサイドバーが更新されます。変更を元に戻すには、戻ってください。"
+  },
+  "settings.sidebarSections.intro.preview": {
+    "source": "Try it",
+    "translation": "試してみる"
+  },
+  "components.terminalPane.copyPreviousDraft": {
+    "source": "Copy Previous Chat Draft",
+    "translation": "前のチャットの下書きをコピー"
+  },
+  "components.terminalPane.draftRestored": {
+    "source": "Unsent draft restored in chat",
+    "translation": "未送信の下書きをチャットに復元しました"
+  },
+  "components.terminalPane.restoreDraft": {
+    "source": "Restore Previous Chat Draft",
+    "translation": "以前のチャットの下書きを復元"
+  },
+  "terminal.paneMove.pending": {
+    "source": "Moving pane… Input is paused.",
+    "translation": "ペインを移動中… 入力は一時停止中です。"
+  },
+  "components.native-chat.piGoal.status.active": {
+    "source": "active",
+    "translation": "アクティブ"
+  },
+  "components.native-chat.piGoal.status.continuation": {
+    "source": "continuing",
+    "translation": "継続中"
+  },
+  "settings.sidebarSections.description": {
+    "source": "Keep at least one section visible.",
+    "translation": "少なくとも1つのセクションを表示したままにしてください。"
   }
 }
