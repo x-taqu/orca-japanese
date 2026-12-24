@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { preservesFormat } from './deepl.mjs';
 import { readPackRules } from './build.mjs';
 
-const MODELS = ['gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash'];
+export const MODELS = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash'];
 const MAX_FIXES = 50;
 const MIN_RATIO = 0.3;
 const MAX_RATIO = 3;
@@ -271,11 +271,11 @@ function runLint(lines) {
   }
 }
 
-async function callWithFallback({ key, models, prompt, schemaHint }) {
+export async function callWithFallback({ key, models, prompt, schemaHint, sleep }) {
   let lastError = null;
   for (const model of models) {
     try {
-      const result = await callGemini({ key, model, prompt, schemaHint });
+      const result = await callGemini({ key, model, prompt, schemaHint, sleep });
       return { model, requestedModel: models[0], fallback: model !== models[0], ...result };
     } catch (error) {
       lastError = error;

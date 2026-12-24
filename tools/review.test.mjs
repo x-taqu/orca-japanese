@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { callGemini, chunkEntries, keepEnglishKeys, missingChangedKeys, readCriticalPayload, retryAfterMs, retryDelayMs, validateFix } from './review.mjs';
+import { MODELS, callGemini, callWithFallback, chunkEntries, keepEnglishKeys, missingChangedKeys, readCriticalPayload, retryAfterMs, retryDelayMs, validateFix } from './review.mjs';
 
 const base = {
   source: '<b>Save</b>',
@@ -140,3 +140,70 @@ test('callGemini stops at once when the quota is exhausted (429)', async () => {
     globalThis.fetch = original;
   }
 });
+
+test('the default Gemini models start with gemini-helium and keep the fallback order', () => {
+  assert.deepEqual(MODELS, ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash']);
+});
+
+const fallbackCases = [
+  {
+    label: '404',
+    fail: () => Promise.resolve(new Response(
+      JSON.stringify({ error: { code: 404, status: 'NOT_FOUND' } }),
+      { status: 404, headers: { 'content-type': 'application/json' } })),
+    firstAttempts: 1,
+    sleeps: [],
+  },
+  {
+    label: '429',
+    fail: () => Promise.resolve(new Response(
+      JSON.stringify({ error: { code: 429, status: 'RESOURCE_EXHAUSTED' } }),
+      { status: 429, headers: { 'content-type': 'application/json' } })),
+    firstAttempts: 1,
+    sleeps: [],
+  },
+  {
+    label: '503',
+    fail: () => Promise.resolve(new Response(
+      JSON.stringify({ error: { code: 503, status: 'UNAVAILABLE' } }),
+      { status: 503, headers: { 'content-type': 'application/json' } })),
+    firstAttempts: 4,
+    sleeps: [2_000, 4_000, 8_000],
+  },
+  {
+    label: 'timeout',
+    fail: () => Promise.reject(new DOMException('The operation was aborted due to timeout', 'TimeoutError')),
+    firstAttempts: 1,
+    sleeps: [],
+  },
+];
+
+for (const { label, fail, firstAttempts, sleeps } of fallbackCases) {
+  test('callWithFallback moves to the next model after ' + label, async () => {
+    const original = globalThis.fetch;
+    const models = ['gemini-helium', 'gemini-4-hydrogen'];
+    const calls = [];
+    const waited = [];
+    globalThis.fetch = async (url) => {
+      calls.push(String(url));
+      if (String(url).includes('/models/gemini-helium:')) return fail();
+      return new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: '{"fixes":[]}' }] } }] }),
+        { status: 200, headers: { 'content-type': 'application/json' } });
+    };
+    try {
+      const result = await callWithFallback({
+        key: 'test-key', models, prompt: 'p', schemaHint: 's',
+        sleep: async (ms) => { waited.push(ms); },
+      });
+      assert.equal(result.model, 'gemini-4-hydrogen');
+      assert.equal(result.requestedModel, 'gemini-helium');
+      assert.equal(result.fallback, true);
+      assert.equal(result.text, '{"fixes":[]}');
+      assert.equal(calls.filter((url) => url.includes('/models/gemini-helium:')).length, firstAttempts);
+      assert.equal(calls[calls.length - 1].includes('/models/gemini-4-hydrogen:'), true);
+      assert.deepEqual(waited, sleeps);
+    } finally {
+      globalThis.fetch = original;
+    }
+  });
+}
