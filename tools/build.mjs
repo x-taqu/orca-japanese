@@ -778,10 +778,34 @@ export function needsJapanese(english) {
   return words.length >= 2 && letters.some((word) => /^[a-z]{2,}$/.test(word));
 }
 
+// 内蔵の訳が日本語の文字を含まなくても、意図して英語・略称のままにする値。
+// キーごとに、期待する内蔵値と理由を書く。ここに無い英文や、値が変わったものは
+// 従来どおり englishLeft として止める（チェック全体や上限は緩めない）。
+export const BUILTIN_ENGLISH_ALLOWED = new Map([
+  ['settings.experimental.macTerminalHostIdentity.kw.noRoute', {
+    value: 'no route to host',
+    reason: '設定検索のキーワード。OS のエラー文言 "no route to host" をそのまま検索語にする（表示本文は日本語）',
+  }],
+  ['components.native-chat.workerDock.workflowAgentCount', {
+    value: 'Agent {{done}}/{{total}}',
+    reason: 'Agent は Orca の日本語 UI でもそのまま使う製品用語（1.4.323 で追加）',
+  }],
+  ['sidebar.hoverCard.pullRequest', {
+    value: 'PR {{reference}}',
+    reason: 'PR は日本語 UI でも使う GitHub の標準略称（他の内蔵訳・辞書の "GitHub PR" と同じ）',
+  }],
+  ['sidebar.hoverCard.mergeRequest', {
+    value: 'MR {{reference}}',
+    reason: 'MR は日本語 UI でも使う GitLab の標準略称（他の内蔵訳・辞書の "GitLab MR" と同じ）',
+  }],
+]);
+
 // 内蔵の日本語で足りるようになった訳を、値が本当に日本語か確かめる。
 // notJapanese は英語のままの値（識別子などを含む）で、englishLeft が止める対象。
-export function builtinJapaneseAudit(entries = []) {
-  const audit = { checked: 0, japanese: 0, notJapanese: [], englishLeft: [] };
+// 意図して英語・略称のままにする値は、キー・期待値・理由が一致するときだけ
+// allowedEnglish に分ける（notJapanese には残す）。
+export function builtinJapaneseAudit(entries = [], { allowed = BUILTIN_ENGLISH_ALLOWED } = {}) {
+  const audit = { checked: 0, japanese: 0, notJapanese: [], englishLeft: [], allowedEnglish: [] };
   for (const { key, english, value } of Array.isArray(entries) ? entries : []) {
     if (typeof key !== 'string' || key.length === 0) continue;
     audit.checked += 1;
@@ -790,7 +814,14 @@ export function builtinJapaneseAudit(entries = []) {
       continue;
     }
     audit.notJapanese.push(key);
-    if (needsJapanese(english)) audit.englishLeft.push(key);
+    if (!needsJapanese(english)) continue;
+    const exception = allowed instanceof Map ? allowed.get(key) : null;
+    if (exception && typeof exception.reason === 'string' && exception.reason.trim().length > 0
+      && exception.value === value) {
+      audit.allowedEnglish.push({ key, reason: exception.reason });
+    } else {
+      audit.englishLeft.push(key);
+    }
   }
   return audit;
 }
@@ -1005,10 +1036,12 @@ export async function build(args = {}) {
       japanese: builtinAudit.japanese,
       notJapanese: builtinAudit.notJapanese.length,
       englishLeft: builtinAudit.englishLeft.length,
+      allowedEnglish: builtinAudit.allowedEnglish.length,
       // 日本語でない値をこの件数まで許す（超えたら check 4 が止める）。PR 本文にも出す。
       limit: NOT_JAPANESE_LIMIT,
       notJapaneseSample: builtinAudit.notJapanese.slice(0, 20),
       englishLeftSample: builtinAudit.englishLeft.slice(0, 10),
+      allowedEnglishSample: builtinAudit.allowedEnglish.map(({ key }) => key).slice(0, 10),
     },
     deeplTranslatedKeys: translations.size,
     missing: Object.keys(missing).length,

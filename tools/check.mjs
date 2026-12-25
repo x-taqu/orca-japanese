@@ -328,6 +328,11 @@ function builtinJapaneseCheck({ work, info, baseMachine, en, rules, builtin, cac
     problems.push('内蔵の訳が英語のままの件数が記録と取得物で違います（記録 ' + recorded.englishLeft
       + ' / 取得物 ' + recomputed.audit.englishLeft.length + '）');
   }
+  if (recomputed && Number.isFinite(Number(recorded?.allowedEnglish))
+    && Number(recorded.allowedEnglish) !== recomputed.audit.allowedEnglish.length) {
+    problems.push('内蔵の英語許容件数が記録と取得物で違います（記録 ' + recorded.allowedEnglish
+      + ' / 取得物 ' + recomputed.audit.allowedEnglish.length + '）');
+  }
   // 上限は、この数で判定する。記録と取得物で食い違えば、そのまま信じない。
   if (recomputed && Number.isFinite(Number(recorded?.notJapanese))
     && Number(recorded.notJapanese) !== recomputed.audit.notJapanese.length) {
@@ -338,6 +343,7 @@ function builtinJapaneseCheck({ work, info, baseMachine, en, rules, builtin, cac
   const checked = recomputed ? recomputed.audit.checked : count(recorded?.checked, null);
   const notJapanese = recomputed ? recomputed.audit.notJapanese.length : count(recorded?.notJapanese, null);
   const englishLeft = recomputed ? recomputed.audit.englishLeft.length : count(recorded?.englishLeft, null);
+  const allowedEnglish = recomputed ? recomputed.audit.allowedEnglish.length : count(recorded?.allowedEnglish, 0);
   const breakdown = recomputed?.breakdown ?? null;
   const supported = breakdown ? breakdown.builtin.length : count(cache?.builtinCovered, null);
   const protectedCount = breakdown ? breakdown.protected.length : count(cache?.removedProtected, null);
@@ -346,7 +352,7 @@ function builtinJapaneseCheck({ work, info, baseMachine, en, rules, builtin, cac
     problems,
     detail: (checked === null ? '内蔵の日本語：記録なし' : '内蔵の値が日本語でない '
       + (notJapanese ?? '?') + '/' + checked + '（上限 ' + NOT_JAPANESE_LIMIT + '、英文が残る '
-      + (englishLeft ?? '?') + '）'),
+      + (englishLeft ?? '?') + '、理由つき許容 ' + (allowedEnglish ?? 0) + '）'),
     counts: supported === null ? null : '内蔵で足りる ' + supported
       + (protectedCount === null ? '' : '・保護 ' + protectedCount)
       + (englishGoneCount === null ? '' : '・英語に無い ' + englishGoneCount),

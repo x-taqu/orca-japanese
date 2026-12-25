@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  builtinAuditKeys, builtinJapaneseAudit, builtinJapaneseProblems, isLanguageChunk, needsJapanese,
+  BUILTIN_ENGLISH_ALLOWED, builtinAuditKeys, builtinJapaneseAudit, builtinJapaneseProblems,
+  isLanguageChunk, needsJapanese,
   NOT_JAPANESE_LIMIT, readEnglishCatalog, readMainCatalogs, removedBreakdown, renderReadme,
 } from './build.mjs';
 
@@ -280,6 +281,54 @@ test('built-in values are checked for real Japanese, not identifiers', () => {
   assert.match(problems[0], /d/);
   assert.deepEqual(builtinJapaneseProblems({ englishLeft: 0 }), []);
   assert.match(builtinJapaneseProblems({}).join(' '), /確認結果がありません/);
+});
+
+test('intentional English and abbreviations are allowed only by key, value and reason', () => {
+  const entries = [
+    {
+      key: 'settings.experimental.macTerminalHostIdentity.kw.noRoute',
+      english: 'no route to host', value: 'no route to host',
+    },
+    {
+      key: 'components.native-chat.workerDock.workflowAgentCount',
+      english: '{{done}}/{{total}} agents', value: 'Agent {{done}}/{{total}}',
+    },
+    {
+      key: 'sidebar.hoverCard.pullRequest',
+      english: 'Pull request {{reference}}', value: 'PR {{reference}}',
+    },
+    {
+      key: 'sidebar.hoverCard.mergeRequest',
+      english: 'Merge request {{reference}}', value: 'MR {{reference}}',
+    },
+  ];
+  // Every exception carries the exact built-in value and a nonempty reason.
+  for (const { key, value } of entries) {
+    const exception = BUILTIN_ENGLISH_ALLOWED.get(key);
+    assert.equal(exception?.value, value);
+    assert.ok(exception.reason.trim().length > 0);
+  }
+  const audit = builtinJapaneseAudit(entries);
+  assert.deepEqual(audit.englishLeft, []);
+  assert.deepEqual(audit.allowedEnglish.map(({ key }) => key), entries.map(({ key }) => key));
+  assert.equal(audit.notJapanese.length, 4);
+  assert.deepEqual(builtinJapaneseProblems(audit), []);
+
+  // The same keys still stop when the built-in value changes or when an English
+  // sentence appears under a key that is not on the exception list.
+  const changed = builtinJapaneseAudit([
+    {
+      key: 'sidebar.hoverCard.pullRequest',
+      english: 'Pull request {{reference}}', value: 'Pull request {{reference}}',
+    },
+    { key: 'unlisted.key', english: 'Pull request {{reference}}', value: 'PR {{reference}}' },
+    { key: 'sidebar.hoverCard.mergeRequest', english: 'Merge request {{reference}}', value: 'MR {{reference}}' },
+  ], { allowed: new Map([['sidebar.hoverCard.mergeRequest', { value: 'MR {{reference}}', reason: ' ' }]]) });
+  assert.deepEqual(changed.englishLeft, [
+    'sidebar.hoverCard.pullRequest', 'unlisted.key', 'sidebar.hoverCard.mergeRequest',
+  ]);
+  assert.equal(changed.allowedEnglish.length, 0);
+  assert.equal(builtinJapaneseProblems(changed).length, 1);
 });
 
 test('punctuation and two-letter words still make a value English', () => {
