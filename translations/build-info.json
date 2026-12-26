@@ -1,15 +1,15 @@
 {
-  "orcaVersion": "1.4.321",
-  "jaCatalog": "ja-B7Ow8MXR.json",
-  "enCatalog": "en-BL_TR5rg.json",
-  "rendererEnCatalog": "831 JS chunks",
-  "builtAt": "2026-12-24T02:54:56.206Z",
-  "jaKeys": 29086,
-  "enKeys": 26244,
-  "translatedKeys": 26244,
-  "machineKeys": 535,
+  "orcaVersion": "1.4.323",
+  "jaCatalog": "ja-CbbNC_XZ.json",
+  "enCatalog": "en-DITNaqLO.json",
+  "rendererEnCatalog": "856 JS chunks",
+  "builtAt": "2026-12-26T11:47:47.337Z",
+  "jaKeys": 29274,
+  "enKeys": 26545,
+  "translatedKeys": 26545,
+  "machineKeys": 653,
   "machineCache": {
-    "reused": 535,
+    "reused": 653,
     "reusedFallbacks": 0,
     "new": 0,
     "changed": 0,
@@ -21,13 +21,32 @@
     "retranslated": 0
   },
   "builtinJapanese": {
-    "checked": 56,
-    "japanese": 56,
-    "notJapanese": 0,
+    "checked": 287,
+    "japanese": 276,
+    "notJapanese": 11,
     "englishLeft": 0,
+    "allowedEnglish": 4,
     "limit": 100,
-    "notJapaneseSample": [],
-    "englishLeftSample": []
+    "notJapaneseSample": [
+      "settings.experimental.macTerminalHostIdentity.kw.lan",
+      "settings.experimental.macTerminalHostIdentity.kw.noRoute",
+      "components.native-chat.status.retryWithAttemptNumber",
+      "components.native-chat.workerDock.workflowAgentCount",
+      "components.native-chat.workflowRun.unphased",
+      "sidebar.hoverCard.pullRequest",
+      "sidebar.hoverCard.mergeRequest",
+      "sidebar.hoverCard.issue",
+      "emulator.boot.keywordGpu",
+      "emulator.frame.ios",
+      "emulator.frame.android"
+    ],
+    "englishLeftSample": [],
+    "allowedEnglishSample": [
+      "settings.experimental.macTerminalHostIdentity.kw.noRoute",
+      "components.native-chat.workerDock.workflowAgentCount",
+      "sidebar.hoverCard.pullRequest",
+      "sidebar.hoverCard.mergeRequest"
+    ]
   },
   "deeplTranslatedKeys": 0,
   "missing": 0,
