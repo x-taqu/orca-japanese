@@ -780,7 +780,7 @@ export function needsJapanese(english) {
 
 // 内蔵の訳が日本語の文字を含まなくても、意図して英語・略称のままにする値。
 // キーごとに、期待する内蔵値と理由を書く。ここに無い英文や、値が変わったものは
-// 従来どおり englishLeft として止める（チェック全体や上限は緩めない）。
+// englishLeft に入り、チェック4の行と PR 本文の一覧に出る（停止はしない）。
 export const BUILTIN_ENGLISH_ALLOWED = new Map([
   ['settings.experimental.macTerminalHostIdentity.kw.noRoute', {
     value: 'no route to host',
@@ -801,11 +801,15 @@ export const BUILTIN_ENGLISH_ALLOWED = new Map([
 ]);
 
 // 内蔵の日本語で足りるようになった訳を、値が本当に日本語か確かめる。
-// notJapanese は英語のままの値（識別子などを含む）で、englishLeft が止める対象。
+// notJapanese は英語のままの値（識別子などを含む）で、件数の上限はここで数える。
+// englishLeft はそのうち理由つき許容にも当たらない英文で、止めずに一覧へ出す。
 // 意図して英語・略称のままにする値は、キー・期待値・理由が一致するときだけ
 // allowedEnglish に分ける（notJapanese には残す）。
 export function builtinJapaneseAudit(entries = [], { allowed = BUILTIN_ENGLISH_ALLOWED } = {}) {
-  const audit = { checked: 0, japanese: 0, notJapanese: [], englishLeft: [], allowedEnglish: [] };
+  const audit = {
+    checked: 0, japanese: 0, notJapanese: [], englishLeft: [], englishLeftItems: [],
+    allowedEnglish: [],
+  };
   for (const { key, english, value } of Array.isArray(entries) ? entries : []) {
     if (typeof key !== 'string' || key.length === 0) continue;
     audit.checked += 1;
@@ -821,6 +825,11 @@ export function builtinJapaneseAudit(entries = [], { allowed = BUILTIN_ENGLISH_A
       audit.allowedEnglish.push({ key, reason: exception.reason });
     } else {
       audit.englishLeft.push(key);
+      audit.englishLeftItems.push({
+        key,
+        english: typeof english === 'string' ? english : '',
+        value: typeof value === 'string' ? value : '',
+      });
     }
   }
   return audit;
@@ -837,12 +846,6 @@ export function builtinJapaneseProblems(audit, { limit = NOT_JAPANESE_LIMIT } = 
   const count = countOf(audit?.englishLeft);
   if (!Number.isFinite(count)) return ['内蔵の日本語の確認結果がありません'];
   const problems = [];
-  const sample = Array.isArray(audit?.englishLeftSample) ? audit.englishLeftSample
-    : Array.isArray(audit?.englishLeft) ? audit.englishLeft : [];
-  if (count > 0) {
-    problems.push('内蔵の訳が英語のまま ' + count + '件'
-      + (sample.length > 0 ? '（例: ' + sample.slice(0, 3).join(', ') + '）' : ''));
-  }
   const notJapanese = countOf(audit?.notJapanese);
   if (Number.isFinite(notJapanese) && notJapanese > limit) {
     problems.push('内蔵の値が日本語でない件数が上限を超えました（' + notJapanese + '件 > 上限 '
@@ -974,7 +977,7 @@ export async function build(args = {}) {
   cache.removedEnglishGone = breakdown.englishGone.length;
   cache.removed = cache.removedProtected + cache.removedEnglishGone + breakdown.other.length;
   // 内蔵の日本語を理由に控えから外した訳と、新しく増えた内蔵訳は、値が本当に日本語か確かめる。
-  // 英語のまま残っていれば check 4 が止める（件数と例を build-info に残す）。
+  // 英語のまま残っていても止めず、件数と一覧（キー・英語・内蔵の値）を build-info に残す。
   const builtinAudit = builtinJapaneseAudit(builtinAuditKeysList.map((key) => ({
     key, english: en[key], value: builtin[key],
   })));
@@ -1030,12 +1033,14 @@ export async function build(args = {}) {
     machineCache: cache,
     // 「内蔵の日本語で足りる」と判定した訳の数と、その値が日本語だったか。
     // 少数の識別子・固有名詞・書式だけの値は notJapanese に入る（止めない）。
-    // 2語以上の英文がそのまま残った englishLeft が 1件でもあれば check 4 が止める。
+    // 2語以上の英文がそのまま残った englishLeft は止めず、PR 本文に一覧で出す。
+    // 英語のままの値も notJapanese に含まれ、その件数が上限を超えれば check 4 が止める。
     builtinJapanese: {
       checked: builtinAudit.checked,
       japanese: builtinAudit.japanese,
       notJapanese: builtinAudit.notJapanese.length,
       englishLeft: builtinAudit.englishLeft.length,
+      englishLeftItems: builtinAudit.englishLeftItems,
       allowedEnglish: builtinAudit.allowedEnglish.length,
       // 日本語でない値をこの件数まで許す（超えたら check 4 が止める）。PR 本文にも出す。
       limit: NOT_JAPANESE_LIMIT,

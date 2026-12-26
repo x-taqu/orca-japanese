@@ -42,8 +42,8 @@ test('table neutralises mentions, links, issue references and emphasis', () => {
   assert.doesNotMatch(body, /Closes #1/);
   assert.doesNotMatch(body, /<b>/);
   assert.ok(body.includes('@&#8203;octocat'));
-  assert.ok(body.includes('&#91;click&#93;&#40;https://evil.example&#41;'));
-  assert.ok(body.includes('Closes &#35;1'));
+  assert.ok(body.includes('&#91;click&#93;&#40;https:/&#8203;/evil.example&#41;'));
+  assert.ok(body.includes('Closes &#35;&#8203;1'));
   assert.ok(body.includes('&#42;b&#42;'));
   assert.ok(body.includes('&#95;i&#95;'));
   assert.ok(body.includes('&#126;&#126;x&#126;&#126;'));
@@ -114,4 +114,130 @@ test('the change-amount breakdown and the built-in Japanese audit are printed', 
   // A build-info without the new fields (older record) still renders.
   const older = render({ info: { ...info, machineCache: undefined, builtinJapanese: undefined } });
   assert.doesNotMatch(older, /控えから落ちた内訳/);
+});
+
+const withBuiltin = (builtin, overrides = {}) => render({
+  ...overrides,
+  info: {
+    ...info,
+    builtinJapanese: {
+      checked: 10, japanese: 8, notJapanese: 2, englishLeft: 0, allowedEnglish: 0,
+      englishLeftItems: [], limit: 100, ...builtin,
+    },
+  },
+});
+const englishLeftSection = (body) => body.slice(
+  body.indexOf('## 英語のまま残っている言葉'),
+  body.indexOf('## 辞書で決めた訳'),
+);
+
+test('the English-left list shows key, English and built-in value, or なし at zero', () => {
+  const zero = englishLeftSection(withBuiltin({}));
+  assert.match(zero, /## 英語のまま残っている言葉（0件）/);
+  assert.match(zero, /\nなし\n/);
+  assert.doesNotMatch(zero, /\| キー \| 英語 \| 内蔵の値 \|/);
+
+  const two = englishLeftSection(withBuiltin({
+    notJapanese: 4, englishLeft: 2, allowedEnglish: 2,
+    allowedEnglishSample: ['sidebar.hoverCard.pullRequest'],
+    englishLeftItems: [
+      { key: 'ui.open', english: 'Open in bot', value: 'Open in bot' },
+      { key: 'settings.noRoute', english: 'no route to host', value: 'no route to host' },
+    ],
+  }));
+  assert.match(two, /## 英語のまま残っている言葉（2件）/);
+  assert.match(two, /\| キー \| 英語 \| 内蔵の値 \|/);
+  assert.match(two, /\| ui\.open \| Open in bot \| Open in bot \|/);
+  assert.match(two, /\| settings\.noRoute \| no route to host \| no route to host \|/);
+  // 理由つき許容（#47）は一覧に混ぜない。
+  assert.doesNotMatch(two, /sidebar\.hoverCard\.pullRequest|Pull request|\| PR /);
+});
+
+test('the English-left list neutralises Markdown and mentions from every column', () => {
+  const section = englishLeftSection(withBuiltin({
+    notJapanese: 1, englishLeft: 1,
+    englishLeftItems: [{
+      key: 'ui.|open`x',
+      english: '@octocat [click](https://evil.example) | <b>\nnext',
+      value: 'Closes #1 *b* _i_ ~~x~~',
+    }],
+  }));
+  assert.doesNotMatch(section, /@octocat/);
+  assert.doesNotMatch(section, /\]\(https/);
+  assert.doesNotMatch(section, /Closes #1/);
+  assert.doesNotMatch(section, /<b>/);
+  assert.ok(section.includes('@&#8203;octocat'));
+  assert.ok(section.includes('&#124;'));
+  assert.ok(section.includes('&#91;click&#93;&#40;https:/&#8203;/evil.example&#41;'));
+  assert.ok(section.includes('&#35;&#8203;1'));
+  assert.ok(section.includes('&#42;b&#42;'));
+  assert.ok(section.includes('&#95;i&#95;'));
+  assert.ok(section.includes('&#126;&#126;x&#126;&#126;'));
+  assert.ok(section.includes('ui.&#124;open&#96;x'));
+  assert.ok(section.includes('<br>next'));
+});
+
+test('a long English-left list is trimmed so the PR body stays under its limit', () => {
+  const items = Array.from({ length: 2000 }, (_, index) => ({
+    key: 'ui.key.' + index,
+    english: `English source text number ${index} @user`,
+    value: `内蔵の値 ${index} | extra`,
+  }));
+  const body = withBuiltin({ checked: 2000, notJapanese: 2000, englishLeft: 2000, englishLeftItems: items });
+  assert.ok(body.length <= 60_000, 'body is ' + body.length);
+  assert.ok(body.length < 65_536);
+  assert.match(body, /英語のまま残っている言葉（2000件）/);
+  assert.match(body, /ほか \d+件は省略（PR 本文の上限、または記録に内訳なし）/);
+  // The list is trimmed before the following sections are lost.
+  assert.match(body, /## 辞書で決めた訳/);
+  assert.doesNotMatch(body, /@user/);
+});
+
+test('the English-left list keeps its rows even when the translation table alone fills the body', () => {
+  const machine = {};
+  for (let index = 0; index < 780; index += 1) {
+    machine['ui.changed.' + index] = {
+      source: `English source sentence number ${index} ${'with more words '.repeat(3)}`,
+      translation: `訳文のテキスト ${index} ${'と説明文'.repeat(10)}`,
+    };
+  }
+  const items = [
+    { key: 'a.one', english: 'Open in bot', value: 'Open in bot' },
+    { key: 'a.two', english: 'no route to host', value: 'no route to host' },
+    { key: 'a.three', english: 'Closes #1 GH-2', value: 'PR {{reference}}' },
+    { key: 'a.four', english: 'https://example.com www.example.com', value: 'MR {{reference}}' },
+  ];
+  const body = withBuiltin(
+    { checked: 4, notJapanese: 4, englishLeft: 4, englishLeftItems: items },
+    { machine },
+  );
+  assert.ok(body.length <= 60_000, 'body is ' + body.length);
+  assert.ok(body.length < 65_536);
+  const section = englishLeftSection(body);
+  assert.match(section, /## 英語のまま残っている言葉（4件）/);
+  for (const item of items) {
+    assert.ok(section.includes('| ' + item.key + ' |'), item.key);
+  }
+  assert.ok(section.includes('| a.one | Open in bot | Open in bot |'));
+  assert.ok(section.includes('| a.two | no route to host | no route to host |'));
+  assert.doesNotMatch(section, /ほか \d+件は省略/);
+  // The huge translation table still follows the list; the body cut hits the tail, not the list.
+  assert.match(body, /## 要確認の訳（780件）/);
+});
+
+test('lone CR and CRLF in table cells become <br> instead of splitting rows', () => {
+  const body = withBuiltin(
+    {
+      checked: 1, notJapanese: 1, englishLeft: 1,
+      englishLeftItems: [{ key: 'k.cr', english: 'A\rB\r\nC', value: '内\r蔵' }],
+    },
+    {
+      previousMachine: {},
+      machine: { 'k.machine': { source: 'Line1\rLine2\r\nLine3\nLine4', translation: '行1\r行2' } },
+    },
+  );
+  assert.equal(body.includes('\r'), false);
+  assert.ok(body.includes('| 新規 | Line1<br>Line2<br>Line3<br>Line4 | 行1<br>行2 |'));
+  const section = englishLeftSection(body);
+  assert.ok(section.includes('| k.cr | A<br>B<br>C | 内<br>蔵 |'));
 });

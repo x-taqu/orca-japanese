@@ -1,7 +1,17 @@
 // Public review copy: dictionary decisions first, then changed machine translations.
 import { escapeMarkdown } from './markdown.mjs';
 
-const cell = (value) => escapeMarkdown(value ?? '（英語のまま）').replace(/\r?\n/g, '<br>');
+// A lone CR also ends a table row, so every line-break shape becomes <br>.
+const LINE_BREAK = /\r\n?|\n/g;
+const cell = (value) => escapeMarkdown(value ?? '（英語のまま）').replace(LINE_BREAK, '<br>');
+// 一覧の値は公開ページに出る上流の英語と内蔵値。表を壊さないよう Markdown を無害化し、
+// 1セルの長さも抑える（切り詰めてから無害化し、途中で実体参照を割らない）。
+const LIST_CELL_LIMIT = 300;
+const listCell = (value) => {
+  const text = String(value ?? '');
+  const cut = text.length > LIST_CELL_LIMIT ? text.slice(0, LIST_CELL_LIMIT) + '…' : text;
+  return escapeMarkdown(cut).replace(LINE_BREAK, '<br>');
+};
 
 export function renderPrBody({ previousMachine, machine, previousPack, pack, info, version,
   dictionary = {}, previousDictionary, previousOrcaVersion, maxChars = 60_000 }) {
@@ -16,10 +26,18 @@ export function renderPrBody({ previousMachine, machine, previousPack, pack, inf
     '## 概要', '',
     `Orca ${info.orcaVersion} の内蔵訳に合わせて、日本語（補完）パックを ${version} に更新します。`, '',
     `- 元：Orca ${info.orcaVersion} の公式リリースパッケージ`,
-    `- DeepL の訳：${changes.length}件`, '',
-    `## 辞書で決めた訳（${dictionaryChanges.length}件）`, '',
-    '| | 英語 | 訳 |', '|---|---|---|',
+    `- DeepL の訳：${changes.length}件`,
   ];
+  const listIndex = lines.length;
+  const builtin = info.builtinJapanese ?? null;
+  const listEnabled = Boolean(builtin && Number.isFinite(Number(builtin.checked)));
+  const englishLeftItems = builtin && Array.isArray(builtin.englishLeftItems)
+    ? builtin.englishLeftItems : [];
+  const englishLeftTotal = builtin && Number.isFinite(Number(builtin.englishLeft))
+    ? Number(builtin.englishLeft) : englishLeftItems.length;
+  lines.push('',
+    `## 辞書で決めた訳（${dictionaryChanges.length}件）`, '',
+    '| | 英語 | 訳 |', '|---|---|---|');
   for (const key of dictionaryChanges) {
     const entry = dictionary[key], prior = previousDictionary[key];
     lines.push(`| ${prior ? '変更' : '新規'} | ${cell(entry.source)} | ${cell(entry.translation)} |`);
@@ -57,7 +75,6 @@ export function renderPrBody({ previousMachine, machine, previousPack, pack, inf
       lines.push(`- その他の内訳：英語カタログから消失 ${Number(cache.removedEnglishGone) || 0}件・翻訳の対象外（保護） ${Number(cache.removedProtected) || 0}件`);
     }
   }
-  const builtin = info.builtinJapanese ?? null;
   if (builtin && Number.isFinite(Number(builtin.checked))) {
     const limit = Number(builtin.limit);
     lines.push(`- 内蔵の訳が日本語か：${Number(builtin.checked)}件を確認、日本語でない値 ${Number(builtin.notJapanese) || 0}件（英文が残る ${Number(builtin.englishLeft) || 0}件）`);
@@ -67,6 +84,42 @@ export function renderPrBody({ previousMachine, machine, previousPack, pack, inf
   }
   lines.push(`- 英語のまま：${info.missing}件。うち書式不一致 ${info.formatRejections}件`,
     '', '</details>', '');
+  if (listEnabled) {
+    const before = lines.slice(0, listIndex);
+    const after = lines.slice(listIndex);
+    const header = ['', `## 英語のまま残っている言葉（${englishLeftTotal}件）`, ''];
+    if (englishLeftTotal === 0) {
+      lines.splice(listIndex, 0, ...header, 'なし', '');
+    } else {
+      const rows = englishLeftItems.map((item) =>
+        `| ${listCell(item?.key)} | ${listCell(item?.english)} | ${listCell(item?.value)} |`);
+      header.push('| キー | 英語 | 内蔵の値 |', '|---|---|---|');
+      // 英語残りの一覧は先に席を確保する。訳の変更が多い版では、後ろの節だけで本文が
+      // 上限を超えるため、全体の残りを計算すると一覧が0行になる。一覧は最大で本文の半分
+      // まで載せ、後ろの節はこれまでどおり末尾の切り詰めに任せる。
+      const prefix = [...before, ...header].join('\n').length;
+      const base = [...before, ...header, '', ...after].join('\n').length;
+      const reserve = 200;
+      const normalBudget = maxChars - base - reserve;
+      const priorityBudget = Math.max(0, Math.min(
+        maxChars - prefix - reserve, Math.floor(maxChars / 2),
+      ));
+      const budget = Math.max(normalBudget, priorityBudget);
+      let used = 0;
+      let shown = 0;
+      const kept = [];
+      for (const row of rows) {
+        if (used + row.length + 1 > budget) break;
+        kept.push(row);
+        used += row.length + 1;
+        shown += 1;
+      }
+      const omitted = Math.max(0, englishLeftTotal - rows.length) + (rows.length - shown);
+      const tail = omitted > 0
+        ? [`- ほか ${omitted}件は省略（PR 本文の上限、または記録に内訳なし）。`] : [];
+      lines.splice(listIndex, 0, ...header, ...kept, ...tail, '');
+    }
+  }
   // GitHub rejects bodies over 65,536 characters. Truncating here keeps a large DeepL
   // batch from making both `gh pr create` and the failure Issue fail with no notice.
   const body = lines.join('\n');

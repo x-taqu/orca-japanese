@@ -6,6 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { catalogProblems, enKeyProblems, findResiduals, listedRefProblems, removedLimits, removedProblems, runChecks, updatePrVersion } from './check.mjs';
 import { builtinJapaneseAudit } from './build.mjs';
+import { renderPrBody } from './pr-body.mjs';
 
 const gitleaks = process.env.GITLEAKS || 'gitleaks';
 let available = true;
@@ -220,7 +221,9 @@ test('Gemini text and translations in check 8 are escaped before the public Issu
     assert.doesNotMatch(detail, /\]\(https/);
     assert.doesNotMatch(detail, /<img|<b>/);
     assert.match(detail, /@&#8203;octocat/);
-    assert.match(detail, /&#91;click&#93;&#40;https:\/\/evil\.example&#41;/);
+    assert.match(detail, /&#91;click&#93;&#40;https:\/&#8203;\/evil\.example&#41;/);
+    assert.doesNotMatch(detail, /Closes #1/);
+    assert.match(detail, /Closes &#35;&#8203;1/);
     assert.match(detail, /&lt;b&gt;開く&lt;\/b&gt;/);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });
@@ -276,6 +279,7 @@ async function makeBaseRepo({ machineKeys, version = '1.4.295', enMissing = [], 
         japanese: audit.japanese,
         notJapanese: audit.notJapanese.length,
         englishLeft: audit.englishLeft.length,
+        englishLeftItems: audit.englishLeftItems,
         allowedEnglish: audit.allowedEnglish.length,
         englishLeftSample: audit.englishLeft.slice(0, 3),
         allowedEnglishSample: audit.allowedEnglish.map(({ key }) => key).slice(0, 3),
@@ -339,7 +343,7 @@ test('built-in Japanese covers removed entries without counting them as removed'
   }
 });
 
-test('a built-in value left in English stops the change check', async () => {
+test('a built-in value left in English passes check 4 and is listed in the PR body', async () => {
   const keys = uiKeys(1000);
   const dropped = keys.slice(900);
   const builtin = Object.fromEntries(dropped.map((key, index) => [key, '内蔵の訳 ' + index]));
@@ -353,9 +357,20 @@ test('a built-in value left in English stops the change check', async () => {
       work: repo.base, base: 'HEAD', only: '4', en: repo.enPath, builtin: repo.builtin, rules: notProtected,
       finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
     });
-    assert.equal(results[0].ok, false);
-    assert.match(results[0].detail, /内蔵の訳が英語のまま 1件/);
+    assert.equal(results[0].ok, true, results[0].detail);
     assert.match(results[0].detail, /英文が残る 1/);
+    assert.match(results[0].detail, /内蔵の値が日本語でない 1\/100/);
+    const info = {
+      ...JSON.parse(fs.readFileSync(repo.infoPath, 'utf8')),
+      rejectedMachine: [], missing: 0, formatRejections: 0,
+    };
+    const body = renderPrBody({
+      previousMachine: {}, machine: {}, previousPack: {}, pack: {}, info, version: '0.2.3',
+    });
+    const section = body.slice(body.indexOf('## 英語のまま残っている言葉'), body.indexOf('## 辞書で決めた訳'));
+    assert.match(section, /英語のまま残っている言葉（1件）/);
+    assert.match(section, /\| キー \| 英語 \| 内蔵の値 \|/);
+    assert.match(section, /\| ui\.999 \| Open in bot \| Open in bot \|/);
   } finally {
     fs.rmSync(repo.base, { recursive: true, force: true });
   }

@@ -215,7 +215,7 @@ test('the verifier translation in the Issue is escaped and has a length cap', ()
 
 test('escapeInline neutralises Markdown structure and mentions', () => {
   const escaped = escapeInline('<b>@user</b> [x](https://y) #1 `code`');
-  assert.equal(escaped, '&lt;b&gt;@&#8203;user&lt;/b&gt; &#91;x&#93;&#40;https://y&#41; &#35;1 &#96;code&#96;');
+  assert.equal(escaped, '&lt;b&gt;@&#8203;user&lt;/b&gt; &#91;x&#93;&#40;https:/&#8203;/y&#41; &#35;&#8203;1 &#96;code&#96;');
 });
 
 test('a gitleaks failure hides the diff and the LLM fix text in every mode', () => {
