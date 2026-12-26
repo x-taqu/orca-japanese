@@ -276,9 +276,13 @@ test('built-in values are checked for real Japanese, not identifiers', () => {
   assert.equal(audit.japanese, 2);
   assert.deepEqual(audit.notJapanese, ['c', 'd']);
   assert.deepEqual(audit.englishLeft, ['d']);
+  assert.deepEqual(audit.englishLeftItems, [
+    { key: 'd', english: 'Open in bot', value: 'Open in bot' },
+  ]);
+  assert.deepEqual(audit.allowedEnglish, []);
   const problems = builtinJapaneseProblems(audit);
-  assert.equal(problems.length, 1);
-  assert.match(problems[0], /d/);
+  // 英語のまま残った値は止めず、一覧に出すための材料を残す。
+  assert.deepEqual(problems, []);
   assert.deepEqual(builtinJapaneseProblems({ englishLeft: 0 }), []);
   assert.match(builtinJapaneseProblems({}).join(' '), /確認結果がありません/);
 });
@@ -310,12 +314,13 @@ test('intentional English and abbreviations are allowed only by key, value and r
   }
   const audit = builtinJapaneseAudit(entries);
   assert.deepEqual(audit.englishLeft, []);
+  assert.deepEqual(audit.englishLeftItems, []);
   assert.deepEqual(audit.allowedEnglish.map(({ key }) => key), entries.map(({ key }) => key));
   assert.equal(audit.notJapanese.length, 4);
   assert.deepEqual(builtinJapaneseProblems(audit), []);
 
-  // The same keys still stop when the built-in value changes or when an English
-  // sentence appears under a key that is not on the exception list.
+  // The same keys fall into englishLeft (not allowedEnglish) when the built-in value
+  // changes or an English sentence appears under a key that is not on the exception list.
   const changed = builtinJapaneseAudit([
     {
       key: 'sidebar.hoverCard.pullRequest',
@@ -327,8 +332,11 @@ test('intentional English and abbreviations are allowed only by key, value and r
   assert.deepEqual(changed.englishLeft, [
     'sidebar.hoverCard.pullRequest', 'unlisted.key', 'sidebar.hoverCard.mergeRequest',
   ]);
+  assert.deepEqual(changed.englishLeftItems.map(({ key }) => key), changed.englishLeft);
+  assert.equal(changed.englishLeftItems[0].english, 'Pull request {{reference}}');
+  assert.equal(changed.englishLeftItems[0].value, 'Pull request {{reference}}');
   assert.equal(changed.allowedEnglish.length, 0);
-  assert.equal(builtinJapaneseProblems(changed).length, 1);
+  assert.deepEqual(builtinJapaneseProblems(changed), []);
 });
 
 test('punctuation and two-letter words still make a value English', () => {
@@ -346,20 +354,23 @@ test('punctuation and two-letter words still make a value English', () => {
   assert.equal(needsJapanese('1Password'), false);
 });
 
-test('an English sentence in a built-in value stops, brand names do not', () => {
+test('an English sentence in a built-in value is listed, brand names are not', () => {
   const audit = (...values) => builtinJapaneseAudit(values.map((value, index) =>
     ({ key: 'k' + index, english: value, value })));
   // 1.4.308 で英語のままが正しかった値（製品名・短い応答・書式だけ）は止めない。
   const brand = audit('GitHub Copilot', 'AWS Secrets Manager', 'Okay', '{{action}}、{{name}}');
   assert.deepEqual(brand.englishLeft, []);
+  assert.deepEqual(brand.englishLeftItems, []);
   assert.equal(brand.notJapanese.length, 4);
   assert.deepEqual(builtinJapaneseProblems(brand), []);
-  // 句読点つきの英文と2文字の語だけの文は、英語に戻れば止める。
+  // 句読点つきの英文と2文字の語だけの文は、英語に戻れば一覧に出す（停止はしない）。
   const sentence = audit('Distro stopped. Start it to connect.', 'Slack linked.');
   assert.deepEqual(sentence.englishLeft, ['k0', 'k1']);
-  const problems = builtinJapaneseProblems(sentence);
-  assert.equal(problems.length, 1);
-  assert.match(problems[0], /内蔵の訳が英語のまま 2件/);
+  assert.deepEqual(sentence.englishLeftItems, [
+    { key: 'k0', english: 'Distro stopped. Start it to connect.', value: 'Distro stopped. Start it to connect.' },
+    { key: 'k1', english: 'Slack linked.', value: 'Slack linked.' },
+  ]);
+  assert.deepEqual(builtinJapaneseProblems(sentence), []);
 });
 
 test('too many built-in values without Japanese stops the check', () => {
@@ -369,7 +380,9 @@ test('too many built-in values without Japanese stops the check', () => {
   const over = { checked: 1769, notJapanese: NOT_JAPANESE_LIMIT + 1, englishLeft: 0 };
   assert.equal(builtinJapaneseProblems(over).length, 1);
   assert.match(builtinJapaneseProblems(over)[0], /上限を超えました（101件 > 上限 100件/);
-  // 英語のままの件数は、上限とは別に1件でも止める。
+  // 英語のまま残った値も上限の件数に数え、超えた分だけで止める。
   const both = { checked: 1769, notJapanese: NOT_JAPANESE_LIMIT + 1, englishLeft: ['a'] };
-  assert.equal(builtinJapaneseProblems(both).length, 2);
+  assert.equal(builtinJapaneseProblems(both).length, 1);
+  assert.match(builtinJapaneseProblems(both)[0], /101件 > 上限 100件/);
+  assert.deepEqual(builtinJapaneseProblems({ checked: 10, notJapanese: 5, englishLeft: ['a', 'b'] }), []);
 });
