@@ -276,7 +276,9 @@ async function makeBaseRepo({ machineKeys, version = '1.4.295', enMissing = [], 
         japanese: audit.japanese,
         notJapanese: audit.notJapanese.length,
         englishLeft: audit.englishLeft.length,
+        allowedEnglish: audit.allowedEnglish.length,
         englishLeftSample: audit.englishLeft.slice(0, 3),
+        allowedEnglishSample: audit.allowedEnglish.map(({ key }) => key).slice(0, 3),
       },
       deeplTranslatedKeys: 0, deeplBilledCharacters: 0,
     }));
@@ -378,6 +380,28 @@ test('identifiers and placeholders in the built-in catalog do not stop the check
     assert.equal(results[0].ok, true, results[0].detail);
     assert.match(results[0].detail, /内蔵の値が日本語でない 2\/100/);
     assert.match(results[0].detail, /英文が残る 0/);
+  } finally {
+    fs.rmSync(repo.base, { recursive: true, force: true });
+  }
+});
+
+test('a listed English abbreviation passes check 4 and is reported separately', async () => {
+  const key = 'sidebar.hoverCard.pullRequest';
+  const repo = await makeBaseRepo({
+    machineKeys: [key, 'ui.other'],
+    dropped: [key],
+    builtin: { [key]: 'PR {{reference}}' },
+    english: { [key]: 'Pull request {{reference}}' },
+  });
+  try {
+    const results = await runChecks({
+      work: repo.base, base: 'HEAD', only: '4', en: repo.enPath, builtin: repo.builtin, rules: notProtected,
+      finalInfo: repo.infoPath, translatedInfo: repo.infoPath,
+    });
+    assert.equal(results[0].ok, true, results[0].detail);
+    assert.match(results[0].detail, /内蔵の値が日本語でない 1\/1/);
+    assert.match(results[0].detail, /英文が残る 0/);
+    assert.match(results[0].detail, /理由つき許容 1/);
   } finally {
     fs.rmSync(repo.base, { recursive: true, force: true });
   }
