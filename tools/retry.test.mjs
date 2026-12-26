@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFile as execFileCallback, execFileSync } from 'node:child_process';
+import fs from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
 import { buildArgs, mergeVerify, retryKeys } from './retry.mjs';
+import { prepareToolRoot, writeOrcaFixture } from './test-fixture.mjs';
+
+const execFile = promisify(execFileCallback);
 
 const original = {
   status: 'critical',
@@ -20,6 +29,8 @@ test('the retry build uses the same PR base as the first build', () => {
   assert.ok(args.includes('--pr-base'));
   assert.equal(args[args.indexOf('--pr-base') + 1], 'abc123');
   assert.ok(args.includes('--pr-body'));
+  assert.ok(args.includes('--report-info'));
+  assert.equal(args[args.indexOf('--report-info') + 1], 'work/build-info-translated.json');
   assert.ok(args.includes('--no-translate'));
   assert.equal(buildArgs({ app: 'app', prBody: 'work/pr-body.md' }).includes('--pr-base'), false);
 });
@@ -74,4 +85,129 @@ test('a failed retry verify is reported as failed', () => {
     { keys: ['a'], accepted: 1 });
   assert.equal(merged.status, 'failed');
   assert.equal(merged.reason, 'api down');
+});
+
+test('a retry rebuild keeps the English-left list matching check 4 with fake Gemini responses', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-retry-flow-test-'));
+  const prompts = [];
+  const server = http.createServer((request, response) => {
+    let body = '';
+    request.on('data', (chunk) => { body += chunk; });
+    request.on('end', () => {
+      try {
+        const parsed = JSON.parse(body);
+        const prompt = parsed.contents?.[0]?.parts?.[0]?.text ?? '';
+        let payload;
+        if (prompt.includes('You are editing Japanese interface copy')) {
+          prompts.push('fix');
+          payload = { fixes: [{ key: 'k.fix', translation: 'ファイルを保存', reason: 'natural' }] };
+        } else if (prompt.includes('You are reviewing Japanese interface translations')) {
+          prompts.push('verify');
+          payload = { critical: [] };
+        } else {
+          throw new Error('unexpected Gemini prompt');
+        }
+        response.writeHead(200, { 'content-type': 'application/json' });
+        response.end(JSON.stringify({
+          candidates: [{ content: { parts: [{ text: JSON.stringify(payload) }] } }],
+        }));
+      } catch (error) {
+        response.writeHead(500, { 'content-type': 'application/json' });
+        response.end(JSON.stringify({ error: { message: String(error.message || error) } }));
+      }
+    });
+  });
+  await new Promise((resolve, reject) => {
+    server.once('error', reject);
+    server.listen(0, '127.0.0.1', resolve);
+  });
+  const { port } = server.address();
+  try {
+    prepareToolRoot(root);
+    const app = writeOrcaFixture(root, {
+      en: { 'k.left': 'Open in bot', 'k.fix': 'Save file' },
+      ja: { 'k.left': 'Open in bot' },
+      mainEn: { 'k.left': 'Open in bot', 'k.fix': 'Save file' },
+    });
+    fs.mkdirSync(path.join(root, 'translations'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'locales'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'work'), { recursive: true });
+    // Base state: k.left is also in the base pack, so a rebuild whose machine cache already
+    // dropped it will not rediscover it as a new built-in key.
+    fs.writeFileSync(path.join(root, 'locales', 'ja.json'), JSON.stringify({ k: { left: '古い訳' } }));
+    fs.writeFileSync(path.join(root, 'translations', 'dictionary.ja.json'), '{}\n');
+    fs.writeFileSync(path.join(root, 'translations', 'machine.ja.json'), JSON.stringify({
+      'k.left': { source: 'Open in bot', translation: '開く' },
+      'k.fix': { source: 'Save file', translation: '保存して' },
+    }));
+    fs.writeFileSync(path.join(root, 'translations', 'build-info.json'), JSON.stringify({
+      orcaVersion: '1.4.300', enKeys: 2,
+    }));
+    execFileSync('git', ['init', '-q'], { cwd: root });
+    execFileSync('git', ['add', 'translations', 'locales'], { cwd: root });
+    execFileSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.com',
+      'commit', '-q', '-m', 'base'], { cwd: root });
+
+    const env = {
+      ...process.env,
+      DEEPL_AUTH_KEY: '',
+      GEMINI_API_KEY: 'test-key',
+      GEMINI_API_BASE: `http://127.0.0.1:${port}`,
+      GEMINI_MODELS: 'gemini-test',
+    };
+    await execFile(process.execPath, ['tools/build.mjs', '--orca-dir', app, '--out', '.',
+      '--no-translate', '--pr-base', 'HEAD', '--pr-body', 'work/pr-body.md'], { cwd: root, env });
+    const first = JSON.parse(fs.readFileSync(path.join(root, 'translations', 'build-info.json'), 'utf8'));
+    assert.equal(first.builtinJapanese.englishLeft, 1);
+    assert.deepEqual(first.builtinJapanese.englishLeftItems, [
+      { key: 'k.left', english: 'Open in bot', value: 'Open in bot' },
+    ]);
+    fs.copyFileSync(path.join(root, 'translations', 'build-info.json'),
+      path.join(root, 'work', 'build-info-translated.json'));
+    fs.writeFileSync(path.join(root, 'work', 'changed.json'), JSON.stringify(['k.fix']));
+    fs.writeFileSync(path.join(root, 'work', 'en.json'), JSON.stringify({
+      'k.left': 'Open in bot', 'k.fix': 'Save file',
+    }));
+    fs.writeFileSync(path.join(root, 'work', 'verify-report.json'), JSON.stringify({
+      mode: 'verify', status: 'critical', checked: 2, model: 'gemini-test',
+      critical: [{ key: 'k.fix', problem: 'wrong meaning' }],
+    }));
+    fs.writeFileSync(path.join(root, 'work', 'fix-report.json'), JSON.stringify({
+      accepted: [], rejected: [], requested: 0,
+    }));
+
+    await execFile(process.execPath, ['tools/retry.mjs', '--app', app,
+      '--verify', 'work/verify-report.json', '--changed', 'work/changed.json',
+      '--ja', 'locales/ja.json', '--en', 'work/en.json',
+      '--machine', 'translations/machine.ja.json', '--dictionary', 'translations/dictionary.ja.json',
+      '--pr-body', 'work/pr-body.md', '--pr-base', 'HEAD',
+      '--fix', 'work/fix-report.json', '--out', 'work/verify-report.json'], { cwd: root, env });
+
+    assert.deepEqual(prompts, ['fix', 'verify']);
+    const merged = JSON.parse(fs.readFileSync(path.join(root, 'work', 'verify-report.json'), 'utf8'));
+    assert.equal(merged.status, 'clear');
+    const dictionary = JSON.parse(fs.readFileSync(path.join(root, 'translations', 'dictionary.ja.json'), 'utf8'));
+    assert.equal(dictionary['k.fix'].translation, 'ファイルを保存');
+
+    const body = fs.readFileSync(path.join(root, 'work', 'pr-body.md'), 'utf8');
+    const heading = /## 英語のまま残っている言葉（(\d+)件）/.exec(body);
+    assert.ok(heading, body.slice(0, 1000));
+    assert.equal(Number(heading[1]), 1);
+    assert.match(body, /\| k\.left \| Open in bot \| Open in bot \|/);
+    assert.match(body, /\| 新規 \| Save file \| ファイルを保存 \|/);
+    assert.match(body, /内蔵の日本語で足りるようになった分 1件/);
+
+    const check = await execFile(process.execPath, ['tools/check.mjs', '--work', root,
+      '--base', 'HEAD', '--only', '4', '--app', app,
+      '--translated-info', 'work/build-info-translated.json', '--json'], { cwd: root, env });
+    const results = JSON.parse(check.stdout);
+    assert.equal(results[0].id, 4);
+    assert.equal(results[0].ok, true, results[0].detail);
+    const checkCount = Number(/英文が残る (\d+)/.exec(results[0].detail)?.[1]);
+    assert.equal(checkCount, Number(heading[1]));
+    assert.match(results[0].detail, /英文が残る 1/);
+  } finally {
+    server.close();
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });

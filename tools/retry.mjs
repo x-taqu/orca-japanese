@@ -59,7 +59,13 @@ export function mergeVerify(original, retry, { keys, accepted }) {
 }
 
 export function buildArgs({ app, prBase, prBody }) {
-  const args = ['tools/build.mjs', '--orca-dir', app, '--out', '.', '--no-translate', '--pr-body', prBody];
+  const args = [
+    'tools/build.mjs', '--orca-dir', app, '--out', '.', '--no-translate', '--pr-body', prBody,
+    // The retry rebuilds only to apply dictionary fixes. Without the first build's record,
+    // PR body numbers and the English-left list silently switch to the post-retry counts and
+    // stop matching check 4 (which uses --translated-info).
+    '--report-info', 'work/build-info-translated.json',
+  ];
   if (prBase) args.push('--pr-base', prBase);
   return args;
 }

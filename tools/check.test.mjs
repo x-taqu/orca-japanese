@@ -221,7 +221,9 @@ test('Gemini text and translations in check 8 are escaped before the public Issu
     assert.doesNotMatch(detail, /\]\(https/);
     assert.doesNotMatch(detail, /<img|<b>/);
     assert.match(detail, /@&#8203;octocat/);
-    assert.match(detail, /&#91;click&#93;&#40;https:\/\/evil\.example&#41;/);
+    assert.match(detail, /&#91;click&#93;&#40;https:\/&#8203;\/evil\.example&#41;/);
+    assert.doesNotMatch(detail, /Closes #1/);
+    assert.match(detail, /Closes &#35;&#8203;1/);
     assert.match(detail, /&lt;b&gt;開く&lt;\/b&gt;/);
   } finally {
     fs.rmSync(base, { recursive: true, force: true });

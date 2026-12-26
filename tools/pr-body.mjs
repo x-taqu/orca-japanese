@@ -1,14 +1,16 @@
 // Public review copy: dictionary decisions first, then changed machine translations.
 import { escapeMarkdown } from './markdown.mjs';
 
-const cell = (value) => escapeMarkdown(value ?? '（英語のまま）').replace(/\r?\n/g, '<br>');
+// A lone CR also ends a table row, so every line-break shape becomes <br>.
+const LINE_BREAK = /\r\n?|\n/g;
+const cell = (value) => escapeMarkdown(value ?? '（英語のまま）').replace(LINE_BREAK, '<br>');
 // 一覧の値は公開ページに出る上流の英語と内蔵値。表を壊さないよう Markdown を無害化し、
 // 1セルの長さも抑える（切り詰めてから無害化し、途中で実体参照を割らない）。
 const LIST_CELL_LIMIT = 300;
 const listCell = (value) => {
   const text = String(value ?? '');
   const cut = text.length > LIST_CELL_LIMIT ? text.slice(0, LIST_CELL_LIMIT) + '…' : text;
-  return escapeMarkdown(cut).replace(/\r?\n/g, '<br>');
+  return escapeMarkdown(cut).replace(LINE_BREAK, '<br>');
 };
 
 export function renderPrBody({ previousMachine, machine, previousPack, pack, info, version,
@@ -92,11 +94,17 @@ export function renderPrBody({ previousMachine, machine, previousPack, pack, inf
       const rows = englishLeftItems.map((item) =>
         `| ${listCell(item?.key)} | ${listCell(item?.english)} | ${listCell(item?.value)} |`);
       header.push('| キー | 英語 | 内蔵の値 |', '|---|---|---|');
-      // ほかの節と合わせて PR 本文の上限に収まる行だけを載せ、残りは件数で知らせる。
-      // （0件の節と違い、上限を超える件数でも本文自体を上限以内に保つ。）
+      // 英語残りの一覧は先に席を確保する。訳の変更が多い版では、後ろの節だけで本文が
+      // 上限を超えるため、全体の残りを計算すると一覧が0行になる。一覧は最大で本文の半分
+      // まで載せ、後ろの節はこれまでどおり末尾の切り詰めに任せる。
+      const prefix = [...before, ...header].join('\n').length;
       const base = [...before, ...header, '', ...after].join('\n').length;
       const reserve = 200;
-      let budget = maxChars - base - reserve;
+      const normalBudget = maxChars - base - reserve;
+      const priorityBudget = Math.max(0, Math.min(
+        maxChars - prefix - reserve, Math.floor(maxChars / 2),
+      ));
+      const budget = Math.max(normalBudget, priorityBudget);
       let used = 0;
       let shown = 0;
       const kept = [];

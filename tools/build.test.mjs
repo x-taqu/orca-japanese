@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -9,6 +10,7 @@ import {
   isLanguageChunk, needsJapanese,
   NOT_JAPANESE_LIMIT, readEnglishCatalog, readMainCatalogs, removedBreakdown, renderReadme,
 } from './build.mjs';
+import { prepareToolRoot, writeOrcaFixture } from './test-fixture.mjs';
 
 // Upstream release files are untrusted. Neither the renderer i18n bundle nor the old
 // en-*.js / ja-*.js chunks may ever be evaluated next to the DeepL/Gemini keys.
@@ -385,4 +387,46 @@ test('too many built-in values without Japanese stops the check', () => {
   assert.equal(builtinJapaneseProblems(both).length, 1);
   assert.match(builtinJapaneseProblems(both)[0], /101件 > 上限 100件/);
   assert.deepEqual(builtinJapaneseProblems({ checked: 10, notJapanese: 5, englishLeft: ['a', 'b'] }), []);
+});
+
+test('build records englishLeftItems and a later build takes its PR body numbers from --report-info', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'ja-pack-build-info-test-'));
+  try {
+    prepareToolRoot(root);
+    const app = writeOrcaFixture(root, {
+      en: { 'k.left': 'Open in bot' },
+      ja: { 'k.left': 'Open in bot' },
+    });
+    fs.mkdirSync(path.join(root, 'translations'), { recursive: true });
+    fs.mkdirSync(path.join(root, 'work'), { recursive: true });
+    fs.writeFileSync(path.join(root, 'translations', 'dictionary.ja.json'), '{}\n');
+    fs.writeFileSync(path.join(root, 'translations', 'machine.ja.json'), JSON.stringify({
+      'k.left': { source: 'Open in bot', translation: '開く' },
+    }));
+    const run = (args) => execFileSync(process.execPath, args, {
+      cwd: root, encoding: 'utf8', env: { ...process.env, DEEPL_AUTH_KEY: '', GEMINI_API_KEY: '' },
+    });
+    run(['tools/build.mjs', '--orca-dir', app, '--out', '.', '--no-translate', '--pr-body', 'work/pr-body.md']);
+    const first = JSON.parse(fs.readFileSync(path.join(root, 'translations', 'build-info.json'), 'utf8'));
+    assert.equal(first.builtinJapanese.englishLeft, 1);
+    assert.deepEqual(first.builtinJapanese.englishLeftItems, [
+      { key: 'k.left', english: 'Open in bot', value: 'Open in bot' },
+    ]);
+    fs.copyFileSync(path.join(root, 'translations', 'build-info.json'),
+      path.join(root, 'work', 'first-info.json'));
+
+    // After the first build the English-left key has left the machine cache, so this rebuild's
+    // own record has no English-left entries. The PR body must still use the first build's record.
+    run(['tools/build.mjs', '--orca-dir', app, '--out', '.', '--no-translate',
+      '--report-info', 'work/first-info.json', '--pr-body', 'work/pr-body.md']);
+    const second = JSON.parse(fs.readFileSync(path.join(root, 'translations', 'build-info.json'), 'utf8'));
+    assert.equal(second.builtinJapanese.englishLeft, 0);
+    assert.deepEqual(second.builtinJapanese.englishLeftItems, []);
+    const body = fs.readFileSync(path.join(root, 'work', 'pr-body.md'), 'utf8');
+    assert.match(body, /## 英語のまま残っている言葉（1件）/);
+    assert.match(body, /\| k\.left \| Open in bot \| Open in bot \|/);
+    assert.match(body, /内蔵の日本語で足りるようになった分 1件/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
 });
