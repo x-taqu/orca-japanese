@@ -1355,5 +1355,101 @@
   "settings.sidebarSections.description": {
     "source": "Keep at least one section visible.",
     "translation": "少なくとも1つのセクションを表示したままにしてください。"
+  },
+  "auto.components.right.sidebar.AiVaultPanelControls.viewOptionsChangedAriaLabel": {
+    "source": "Session History view options ({{count}} changed from default)",
+    "translation": "セッション履歴の表示オプション（デフォルトから{{count}}件変更）"
+  },
+  "auto.components.right.sidebar.AiVaultPanelControls.viewOptionsChanged": {
+    "source": "View options ({{count}} changed)",
+    "translation": "表示オプション（{{count}}件変更）"
+  },
+  "bots.pins.removed": {
+    "source": "{{name}} unpinned",
+    "translation": "{{name}}のピン留めを解除しました"
+  },
+  "auto.components.automations.AutomationRunsDashboard.noLoadedMatches": {
+    "source": "No matches in loaded runs",
+    "translation": "読み込み済みの実行に一致する項目はありません"
+  },
+  "bots.chats.moreRuns": {
+    "source": "{{count}} more runs",
+    "translation": "ほか {{count}} 件の実行"
+  },
+  "bots.groups.noBotAsked": {
+    "source": "No bot was asked. Mention one with @Name or change Replies.",
+    "translation": "ボットが指定されていません。@Name でメンションするか、「返信」を変更してください。"
+  },
+  "sidebar.windowMenu.andMore": {
+    "source": "and {{count}} more",
+    "translation": "ほか {{count}}件"
+  },
+  "components.native-chat.fork.sourceRunsDetail": {
+    "source": "Worker questions and reports for {{runs}} stay there. To coordinate from the fork instead, ask it to run {{command}}. The fork then releases any other Run it coordinates.",
+    "translation": "{{runs}} に関するワーカーの質問やレポートは、元のチャットに残ります。代わりにフォーク側から調整するには、{{command}} を実行するよう指示してください。これにより、フォークが調整している他の「実行」はすべて解放されます。"
+  },
+  "components.native-chat.status.startingWithMcpServers": {
+    "source": "Starting {{agent}} with MCP servers: {{servers}}…",
+    "translation": "{{agent}} を MCP サーバー付きで起動中: {{servers}}…"
+  },
+  "bots.pins.also": {
+    "source": "Also pinned:",
+    "translation": "その他のピン留め:"
+  },
+  "bots.pins.position": {
+    "source": "{{name}}, {{at}} of {{count}}",
+    "translation": "{{name}}、{{count}}件中 {{at}}件目"
+  },
+  "bots.folders.hiddenByHost": {
+    "source": "The Hosts filter hides {{name}}.",
+    "translation": "「ホスト」フィルターにより、{{name}} が非表示になっています。"
+  },
+  "bots.pins.last": {
+    "source": "Last pending decision",
+    "translation": "保留中の最後の決定"
+  },
+  "auto.components.PullRequestPage.reviewChangesRequested": {
+    "source": "Changes requested",
+    "translation": "変更をリクエストしました"
+  },
+  "auto.components.PullRequestPage.reviewCommented": {
+    "source": "Review submitted",
+    "translation": "レビューを送信しました"
+  },
+  "auto.components.PullRequestPage.approveOwnUnavailable": {
+    "source": "GitHub doesn't let you approve your own pull request",
+    "translation": "GitHubでは、自分のプルリクエストを承認できません"
+  },
+  "auto.components.PullRequestPage.reviewCommentNote": {
+    "source": "Leave feedback without approving.",
+    "translation": "承認せずにフィードバックを残します。"
+  },
+  "auto.components.PullRequestPage.reviewRequestChangesNote": {
+    "source": "Feedback that must be addressed before merging.",
+    "translation": "マージ前に対応が必要なフィードバックです。"
+  },
+  "auto.components.PullRequestPage.reviewOwnVerdictUnavailable": {
+    "source": "Not available on your own pull request.",
+    "translation": "自分のプルリクエストでは利用できません。"
+  },
+  "projectViews.empty.unmatchedRepos": {
+    "source": "{{count}} items are hidden because their repositories aren't added to Orca or couldn't be matched to a GitHub remote.",
+    "translation": "リポジトリが Orca に追加されていないか、GitHub のリモートと照合できなかったため、{{count}}件の項目が非表示になっています。"
+  },
+  "workspaceSpace.status.keepFolder": {
+    "source": "Keep: folder",
+    "translation": "保持: フォルダ"
+  },
+  "components.native-chat.question.less": {
+    "source": "Less",
+    "translation": "少なく表示"
+  },
+  "native.pet.openOrca": {
+    "source": "Open Orca",
+    "translation": "Orca を開く"
+  },
+  "components.native-chat.failureWords.conversationHeldByOrcaServer": {
+    "source": "Orca's own Codex server still holds this conversation. Close your other Codex chats, wait about two minutes, then try again.",
+    "translation": "Orca 独自の Codex サーバーがこの会話をまだ保持しています。他の Codex チャットを閉じ、約2分待ってから、もう一度お試しください。"
   }
 }
