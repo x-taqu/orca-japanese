@@ -7,25 +7,9 @@
     "source": "{{count}} items",
     "translation": "{{count}}件"
   },
-  "auto.components.sidebar.AddRepoCreateStep.insideGitRepo": {
-    "source": "This location is in the Git repository {{repo}}. The project will be a separate repository nested inside it. Choose Folder to create one without its own repository.",
-    "translation": "この場所は Git リポジトリ {{repo}} 内にあります。プロジェクトは、その中にネストされた別のリポジトリとなります。「フォルダ」を選択すると、独自のリポジトリを持たないプロジェクトを作成できます。"
-  },
-  "auto.components.repo.NestedRepoScanLimitNotice.seconds": {
-    "source": "{{count}} seconds",
-    "translation": "{{count}}秒"
-  },
-  "auto.components.repo.NestedRepoScanLimitNotice.folderLevels": {
-    "source": "{{count}} folder levels",
-    "translation": "{{count}}階層のフォルダ"
-  },
-  "auto.components.repo.NestedRepoScanLimitNotice.repositories": {
-    "source": "{{count}} repositories",
-    "translation": "{{count}}個のリポジトリ"
-  },
-  "auto.components.sidebar.AddRepoNestedImportStep.foundRepositories": {
-    "source": "Found {{count}} repositories in {{path}}.",
-    "translation": "{{path}} に {{count}} 個のリポジトリが見つかりました。"
+  "auto.components.sidebar.AddWslHostFormPanel.descriptionOffline": {
+    "source": "Git, files and terminals run natively in Linux. WSL projects opened from Windows are offline until you choose Move to … host in their project menu.",
+    "translation": "Git、ファイル、およびターミナルは Linux でネイティブに実行されます。Windows から開いた WSL プロジェクトは、プロジェクトメニューで [… ホストに移動] を選択するまでオフラインの状態になります。"
   },
   "agentCliUpdate.statusCount": {
     "source": "{{count}} CLI updates",
@@ -42,10 +26,6 @@
   "agentCliUpdate.toastDone": {
     "source": "{{count}} CLIs updated",
     "translation": "{{count}}個のCLIが更新されました"
-  },
-  "components.terminalPane.TerminalContextMenu.copyId": {
-    "source": "Copy ID",
-    "translation": "IDをコピー"
   },
   "settings.agents.permissionOverridesKept": {
     "source": "{{count}} agents still use their own permission setting:",
@@ -95,10 +75,6 @@
     "source": "{{agent}}: {{settled}} of {{total}} history candidates checked",
     "translation": "{{agent}}：{{total}}件の履歴候補のうち、{{settled}}件を確認しました"
   },
-  "accounts.switchSessions.notChecked": {
-    "source": "Couldn't check for running {{agent}} sessions. Any still running stay on the previous account until you restart them.",
-    "translation": "実行中の{{agent}}セッションを確認できませんでした。実行中のセッションは、再起動するまで前のアカウントのままとなります。"
-  },
   "accounts.claude.switchSessions.body": {
     "source": "{{count}} Claude sessions are still running on {{previous}}. Restarting continues each conversation on {{next}}. Busy sessions stop their current work and restart now.",
     "translation": "{{count}}件のClaudeセッションが{{previous}}でまだ実行中です。再起動により、各会話が{{next}}で継続されます。稼働中のセッションは現在の処理を中断し、直ちに再起動します。"
@@ -123,38 +99,6 @@
     "source": "{{count}} start new conversations, because Orca doesn't know which ones they were in.",
     "translation": "{{count}}件の新しい会話が開始されます。これは、Orcaがそれらがどの会話に属していたかを認識していないためです。"
   },
-  "settings.sidebarSections.botsUnavailable": {
-    "source": "Bots are turned off.",
-    "translation": "ボットは無効になっています。"
-  },
-  "settings.sidebarSections.intro.laterTitle": {
-    "source": "Sidebar left as it was",
-    "translation": "サイドバーは以前のまま"
-  },
-  "settings.sidebarSections.intro.failed": {
-    "source": "Could not save sidebar settings. Try again.",
-    "translation": "サイドバーの設定を保存できませんでした。もう一度お試しください。"
-  },
-  "settings.sidebarSections.intro.keptDescription": {
-    "source": "You can change them anytime in Settings › Appearance.",
-    "translation": "「設定」›「外観」でいつでも変更できます。"
-  },
-  "settings.sidebarSections.hide": {
-    "source": "Hide this section",
-    "translation": "このセクションを非表示にする"
-  },
-  "settings.sidebarSections.customize": {
-    "source": "Customize sidebar",
-    "translation": "サイドバーのカスタマイズ"
-  },
-  "settings.sidebarSections.title": {
-    "source": "Sidebar sections",
-    "translation": "サイドバーセクション"
-  },
-  "settings.sidebarSections.open": {
-    "source": "Sidebar settings",
-    "translation": "サイドバーの設定"
-  },
   "auto.components.sidebar.SidebarWorkspaceOptionsMenu.optionsActiveFilters": {
     "source": "Workspace options ({{count}} filters active)",
     "translation": "ワークスペースオプション（{{count}}個のフィルターが有効）"
@@ -162,22 +106,6 @@
   "auto.components.sidebar.SidebarWorkspaceOptionsMenu.optionsFilterCount": {
     "source": "Workspace options ({{count}} filters)",
     "translation": "ワークスペースオプション ({{count}}個のフィルター)"
-  },
-  "bots.pins.saveFailed": {
-    "source": "Could not save pins on this device.",
-    "translation": "このデバイスにピンを保存できませんでした。"
-  },
-  "sidebar.sourceControl.toggle": {
-    "source": "source-control",
-    "translation": "source-control"
-  },
-  "sidebar.checks.toggle": {
-    "source": "checks",
-    "translation": "checks"
-  },
-  "sidebar.ports.toggle": {
-    "source": "ports",
-    "translation": "ports"
   },
   "bots.panel.showNeedYou": {
     "source": "Show panel · {{count}} need you",
@@ -190,6 +118,18 @@
   "auto.components.sidebar.worktreeCardModel.sparsePreviewMore": {
     "source": "{{preview}}, +{{count}} more",
     "translation": "{{preview}}、さらに +{{count}} 件"
+  },
+  "sidebar.sourceControl.toggle": {
+    "source": "source-control",
+    "translation": "source-control"
+  },
+  "sidebar.checks.toggle": {
+    "source": "checks",
+    "translation": "checks"
+  },
+  "sidebar.ports.toggle": {
+    "source": "ports",
+    "translation": "ports"
   },
   "auto.components.artifacts.ArtifactListSelectionBar.selected": {
     "source": "{{count}} selected",
@@ -235,10 +175,6 @@
     "source": "{{count}} runs · {{completed}} completed",
     "translation": "{{count}}回の実行 · {{completed}}回完了"
   },
-  "auto.components.automations.AutomationRunsDashboard.loadMore": {
-    "source": "Load more runs",
-    "translation": "実行をさらに読み込む"
-  },
   "auto.components.automations.AutomationRunsDashboard.historyUnavailable": {
     "source": "Run history is unavailable for {{count}} automations. Counts include available history only.",
     "translation": "{{count}}件のオートメーションについては、実行履歴が利用できません。件数には、利用可能な履歴のみが含まれています。"
@@ -267,14 +203,6 @@
     "source": "Cancel {{count}} stale items?",
     "translation": "{{count}}件の期限切れアイテムをキャンセルしますか？"
   },
-  "bots.items.group.showFewer": {
-    "source": "Show fewer",
-    "translation": "表示数を減らす"
-  },
-  "bots.avatar.generate.readyFor": {
-    "source": "New picture ready for {{name}}",
-    "translation": "{{name}} 用の新しい画像が準備できました"
-  },
   "bots.chats.moreMatches": {
     "source": "{{count}} more matches. Search for more of a name to narrow it.",
     "translation": "{{count}}件の検索結果があります。名前をさらに指定して絞り込んでください。"
@@ -294,10 +222,6 @@
   "bots.items.snooze.inHours": {
     "source": "In {{count}} hours",
     "translation": "{{count}}時間後"
-  },
-  "bots.items.comment.replyingToSelected": {
-    "source": "“Replying to” selected. Press Backspace again to hide it.",
-    "translation": "「返信先」が選択されています。もう一度Backspaceキーを押すと非表示になります。"
   },
   "bots.windowMenu.openCountInNewWindow": {
     "source": "Open {{count}} Bots in New Window",
@@ -322,14 +246,6 @@
   "bots.batchMenu.deleteCount": {
     "source": "Delete {{count}} Bots…",
     "translation": "{{count}}個のボットを削除…"
-  },
-  "bots.avatar.generate.checking": {
-    "source": "Checking…",
-    "translation": "確認中…"
-  },
-  "bots.avatar.generate.discard": {
-    "source": "Discard",
-    "translation": "破棄"
   },
   "bots.settingsView.youAndOthers": {
     "source": "You and {{count}} others",
@@ -362,6 +278,26 @@
   "bots.palette.upNext": {
     "source": "{{count}} new suggestions",
     "translation": "{{count}}件の新しい候補"
+  },
+  "auto.components.right.sidebar.checks.panel.content.commentLaunchStillFinishing": {
+    "source": "Still finishing the previous comment launch.",
+    "translation": "前のコメントの起動がまだ完了していません。"
+  },
+  "auto.components.right.sidebar.checks.panel.content.commentsStillLoading": {
+    "source": "Comments are still loading.",
+    "translation": "コメントの読み込み中です。"
+  },
+  "auto.components.right.sidebar.checks.panel.content.openGitHubPrBeforeResolvingComments": {
+    "source": "Open a GitHub PR before resolving comments.",
+    "translation": "コメントを解決する前に、GitHub PR を開いてください。"
+  },
+  "auto.components.right.sidebar.checks.panel.content.openGitLabMrBeforeResolvingComments": {
+    "source": "Open a GitLab MR before resolving comments.",
+    "translation": "コメントを解決する前に、GitLab MR を開いてください。"
+  },
+  "auto.components.right.sidebar.checks.panel.content.openReviewBeforeAiAction": {
+    "source": "Open a PR or MR before launching an AI action.",
+    "translation": "AI アクションを実行する前に、PR または MR を開いてください。"
   },
   "auto.components.right.sidebar.github.pr.stack.merge.mergeThroughLabel": {
     "source": "Merge through #{{pr}} · {{count}} PRs",
@@ -427,41 +363,9 @@
     "source": "Monitoring {{count}} background tasks",
     "translation": "{{count}}件のバックグラウンドタスクを監視中"
   },
-  "auto.components.NativeChatResumeToast.groupNeedsYou": {
-    "source": "Need you · {{count}}",
-    "translation": "あなたが必要です · {{count}}"
-  },
-  "auto.components.NativeChatResumeToast.groupResuming": {
-    "source": "Resuming · {{count}}",
-    "translation": "再開中 · {{count}}"
-  },
-  "auto.components.NativeChatResumeToast.groupStopped": {
-    "source": "Stopped · {{count}}",
-    "translation": "停止中 · {{count}}"
-  },
-  "auto.components.NativeChatResumeToast.stoppedOn": {
-    "source": "{{count}} agents stopped on {{machine}}.",
-    "translation": "{{count}} 人のエージェントが {{machine}} で停止しました。"
-  },
-  "auto.components.NativeChatResumeToast.stoppedUpdate": {
-    "source": "{{count}} agents stopped when Orca updated.",
-    "translation": "Orcaの更新時に{{count}}人のエージェントが停止しました。"
-  },
-  "auto.components.NativeChatResumeToast.stoppedRestart": {
-    "source": "{{count}} agents stopped when Orca closed.",
-    "translation": "Orcaが終了した際、{{count}}人のエージェントが停止しました。"
-  },
   "auto.components.NativeChatResumeToast.resuming": {
     "source": "Resuming {{count}} agents…",
     "translation": "{{count}}人のエージェントを再開中…"
-  },
-  "auto.components.NativeChatResumeToast.failedSome": {
-    "source": "Resume failed: {{count}}/{{total}}",
-    "translation": "再開に失敗しました：{{count}}/{{total}}"
-  },
-  "auto.components.NativeChatResumeToast.resumedMany": {
-    "source": "Resumed {{count}} agents",
-    "translation": "{{count}}人のエージェントを再開しました"
   },
   "auto.components.editor.CsvViewer.rowCount": {
     "source": "{{formatted}} rows",
@@ -498,14 +402,6 @@
   "auto.components.editor.ConflictComponents.unresolvedConflicts": {
     "source": "{{count}} unresolved conflicts",
     "translation": "未解決の競合: {{count}}件"
-  },
-  "auto.components.editor.EditorPanelHeader.executableAdded": {
-    "source": "Executable bit added",
-    "translation": "実行権限が追加されました"
-  },
-  "auto.components.editor.EditorPanelHeader.executableRemoved": {
-    "source": "Executable bit removed",
-    "translation": "実行権限が削除されました"
   },
   "auto.components.right.sidebar.fileExplorerMultiDrag.moreItems": {
     "source": "+{{count}} more",
@@ -575,10 +471,6 @@
     "source": "{{count}} more hosts. Search by name to find one.",
     "translation": "{{count}}件のホストがあります。名前で検索して見つけてください。"
   },
-  "auto.store.slices.repos.actionNotLoaded": {
-    "source": "Try again. If that fails, restart Orca.",
-    "translation": "もう一度試してください。それでも失敗する場合は、Orcaを再起動してください。"
-  },
   "components.native-chat.memoryUpdated.summaryChanges": {
     "source": "{{count}} changes",
     "translation": "{{count}}件の変更"
@@ -594,90 +486,6 @@
   "components.native-chat.memoryUpdated.summaryNotesChanged": {
     "source": "{{count}} notes changed",
     "translation": "{{count}}件のメモが変更されました"
-  },
-  "sidebar.agentSummary.stateCount.waiting": {
-    "source": "{{count}} waiting",
-    "translation": "{{count}}件が待機中"
-  },
-  "sidebar.agentSummary.stateCount.blocked": {
-    "source": "{{count}} blocked",
-    "translation": "{{count}}件がブロックされました"
-  },
-  "sidebar.agentSummary.stateCount.interrupted": {
-    "source": "{{count}} interrupted",
-    "translation": "{{count}}件が中断されました"
-  },
-  "sidebar.agentSummary.stateCount.failed": {
-    "source": "{{count}} failed",
-    "translation": "{{count}}件が失敗しました"
-  },
-  "sidebar.agentSummary.stateCount.monitoring": {
-    "source": "{{count}} monitoring",
-    "translation": "{{count}}件を監視中"
-  },
-  "sidebar.agentSummary.stateCount.done": {
-    "source": "{{count}} done",
-    "translation": "{{count}}件完了"
-  },
-  "sidebar.agentSummary.stateCount.idle": {
-    "source": "{{count}} idle",
-    "translation": "{{count}}件がアイドル状態"
-  },
-  "sidebar.agentSummary.stateCount.notReporting": {
-    "source": "{{count}} not reporting",
-    "translation": "{{count}}件が報告されていません"
-  },
-  "sidebar.agentSummary.stateCount.unconfirmed": {
-    "source": "{{count}} unconfirmed",
-    "translation": "{{count}}件が未確認"
-  },
-  "sidebar.agentSummary.stateCount.needsAttention": {
-    "source": "{{count}} needs attention",
-    "translation": "{{count}}件が処理待ちです"
-  },
-  "sidebar.agentSummary.allInState.waiting": {
-    "source": "All {{count}} agents waiting",
-    "translation": "{{count}}個のエージェントすべてが待機中"
-  },
-  "sidebar.agentSummary.allInState.blocked": {
-    "source": "All {{count}} agents blocked",
-    "translation": "{{count}}個のエージェントすべてがブロックされました"
-  },
-  "sidebar.agentSummary.allInState.interrupted": {
-    "source": "All {{count}} agents interrupted",
-    "translation": "{{count}}個のエージェントすべてが中断されました"
-  },
-  "sidebar.agentSummary.allInState.failed": {
-    "source": "All {{count}} agents failed",
-    "translation": "{{count}}個のエージェントすべてが失敗しました"
-  },
-  "sidebar.agentSummary.allInState.working": {
-    "source": "All {{count}} agents working",
-    "translation": "{{count}}個のエージェントすべてが処理中"
-  },
-  "sidebar.agentSummary.allInState.monitoring": {
-    "source": "All {{count}} agents monitoring",
-    "translation": "{{count}}個のエージェントすべてが監視中"
-  },
-  "sidebar.agentSummary.allInState.done": {
-    "source": "All {{count}} agents done",
-    "translation": "{{count}}個のエージェントすべてが完了しました"
-  },
-  "sidebar.agentSummary.allInState.idle": {
-    "source": "All {{count}} agents idle",
-    "translation": "{{count}}個のエージェントすべてがアイドル状態です"
-  },
-  "sidebar.agentSummary.allInState.notReporting": {
-    "source": "All {{count}} agents not reporting",
-    "translation": "{{count}}個のエージェントすべてが報告を行っていません"
-  },
-  "sidebar.agentSummary.allInState.unconfirmed": {
-    "source": "All {{count}} agents unconfirmed",
-    "translation": "{{count}}個のエージェントすべてが未確認です"
-  },
-  "sidebar.agentSummary.allInState.needsAttention": {
-    "source": "All {{count}} agents needs attention",
-    "translation": "{{count}}個のエージェントすべてに注意が必要"
   },
   "auto.components.sidebar.ImportedWorktreesVisibilityLine.hiding": {
     "source": "Hiding {{count}} discovered worktrees",
@@ -699,6 +507,14 @@
     "source": "{{count}} bytes",
     "translation": "{{count}}バイト"
   },
+  "components.native-chat.movedProjectChat.text": {
+    "source": "This project moved to the {{distro}} host, so new chats start there.",
+    "translation": "このプロジェクトは{{distro}}ホストに移動したため、新しいチャットはそこで開始されます。"
+  },
+  "components.native-chat.movedProjectChat.open": {
+    "source": "New chat there",
+    "translation": "そこで新しいチャットを開始"
+  },
   "components.native-chat.workerDock.elsewhereSpoken": {
     "source": "{{count}} workers running in other chats",
     "translation": "他のチャットで実行中のワーカー {{count}}件"
@@ -711,10 +527,6 @@
     "source": "Clear all {{count}} failed workers",
     "translation": "{{count}}件の失敗したワーカーをすべてクリア"
   },
-  "components.native-chat.fork.sourceRuns": {
-    "source": "Workers still report to the original chat",
-    "translation": "ワーカーは引き続き元のチャットに報告します"
-  },
   "components.native-chat.goal.checks": {
     "source": "{{count}} checks",
     "translation": "{{count}}件のチェック"
@@ -722,6 +534,14 @@
   "components.native-chat.mcp.status.tools": {
     "source": "{{count}} tools",
     "translation": "{{count}}のツール"
+  },
+  "components.native-chat.queuedMessages.stopCommandsWarning": {
+    "source": "This includes every command running when Codex handles the request, even ones started after you confirm. Dev servers may stop and won't restart on their own. Your message stays queued.",
+    "translation": "これには、Codex がリクエストを処理する際に実行中のすべてのコマンドが含まれます。確認後に開始されたコマンドも例外ではありません。開発用サーバーは停止する可能性があり、自動的に再起動することはありません。メッセージはキューに残ったままになります。"
+  },
+  "components.native-chat.queuedMessages.stopCommandsConfirm": {
+    "source": "Stop all commands",
+    "translation": "すべてのコマンドを停止"
   },
   "components.native-chat.queuedMessages.queuedCount": {
     "source": "{{count}} queued",
@@ -755,17 +575,9 @@
     "source": "Review {{count}} hidden worktrees in {{scope}}",
     "translation": "{{scope}} 内の非表示のワークツリー {{count}} 件を確認する"
   },
-  "workspace.sourceSearch.failed": {
-    "source": "Could not search {{value0}}.",
-    "translation": "{{value0}} を検索できませんでした。"
-  },
-  "auto.components.status.bar.PetStatusSegment.showOutsideWindow": {
-    "source": "Show outside Orca window",
-    "translation": "Orca ウィンドウの外に表示"
-  },
-  "auto.components.status.bar.PetStatusSegment.outsideUnavailable": {
-    "source": "Not on Wayland",
-    "translation": "Wayland では利用できません"
+  "components.onboarding.wslHost.title": {
+    "source": "Working in WSL?",
+    "translation": "WSL でお使いですか？"
   },
   "auto.components.status.bar.PortsStatusSegment.portsAria": {
     "source": "Ports, {{count}} workspace ports",
@@ -815,6 +627,26 @@
     "source": "Send {{count}} notes to an agent",
     "translation": "{{count}}件のメモをエージェントに送信"
   },
+  "bots.sendTask.notSent": {
+    "source": "Couldn't send this to {{bot}}. Try again.",
+    "translation": "{{bot}} に送信できませんでした。もう一度試してください。"
+  },
+  "bots.sendTask.unavailable": {
+    "source": "{{bot}} can't take this now. Pick another bot.",
+    "translation": "{{bot}}は現在これを受け付けられません。別のボットを選んでください。"
+  },
+  "bots.sendTask.title": {
+    "source": "Send to bot in a new chat",
+    "translation": "新しいチャットでボットに送信"
+  },
+  "bots.sendTask.note": {
+    "source": "What should it do?",
+    "translation": "何をさせたいですか？"
+  },
+  "bots.sendTask.send": {
+    "source": "Send",
+    "translation": "送信"
+  },
   "auto.components.settings.useWarpThemeImport.over_limit": {
     "source": "Importing these themes would exceed the {{value0}} custom terminal theme limit. Deselect {{value1}} new themes and try again.",
     "translation": "これらのテーマをインポートすると、{{value0}}個のカスタムターミナルテーマの上限を超えます。{{value1}}個の新しいテーマの選択を解除して、もう一度お試しください。"
@@ -862,14 +694,6 @@
   "auto.components.sidebar.SidebarRepositoryFilterSection.selectedProjects": {
     "source": "{{count}} projects",
     "translation": "{{count}}件のプロジェクト"
-  },
-  "settings.sidebarSections.intro.title": {
-    "source": "Make the sidebar yours",
-    "translation": "サイドバーを自分好みにカスタマイズ"
-  },
-  "settings.sidebarSections.intro.body": {
-    "source": "Show only the sections you use: Projects, Bots, or the new Threads view.",
-    "translation": "使用するセクションのみを表示: プロジェクト、ボット、または新しいスレッドビュー。"
   },
   "auto.components.skills.SkillFreshnessNudge.title": {
     "source": "{{count}} installed Orca skills are out of date",
@@ -991,65 +815,17 @@
     "source": "{{count}} teams",
     "translation": "{{count}}のチーム"
   },
-  "auto.components.PullRequestPage.reviewApproved": {
-    "source": "Pull request approved",
-    "translation": "プルリクエストが承認されました"
-  },
-  "auto.components.PullRequestPage.reviewFailed": {
-    "source": "Failed to submit review",
-    "translation": "レビューの送信に失敗しました"
-  },
-  "auto.components.PullRequestPage.reviewApprove": {
-    "source": "Approve",
-    "translation": "承認"
-  },
-  "auto.components.PullRequestPage.approvedByYou": {
-    "source": "You approved this pull request",
-    "translation": "このプルリクエストを承認しました"
-  },
-  "auto.components.PullRequestPage.approvedState": {
-    "source": "Approved",
-    "translation": "承認済み"
-  },
-  "auto.components.PullRequestPage.approveCommentPlaceholder": {
-    "source": "Leave a comment (optional)",
-    "translation": "コメントを残す（任意）"
-  },
-  "auto.components.PullRequestPage.reviewSummary": {
-    "source": "Review summary",
-    "translation": "レビューの概要"
-  },
-  "auto.components.PullRequestPage.approveSubmit": {
-    "source": "Approve pull request",
-    "translation": "プルリクエストを承認"
-  },
   "auto.components.PullRequestPage.statusChecksFailing": {
     "source": "{{count}} checks failing",
     "translation": "{{count}}件のチェックが失敗しています"
   },
-  "auto.components.PullRequestPage.reviewSubmitAction": {
-    "source": "Submit a review",
-    "translation": "レビューを送信"
+  "bots.sendTask.menu": {
+    "source": "Send to bot…",
+    "translation": "ボットに送信…"
   },
-  "auto.components.PullRequestPage.reviewComment": {
-    "source": "Comment",
-    "translation": "コメント"
-  },
-  "auto.components.PullRequestPage.reviewApproveNote": {
-    "source": "These changes can merge.",
-    "translation": "これらの変更はマージ可能です。"
-  },
-  "auto.components.PullRequestPage.reviewRequestChanges": {
-    "source": "Request changes",
-    "translation": "変更をリクエスト"
-  },
-  "auto.components.PullRequestPage.reviewPlaceholder": {
-    "source": "Leave a comment",
-    "translation": "コメントを残す"
-  },
-  "auto.components.PullRequestPage.reviewSubmit": {
-    "source": "Submit review",
-    "translation": "レビューを送信"
+  "bots.sendTask.moreWorkspaceActions": {
+    "source": "More workspace actions",
+    "translation": "その他のワークスペース操作"
   },
   "projectViews.error.tooLargeCount": {
     "source": "This view has {{count}} items — too large to render in Orca. Narrow the view's filter on GitHub.",
@@ -1103,18 +879,6 @@
     "source": "{{count}} shown",
     "translation": "{{count}}件を表示"
   },
-  "components.terminalPane.draftChanged": {
-    "source": "The pane or draft changed. Reopen the menu to try again.",
-    "translation": "ペインまたは下書きが変更されました。メニューを再度開いて、もう一度お試しください。"
-  },
-  "components.terminalPane.draftCopied": {
-    "source": "Copied draft text and any file references",
-    "translation": "下書きテキストおよびファイル参照をコピーしました"
-  },
-  "components.terminalPane.draftCopyFailed": {
-    "source": "Couldn't copy the draft",
-    "translation": "下書きをコピーできませんでした"
-  },
   "auto.components.terminal.pane.terminal.drop.handler.skippedSymlinks": {
     "source": "Skipped {{count}} symlinks.",
     "translation": "{{count}}個のシンボリックリンクをスキップしました。"
@@ -1135,14 +899,6 @@
     "source": "Uploading {{count}} files to remote…",
     "translation": "{{count}}個のファイルをリモートにアップロード中…"
   },
-  "components.native-chat.resumeInNewChat.tooltipMove": {
-    "source": "Moves the conversation to a new chat.",
-    "translation": "会話を新しいチャットに移動します。"
-  },
-  "components.native-chat.resumeInNewChat.tooltipClose": {
-    "source": "If the agent is still running, this terminal closes.",
-    "translation": "エージェントがまだ実行中の場合、このターミナルは閉じられます。"
-  },
   "terminal.codexRestart.bulkQueuedRemote": {
     "source": "Queued {{count}} remote Codex sessions to restart on {{account}} when opened.",
     "translation": "{{account}}で開かれた際に再起動するよう、{{count}}件のリモートCodexセッションがキューに登録されました。"
@@ -1155,37 +911,13 @@
     "source": "Restart {{count}} Codex sessions?",
     "translation": "{{count}}個のCodexセッションを再起動しますか？"
   },
-  "terminal.manualRecoveryBanner.title": {
-    "source": "This terminal stopped responding",
-    "translation": "この端末が応答しなくなりました"
+  "components.native-chat.hostOutage.startFailedNext": {
+    "source": "Check it in Settings → Remote Orca Servers.",
+    "translation": "「設定」→「リモート Orca サーバー」で確認してください。"
   },
-  "terminal.manualRecoveryBanner.body": {
-    "source": "Orca already reconnected it several times in the last few minutes.",
-    "translation": "Orcaはここ数分の間にすでに数回再接続を試みています。"
-  },
-  "terminal.paneMove.draftsUnavailable": {
-    "source": "This pane can only move once Orca has loaded saved chat drafts.",
-    "translation": "このペインは、Orca が保存されたチャットの下書きを読み込んだ後にのみ移動できます。"
-  },
-  "terminal.paneMove.unconfirmed": {
-    "source": "Orca couldn't confirm the pane move. Check your tabs before trying again.",
-    "translation": "Orca はペインの移動を確認できませんでした。再試行する前にタブを確認してください。"
-  },
-  "terminal.paneMove.toTabFailed": {
-    "source": "Couldn't move the pane into this tab.",
-    "translation": "このタブにペインを移動できませんでした。"
-  },
-  "auto.components.terminal.pane.TerminalProcessExitOverlay.inputClosedTitle": {
-    "source": "Terminal stopped accepting input",
-    "translation": "ターミナルが入力の受け付けを停止しました"
-  },
-  "auto.components.terminal.pane.TerminalProcessExitOverlay.inputClosedDetail": {
-    "source": "Its program may still be running, but typing no longer reaches it. Restarting ends that program and opens a new terminal here.",
-    "translation": "そのプログラムは引き続き実行されている可能性がありますが、入力はプログラムに届かなくなります。再起動すると、そのプログラムは終了し、ここに新しいターミナルが開きます。"
-  },
-  "auto.components.terminal.pane.TerminalProcessExitOverlay.dismiss": {
-    "source": "Dismiss",
-    "translation": "閉じる"
+  "components.native-chat.hostOutage.startFailedTitle": {
+    "source": "Couldn’t start {{distro}}",
+    "translation": "{{distro}} を起動できませんでした"
   },
   "auto.components.sidebar.HostSectionHeader.workspaceCount": {
     "source": "{{count}} workspaces",
@@ -1251,33 +983,13 @@
     "source": "Deleting {{count}} workspaces…",
     "translation": "{{count}}個のワークスペースを削除しています…"
   },
-  "auto.components.sidebar.WorkspaceKanbanDrawer.statusDropRefused": {
-    "source": "This status belongs to a different host.",
-    "translation": "このステータスは別のホストに属しています。"
-  },
-  "auto.components.sidebar.WorkspaceKanbanDrawer.statusDropPartiallyRefused": {
-    "source": "Some workspaces cannot use a status from another host.",
-    "translation": "一部のワークスペースでは、別のホストのステータスを使用できません。"
-  },
   "auto.components.sidebar.WorkspaceKanbanSearchField.workspacesMatch": {
     "source": "{{matchCount}} of {{count}} workspaces match",
     "translation": "{{count}}個のワークスペースのうち、{{matchCount}}個が一致しました"
   },
-  "auto.components.sidebar.WorkspaceKanbanSettingsMenu.hostManagedStatuses": {
-    "source": "Host-managed statuses",
-    "translation": "ホスト管理ステータス"
-  },
-  "auto.components.sidebar.WorkspaceKanbanSettingsMenu.hostManagedStatusesReadOnly": {
-    "source": "Read-only here. Edit these statuses on their paired hosts.",
-    "translation": "ここでは読み取り専用です。これらのステータスは、対応するホストで編集してください。"
-  },
   "auto.components.sidebar.WorkspaceKanbanDrawerHeader.selectedCount": {
     "source": "{{count}} selected",
     "translation": "{{count}}件が選択されています"
-  },
-  "auto.components.sidebar.WorkspaceKanbanStatusLane.hostManagedReadOnly": {
-    "source": "Read-only here. Edit this status on the paired host.",
-    "translation": "ここは読み取り専用です。このステータスはペアリングされたホストで編集してください。"
   },
   "auto.components.status.bar.WorkspaceSpaceManagerPanel.removedFromSpace": {
     "source": "{{count}} workspaces removed from Space.",
@@ -1315,10 +1027,6 @@
     "source": "{{count}} open files",
     "translation": "開いているファイル {{count}}件"
   },
-  "workspaceSpace.delete.folder": {
-    "source": "Folder projects are protected.",
-    "translation": "フォルダプロジェクトは保護されています。"
-  },
   "auto.components.status.bar.workspaceSpaceDecision.browserTabsOpen": {
     "source": "{{count}} browser tabs open",
     "translation": "{{count}}個のブラウザタブが開いています"
@@ -1338,18 +1046,6 @@
   "sidebar.windowMenu.openCountInNewWindow": {
     "source": "Open {{count}} Workspaces in New Window",
     "translation": "{{count}}個のワークスペースを新しいウィンドウで開く"
-  },
-  "auto.components.worktree.creation.WorktreeCreationPanel.openInTerminal": {
-    "source": "Opening {{agent}} in Terminal",
-    "translation": "ターミナルで {{agent}} を開いています"
-  },
-  "auto.components.worktree.creation.WorktreeCreationPanel.queueInChat": {
-    "source": "Queue messages while you wait.",
-    "translation": "待機中にメッセージをキューに追加してください。"
-  },
-  "auto.components.worktree.creation.WorktreeCreationPanel.switchToChat": {
-    "source": "Switch to Chat",
-    "translation": "チャットに切り替える"
   },
   "bots.palette.scopedStatus": {
     "source": "Showing only bots. {{count}} results found.",
@@ -1371,10 +1067,6 @@
     "source": "{{remaining}} of {{count}} contained projects remained after deleting the group.",
     "translation": "グループを削除した後、{{count}}個のプロジェクトのうち{{remaining}}個が残りました。"
   },
-  "sidebar.workspaceChangeNotSaved": {
-    "source": "Couldn't save the change. Try again.",
-    "translation": "変更を保存できませんでした。もう一度お試しください。"
-  },
   "workspace.links.linkedCount": {
     "source": "{{count}} linked",
     "translation": "{{count}}件のリンク"
@@ -1383,33 +1075,17 @@
     "source": "Search {{count}} worktrees…",
     "translation": "{{count}}個のワークツリーを検索中…"
   },
-  "wslMove.scopeRefused.outsideWorkspaceTabsMore": {
-    "source": "It has open tabs in folders this distro can’t reach ({{paths}} and {{more}} more). Mount their drives in WSL, or close the terminals, files and browser tabs in those workspaces, then Check again. Chats can stay open.",
-    "translation": "このディストリビューションがアクセスできないフォルダ（{{paths}}および{{more}}など）に開いているタブがあります。WSLでそれらのドライブをマウントするか、該当するワークスペース内のターミナル、ファイル、ブラウザのタブを閉じてから、再度「チェック」を実行してください。チャットは開いたままにしておいても構いません。"
+  "wslDriveRuntimeAsk.global.existingKeep": {
+    "source": "Existing projects keep the runtime they use now.",
+    "translation": "既存のプロジェクトは、現在使用しているランタイムを維持します。"
   },
-  "wslMove.scopeRefused.outsideWorkspaceTabs": {
-    "source": "It has open tabs in a folder this distro can’t reach ({{paths}}). Mount its drive in WSL, or close the terminals, files and browser tabs there, then Check again. Chats can stay open.",
-    "translation": "このディストリビューションがアクセスできないフォルダ（{{paths}}）に開いているタブがあります。WSL内でそのドライブをマウントするか、その場所にあるターミナル、ファイル、ブラウザのタブを閉じてから、再度「チェック」を実行してください。チャットは開いたままにしておいても構いません。"
+  "wslMove.keptEdits.title": {
+    "source": "Found {{count}} unsaved edits",
+    "translation": "{{count}}件の未保存の編集が見つかりました"
   },
-  "accounts.claude.switchSessions.switchedElsewhere": {
-    "source": "Switched from {{previous}} to {{next}} on the command line or another device.",
-    "translation": "コマンドラインまたは別のデバイスで、{{previous}} から {{next}} に切り替えました。"
-  },
-  "accounts.claude.switchSessions.heldUnsentOne": {
-    "source": "1 session may have unsent text and stayed on {{previous}}.",
-    "translation": "1つのセッションに未送信のテキストがあり、{{previous}}に残っている可能性があります。"
-  },
-  "accounts.claude.switchSessions.heldUnsentOther": {
-    "source": "{{count}} sessions may have unsent text and stayed on {{previous}}.",
-    "translation": "{{count}}件のセッションに未送信のテキストがあり、{{previous}}の状態のままになっている可能性があります。"
-  },
-  "accounts.heldForUnsentText.title": {
-    "source": "{{agent}} wasn't moved to the new account",
-    "translation": "{{agent}}は新しいアカウントに移動されませんでした"
-  },
-  "accounts.heldForUnsentText.description": {
-    "source": "Its prompt in {{workspace}} may have unsent text.",
-    "translation": "{{workspace}}内のそのプロンプトに、未送信のテキストが含まれている可能性があります。"
+  "wslMove.keptEdits.handedOver": {
+    "source": "{{count}} edits are now in their own workspace on the WSL host. If you don’t see them there, restart Orca.",
+    "translation": "{{count}}件の編集内容が、WSLホスト上の独自のワークスペースに配置されました。そこに表示されない場合は、Orcaを再起動してください。"
   },
   "auto.components.activity.clearCompleted.cleared": {
     "source": "Cleared {{count}} completed agents",
@@ -1423,6 +1099,10 @@
     "source": "Activity options ({{count}} filters)",
     "translation": "アクティビティのオプション（{{count}}個のフィルター）"
   },
+  "settings.agents.runtimeWhere": {
+    "source": "Choose where Orca looks for agents and starts them.",
+    "translation": "Orca がエージェントを検索して起動する場所を選択してください。"
+  },
   "auto.components.status.bar.StatusBar.claudeResetKindFull": {
     "source": "full resets",
     "translation": "完全リセット"
@@ -1434,18 +1114,6 @@
   "auto.components.tab.bar.nativeChatCliFork.queuedPromptsDescription": {
     "source": "This chat has {{count}} queued prompts. Terminal sessions can't carry over Orca's prompt queue — they stay in the chat and may still run there.",
     "translation": "このチャットには{{count}}件のプロンプトがキューに入っています。ターミナルセッションでは、Orcaのプロンプトキューを引き継ぐことはできません。プロンプトはチャットに残り、そこで実行される可能性があります。"
-  },
-  "links.openRequestFailed": {
-    "source": "Orca couldn't open that. Try again.",
-    "translation": "Orca はそのファイルを開くことができませんでした。もう一度試してください。"
-  },
-  "worktree.archiveWarning.checkoutOnly": {
-    "source": "Archive script didn't run: only the deleted checkout's orca.yaml had it.",
-    "translation": "アーカイブスクリプトは実行されませんでした。削除されたチェックアウトの orca.yaml ファイルにのみ記述されていました。"
-  },
-  "worktree.archiveWarning.checkoutOnlyHowToRun": {
-    "source": "Save the same command in Project Settings › Hooks to run it before the next deletion.",
-    "translation": "次回の削除前にこのコマンドを実行するには、「プロジェクト設定」›「フック」に同じコマンドを保存してください。"
   },
   "auto.components.status.bar.RemoteServerUpdateStatusSegment.failedCount": {
     "source": "{{count}} server updates failed",
@@ -1463,37 +1131,37 @@
     "source": "Updating {{count}} skills…",
     "translation": "{{count}}個のスキルを更新中…"
   },
-  "automations.runFailures.precheckExitLine": {
-    "source": "Exit {{exitCode}} · {{line}}",
-    "translation": "終了 {{exitCode}} · {{line}}"
-  },
   "automations.botEvents.unnamed.linearProject": {
     "source": "{{count}} Linear projects",
     "translation": "{{count}}件のLinearプロジェクト"
   },
-  "components.native-chat.cardKindHidden.behaviorSettingsLink": {
-    "source": "Settings > Chat UI > Behavior",
-    "translation": "設定 > チャット UI > 動作"
+  "settings.bots.tidyUp.readChats": {
+    "source": "read {{count}} chats",
+    "translation": "{{count}}件のチャットを読み込みました"
   },
-  "components.native-chat.cardKindHidden.behaviorFailed": {
-    "source": "Couldn't save that. You can turn it off in Settings > Chat UI > Behavior.",
-    "translation": "保存できませんでした。[設定] > [チャット UI] > [動作] でこの機能をオフにできます。"
+  "settings.bots.tidyUp.merged": {
+    "source": "Merged {{count}} repeated lines",
+    "translation": "{{count}}行の重複行を統合しました"
   },
-  "components.native-chat.githubPeek.bareReferencesStopped": {
-    "source": "Orca won't link numbers like #123 anymore",
-    "translation": "Orca は、#123 のような数字へのリンクを生成しなくなりました"
+  "settings.bots.tidyUp.filed": {
+    "source": "Filed {{count}} lines into memory/{{topic}}.md",
+    "translation": "{{count}}行を memory/{{topic}}.md に保存しました"
   },
-  "components.native-chat.githubPeek.stopLinkingBareReferences": {
-    "source": "Stop showing this preview for numbers like #123",
-    "translation": "#123 のような数字のプレビュー表示を停止する"
+  "settings.bots.tidyUp.moved": {
+    "source": "Moved {{count}} old lines to memory/archive.md",
+    "translation": "{{count}}行の古い行を memory/archive.md に移動しました"
   },
-  "bots.tools.signInFailure.privateSignInServer": {
-    "source": "This app’s sign-in server, {{origin}}, is on a private address. Orca blocks that for an app on a public address.",
-    "translation": "このアプリのサインインサーバー（{{origin}}）はプライベートアドレスにあります。Orca は、パブリックアドレス上のアプリに対してこれをブロックします。"
+  "settings.bots.tidyUp.learnedCount": {
+    "source": "Learned {{count}} things",
+    "translation": "{{count}}件を学習しました"
   },
-  "bots.tools.signInFailure.noKeyring": {
-    "source": "This computer has no system keyring, so Orca can’t save a sign-in here.",
-    "translation": "このコンピュータにはシステムキーリングがないため、Orca はこのコンピュータにログイン情報を保存できません。"
+  "settings.bots.tidyUp.fromChatsAt": {
+    "source": "From {{count}} chats · {{at}}",
+    "translation": "{{count}}件のチャットから · {{at}}"
+  },
+  "settings.bots.tidyUp.alsoTidied": {
+    "source": "Also tidied {{count}} lines",
+    "translation": "また、{{count}}行を整理しました"
   },
   "auto.lib.browser.cookie.import.toast.undecryptableUnrecognizedReason": {
     "source": "{{value0}} cookies could not be decrypted and were skipped for a reason this version of Orca does not recognize. Update Orca to see the details, then try the import again.",
@@ -1543,10 +1211,6 @@
     "source": "{{count}} pages imported",
     "translation": "{{count}}ページがインポートされました"
   },
-  "browser.import.detectFailed": {
-    "source": "Couldn't look for installed browsers.",
-    "translation": "インストール済みのブラウザを検索できませんでした。"
-  },
   "browser.import.fileImported": {
     "source": "Imported {{count}} cookies from file.",
     "translation": "ファイルから{{count}}個のクッキーをインポートしました。"
@@ -1595,21 +1259,105 @@
     "source": "Imported {{countLabel}} cookies",
     "translation": "{{countLabel}}個のクッキーをインポートしました"
   },
+  "auto.components.editor.HtmlDocPreview.networkBlockedNotice": {
+    "source": "Blocked {{count}} requests to {{hosts}}. Previews load only workspace files, so parts of this page may not work.",
+    "translation": "{{hosts}} への{{count}}件のリクエストをブロックしました。プレビューではワークスペース内のファイルのみが読み込まれるため、このページの一部が正常に機能しない可能性があります。"
+  },
+  "auto.components.editor.HtmlDocPreview.openInSystemBrowser": {
+    "source": "Open in system browser",
+    "translation": "システムブラウザで開く"
+  },
   "auto.components.dashboard.DashboardAgentRow.dispatchedAgents": {
     "source": "{{agentType}} - dispatched {{count}} agents",
     "translation": "{{agentType}} - {{count}}人のエージェントを割り当てました"
   },
+  "sidebar.agentSummary.stateCount.waiting": {
+    "source": "{{count}} waiting",
+    "translation": "{{count}}件が待機中"
+  },
+  "sidebar.agentSummary.stateCount.blocked": {
+    "source": "{{count}} blocked",
+    "translation": "{{count}}件がブロックされました"
+  },
+  "sidebar.agentSummary.stateCount.interrupted": {
+    "source": "{{count}} interrupted",
+    "translation": "{{count}}件が中断されました"
+  },
+  "sidebar.agentSummary.stateCount.failed": {
+    "source": "{{count}} failed",
+    "translation": "{{count}}件が失敗しました"
+  },
+  "sidebar.agentSummary.stateCount.monitoring": {
+    "source": "{{count}} monitoring",
+    "translation": "{{count}}件を監視中"
+  },
+  "sidebar.agentSummary.stateCount.done": {
+    "source": "{{count}} done",
+    "translation": "{{count}}件完了"
+  },
+  "sidebar.agentSummary.stateCount.idle": {
+    "source": "{{count}} idle",
+    "translation": "{{count}}件がアイドル状態"
+  },
+  "sidebar.agentSummary.stateCount.notReporting": {
+    "source": "{{count}} not reporting",
+    "translation": "{{count}}件が報告されていません"
+  },
+  "sidebar.agentSummary.stateCount.unconfirmed": {
+    "source": "{{count}} unconfirmed",
+    "translation": "{{count}}件が未確認"
+  },
+  "sidebar.agentSummary.stateCount.needsAttention": {
+    "source": "{{count}} needs attention",
+    "translation": "{{count}}件が処理待ちです"
+  },
+  "sidebar.agentSummary.allInState.waiting": {
+    "source": "All {{count}} agents waiting",
+    "translation": "{{count}}個のエージェントすべてが待機中"
+  },
+  "sidebar.agentSummary.allInState.blocked": {
+    "source": "All {{count}} agents blocked",
+    "translation": "{{count}}個のエージェントすべてがブロックされました"
+  },
+  "sidebar.agentSummary.allInState.interrupted": {
+    "source": "All {{count}} agents interrupted",
+    "translation": "{{count}}個のエージェントすべてが中断されました"
+  },
+  "sidebar.agentSummary.allInState.failed": {
+    "source": "All {{count}} agents failed",
+    "translation": "{{count}}個のエージェントすべてが失敗しました"
+  },
+  "sidebar.agentSummary.allInState.working": {
+    "source": "All {{count}} agents working",
+    "translation": "{{count}}個のエージェントすべてが処理中"
+  },
+  "sidebar.agentSummary.allInState.monitoring": {
+    "source": "All {{count}} agents monitoring",
+    "translation": "{{count}}個のエージェントすべてが監視中"
+  },
+  "sidebar.agentSummary.allInState.done": {
+    "source": "All {{count}} agents done",
+    "translation": "{{count}}個のエージェントすべてが完了しました"
+  },
+  "sidebar.agentSummary.allInState.idle": {
+    "source": "All {{count}} agents idle",
+    "translation": "{{count}}個のエージェントすべてがアイドル状態です"
+  },
+  "sidebar.agentSummary.allInState.notReporting": {
+    "source": "All {{count}} agents not reporting",
+    "translation": "{{count}}個のエージェントすべてが報告を行っていません"
+  },
+  "sidebar.agentSummary.allInState.unconfirmed": {
+    "source": "All {{count}} agents unconfirmed",
+    "translation": "{{count}}個のエージェントすべてが未確認です"
+  },
+  "sidebar.agentSummary.allInState.needsAttention": {
+    "source": "All {{count}} agents needs attention",
+    "translation": "{{count}}個のエージェントすべてに注意が必要"
+  },
   "sidebar.agentSummary.agentCount": {
     "source": "{{count}} agents",
     "translation": "{{count}}個のエージェント"
-  },
-  "components.settings.nativeChat.bareGitHubReferencesTitle": {
-    "source": "Link #123 to GitHub in chat",
-    "translation": "チャット内で GitHub のリンク #123 を表示"
-  },
-  "components.settings.nativeChat.bareGitHubReferencesCopy": {
-    "source": "Open the project's issues and pull requests. owner/repo#123 and full URLs always stay linked.",
-    "translation": "プロジェクトのイシューとプルリクエストを開きます。owner/repo#123 および完全な URL は常にリンクされたままになります。"
   },
   "auto.components.right.sidebar.checks.panel.content.passingCount": {
     "source": "{{count}} passing",
@@ -1627,38 +1375,6 @@
     "source": "{{count}} unresolved",
     "translation": "未解決の {{count}} 件"
   },
-  "github.hiddenComment.abuse": {
-    "source": "Comment by {{author}} marked as abuse",
-    "translation": "{{author}} によるコメントが「不正利用」としてマークされました"
-  },
-  "github.hiddenComment.duplicate": {
-    "source": "Comment by {{author}} marked as duplicate",
-    "translation": "{{author}} によるコメントが重複としてマークされました"
-  },
-  "github.hiddenComment.lowQuality": {
-    "source": "Comment by {{author}} marked as low quality",
-    "translation": "{{author}} によるコメントが低品質としてマークされました"
-  },
-  "github.hiddenComment.offTopic": {
-    "source": "Comment by {{author}} marked as off-topic",
-    "translation": "{{author}} によるコメントが「トピック外」としてマークされました"
-  },
-  "github.hiddenComment.outdated": {
-    "source": "Comment by {{author}} marked as outdated",
-    "translation": "{{author}} によるコメントが「古くなった」としてマークされました"
-  },
-  "github.hiddenComment.resolved": {
-    "source": "Comment by {{author}} marked as resolved",
-    "translation": "{{author}} によるコメントが「解決済み」としてマークされました"
-  },
-  "github.hiddenComment.spam": {
-    "source": "Comment by {{author}} marked as spam",
-    "translation": "{{author}} によるコメントがスパムとしてマークされました"
-  },
-  "github.hiddenComment.hidden": {
-    "source": "Hidden comment by {{author}}",
-    "translation": "{{author}} によるコメントが非表示になりました"
-  },
   "auto.components.GitHubItemDialog.reactionCount": {
     "source": "{{count}} {{reaction}} reactions",
     "translation": "{{count}}件の{{reaction}}リアクション"
@@ -1666,6 +1382,14 @@
   "components.workspace.delete.unsavedEdits.closedToast": {
     "source": "Closed {{count}} files with unsaved edits from {{workspace}}",
     "translation": "{{workspace}} から、未保存の編集内容を含む {{count}} 個のファイルを閉じました"
+  },
+  "auto.components.right.sidebar.source.control.branch.line.total.chip.additions": {
+    "source": "{{count}} additions",
+    "translation": "{{count}}件の追加"
+  },
+  "auto.components.right.sidebar.source.control.branch.line.total.chip.deletions": {
+    "source": "{{count}} deletions",
+    "translation": "{{count}}件の削除"
   },
   "languages.pluginsDisabledCount": {
     "source": "{{count}} community translations need plugins turned on.",
@@ -1706,6 +1430,14 @@
   "auto.components.right.sidebar.SourceControl.conflictCount": {
     "source": "{{count}} conflicts",
     "translation": "{{count}}件の競合"
+  },
+  "auto.components.right.sidebar.SourceControl.pushRecovery.kindLint": {
+    "source": "Lint",
+    "translation": "Lint"
+  },
+  "auto.components.right.sidebar.SourceControl.pushRecovery.kindHook": {
+    "source": "Hook",
+    "translation": "フック"
   },
   "auto.components.right.sidebar.SourceControl.branchFilesChangedVsBase": {
     "source": "{{count}} files changed vs {{ref}}",
@@ -1767,10 +1499,6 @@
     "source": "Added {{count}} projects to {{group}}",
     "translation": "{{count}}個のプロジェクトを{{group}}に追加しました"
   },
-  "auto.components.settings.BaseRefPicker.followingReviewBase": {
-    "source": "Following this branch's PR or MR",
-    "translation": "このブランチの PR または MR を追跡中"
-  },
   "auto.components.status.bar.StatusBar.rateLimitResetsUnsupportedWsl": {
     "source": "{{count}} resets available · not in WSL yet",
     "translation": "{{count}}回のリセットが可能 · WSLにはまだ実装されていません"
@@ -1791,14 +1519,6 @@
     "source": "{{count}} resets available",
     "translation": "利用可能なリセット回数：{{count}}回"
   },
-  "resetUndo.message": {
-    "source": "{{setting}} reset to default",
-    "translation": "{{setting}}をデフォルトにリセット"
-  },
-  "resetUndo.undo": {
-    "source": "Undo",
-    "translation": "元に戻す"
-  },
   "settings.uninstall.hookTargets.agents": {
     "source": "{{count}} agents",
     "translation": "{{count}}個のエージェント"
@@ -1815,17 +1535,9 @@
     "source": "Mistral Vibe",
     "translation": "Mistral Vibe"
   },
-  "accounts.claude.systemDefaultSignInHelp": {
-    "source": "Run claude auth login in a new terminal on {{value0}}, then refresh usage.",
-    "translation": "{{value0}} の新しいターミナルで `claude auth login` を実行し、その後、使用状況を更新してください。"
-  },
   "auto.components.settings.AccountsPane.37b4b4a3f7": {
     "source": "__Host-console_session=…",
     "translation": "__Host-console_session=…"
-  },
-  "auto.components.settings.AccountsPane.d5267cce63": {
-    "source": "). The older auth cookie alone is not enough. OpenCode Go auth is web-based and shared across Windows and WSL terminals.",
-    "translation": "）。以前の認証クッキーだけでは不十分です。OpenCode Go の認証は Web ベースであり、Windows および WSL ターミナル間で共有されます。"
   },
   "auto.components.settings.computerUseSummary.permissionsRequired": {
     "source": "{{value0}} permissions required before agents can operate app windows.",
@@ -1851,33 +1563,9 @@
     "source": "Imported {{count}} passwords",
     "translation": "{{count}}件のパスワードをインポートしました"
   },
-  "settings.terminal.manageSessions.olderHostsStopped": {
-    "source": "Stopped all sessions on older hosts.",
-    "translation": "古いホスト上のすべてのセッションを停止しました。"
-  },
-  "settings.terminal.manageSessions.olderHostsRemaining": {
-    "source": "Some sessions on older hosts may still be running.",
-    "translation": "古いホスト上の一部のセッションは、引き続き実行されている可能性があります。"
-  },
-  "settings.terminal.manageSessions.hostStarted": {
-    "source": "Host started {{when}}",
-    "translation": "ホストが{{when}}に起動しました"
-  },
-  "settings.terminal.manageSessions.olderHosts": {
-    "source": "On older terminal hosts, kept from before an update",
-    "translation": "更新前に保持されていた古いターミナルホスト上"
-  },
-  "settings.terminal.manageSessions.stopAllOlderHosts": {
-    "source": "Stop all on older hosts",
-    "translation": "古いホスト上のすべてを停止"
-  },
-  "settings.terminal.manageSessions.currentHost": {
-    "source": "On the current terminal host",
-    "translation": "現在のターミナルホスト上で"
-  },
-  "settings.terminal.manageSessions.olderHostsStopFailed": {
-    "source": "Couldn’t stop sessions on older hosts.",
-    "translation": "古いホスト上のセッションを停止できませんでした。"
+  "settings.terminal.windows.wslHostNote": {
+    "source": "To work in WSL, use a project on a WSL host.",
+    "translation": "WSL で作業するには、WSL ホスト上のプロジェクトを使用してください。"
   },
   "stats.usageBreakdown.sessions": {
     "source": "{{count}} sessions",
@@ -1890,6 +1578,10 @@
   "stats.usageBreakdown.events": {
     "source": "{{count}} events",
     "translation": "{{count}}件のイベント"
+  },
+  "auto.components.stats.share.card.utils.throughDate": {
+    "source": "Through {{date}}",
+    "translation": "{{date}}まで"
   },
   "auto.components.stats.usage.overview.sections.sessionCount": {
     "source": "{{formatted}} sessions",
@@ -1907,14 +1599,6 @@
     "source": "{{formatted}} sessions",
     "translation": "{{formatted}}セッション"
   },
-  "components.settings.nativeChat.promptSuggestionsPredictorDisabledRemoteNote": {
-    "source": "{{agent}} is disabled on {{host}}. Sidecar suggestions are paused until you re-enable it or pick another predictor.",
-    "translation": "{{agent}}は{{host}}で無効になっています。再有効化するか、別の予測モデルを選択するまで、サイドカーの提案は一時停止されます。"
-  },
-  "components.settings.nativeChat.promptSuggestionsPredictorDisabledNote": {
-    "source": "{{agent}} is disabled. Sidecar suggestions are paused until you re-enable it or pick another predictor.",
-    "translation": "{{agent}}が無効になっています。再有効化するか、別の予測モデルを選択するまで、サイドカーの提案は一時停止されます。"
-  },
   "settings.mcp.serverCount": {
     "source": "{{count}} servers",
     "translation": "{{count}}台のサーバー"
@@ -1926,6 +1610,10 @@
   "settings.project.members.refreshAdded": {
     "source": "Added {{count}} repositories from folder",
     "translation": "フォルダから{{count}}個のリポジトリを追加しました"
+  },
+  "settings.repository.projectRuntimeWhere": {
+    "source": "Choose where this project’s terminals and agents run.",
+    "translation": "このプロジェクトのターミナルおよびエージェントの実行場所を選択します。"
   },
   "settings.project.header.folderCount": {
     "source": "{{count}} folders",
@@ -1947,9 +1635,9 @@
     "source": "{{count}} hosts",
     "translation": "{{count}}件のホスト"
   },
-  "settings.general.settingsFile.footer": {
-    "source": "Portable preferences are saved in <path />.",
-    "translation": "ポータブル設定は <path /> に保存されます。"
+  "auto.components.settings.SshRestoreRemovedHosts.titleCount": {
+    "source": "Restore {{count}} removed hosts?",
+    "translation": "{{count}}件の削除されたホストを復元しますか？"
   },
   "auto.components.skills.SkillFreshnessUpdateDialog.updated": {
     "source": "Updated {{count}} skills",
@@ -1987,6 +1675,14 @@
     "source": "Force push {{count}} branch commits with lease and set an upstream if needed.",
     "translation": "リースを設定して{{count}}件のブランチコミットを強制プッシュし、必要に応じてアップストリームを設定します。"
   },
+  "sourceControl.remoteError.networkError": {
+    "source": "Network error. Check your connection.",
+    "translation": "ネットワークエラーが発生しました。接続状態を確認してください。"
+  },
+  "sourceControl.remoteError.noUpstream": {
+    "source": "Branch has no upstream. Publish the branch first.",
+    "translation": "ブランチにアップストリームがありません。まずブランチを公開してください。"
+  },
   "auto.components.sidebar.sidebarHostOptions.visibleHosts": {
     "source": "{{count}} hosts",
     "translation": "{{count}}台のホスト"
@@ -1994,10 +1690,6 @@
   "auto.components.settings.sshHostServer.automationsLeftDisabled": {
     "source": "This host’s Orca server took over {{count}} automations but couldn’t turn them back on. Turn them on in Automations.",
     "translation": "このホストのOrcaサーバーは{{count}}件のオートメーションを引き継ぎましたが、それらを再有効化できませんでした。「オートメーション」で有効にしてください。"
-  },
-  "auto.components.settings.sshHostServer.runtimeMissingLibrary": {
-    "source": "This host is missing a system library that Orca’s server needs, usually libstdc++. Install it on the host (Alpine: apk add libstdc++; Debian or Ubuntu: apt install libstdc++6), then connect again.",
-    "translation": "このホストには、Orca サーバーが必要とするシステムライブラリ（通常は libstdc++）が欠けています。ホストにインストールしてください（Alpine: apk add libstdc++; Debian または Ubuntu: apt install libstdc++6）。その後、再度接続してください。"
   },
   "components.native-chat.tool.runLiveRead": {
     "source": "Reading {{count}} files",
@@ -2091,46 +1783,6 @@
     "source": "{{count}} tool calls",
     "translation": "{{count}}回のツール呼び出し"
   },
-  "components.native-chat.piGoal.status.paused": {
-    "source": "paused",
-    "translation": "一時停止中"
-  },
-  "components.native-chat.piGoal.status.resumed": {
-    "source": "resumed",
-    "translation": "再開"
-  },
-  "components.native-chat.piGoal.status.cleared": {
-    "source": "cleared",
-    "translation": "クリア済み"
-  },
-  "components.native-chat.piGoal.status.budgetLimited": {
-    "source": "budget reached",
-    "translation": "予算に達しました"
-  },
-  "components.native-chat.piGoal.status.complete": {
-    "source": "achieved",
-    "translation": "達成"
-  },
-  "components.native-chat.piGoal.label": {
-    "source": "Goal",
-    "translation": "目標"
-  },
-  "components.native-chat.piGoal.tokenUsage": {
-    "source": "{{used}} / {{budget}} tokens",
-    "translation": "{{used}} / {{budget}} トークン"
-  },
-  "components.native-chat.piGoal.statusLabel": {
-    "source": "Status",
-    "translation": "ステータス"
-  },
-  "components.native-chat.piGoal.objectiveLabel": {
-    "source": "Goal",
-    "translation": "目標"
-  },
-  "components.native-chat.piGoal.usageLabel": {
-    "source": "Usage",
-    "translation": "使用状況"
-  },
   "components.native-chat.tidyUp.changes": {
     "source": "{{count}} changes",
     "translation": "{{count}}件の変更"
@@ -2138,18 +1790,6 @@
   "components.native-chat.tidyUp.reviewChanges": {
     "source": "Review {{count}} changes",
     "translation": "{{count}}件の変更を確認"
-  },
-  "components.native-chat.question.backToDraft": {
-    "source": "Back to draft",
-    "translation": "下書きに戻る"
-  },
-  "components.native-chat.question.full": {
-    "source": "Full",
-    "translation": "すべて"
-  },
-  "components.native-chat.question.question": {
-    "source": "Question",
-    "translation": "質問"
   },
   "components.native-chat.turnDiff.changedFiles": {
     "source": "{{count}} changed files",
@@ -2175,61 +1815,33 @@
     "source": "{{count}} selected projects",
     "translation": "{{count}}件のプロジェクトが選択されました"
   },
-  "auto.components.status.bar.tooltip.copilot.cached.label": {
-    "source": "Cached usage",
-    "translation": "キャッシュされた使用状況"
-  },
-  "auto.components.status.bar.InlineUsageBars.resetAt": {
-    "source": "reset at {{time}}",
-    "translation": "{{time}}にリセット"
-  },
-  "auto.components.status.bar.UsageRosterPanel.resetAt": {
-    "source": "Reset at {{time}}",
-    "translation": "{{time}}にリセット"
-  },
   "auto.components.status.bar.StatusBar.a95969101f": {
     "source": "{{value0}} credits",
     "translation": "{{value0}}クレジット"
+  },
+  "auto.components.repo.NestedRepoScanLimitNotice.seconds": {
+    "source": "{{count}} seconds",
+    "translation": "{{count}}秒"
+  },
+  "auto.components.repo.NestedRepoScanLimitNotice.folderLevels": {
+    "source": "{{count}} folder levels",
+    "translation": "{{count}}階層のフォルダ"
+  },
+  "auto.components.repo.NestedRepoScanLimitNotice.repositories": {
+    "source": "{{count}} repositories",
+    "translation": "{{count}}個のリポジトリ"
+  },
+  "auto.components.sidebar.AddRepoNestedImportStep.foundRepositories": {
+    "source": "Found {{count}} repositories in {{path}}.",
+    "translation": "{{path}} に {{count}} 個のリポジトリが見つかりました。"
   },
   "dashboardPopout.card.subagents": {
     "source": "{{count}} subagents",
     "translation": "{{count}}人のサブエージェント"
   },
-  "dashboardPopout.overWorkspace": {
-    "source": "Over your workspace",
-    "translation": "ワークスペース上"
-  },
-  "dashboardPopout.escClose": {
-    "source": "Close",
-    "translation": "閉じる"
-  },
-  "settings.bots.tidyUp.readChats": {
-    "source": "read {{count}} chats",
-    "translation": "{{count}}件のチャットを読み込みました"
-  },
-  "settings.bots.tidyUp.merged": {
-    "source": "Merged {{count}} repeated lines",
-    "translation": "{{count}}行の重複行を統合しました"
-  },
-  "settings.bots.tidyUp.filed": {
-    "source": "Filed {{count}} lines into memory/{{topic}}.md",
-    "translation": "{{count}}行を memory/{{topic}}.md に保存しました"
-  },
-  "settings.bots.tidyUp.moved": {
-    "source": "Moved {{count}} old lines to memory/archive.md",
-    "translation": "{{count}}行の古い行を memory/archive.md に移動しました"
-  },
-  "settings.bots.tidyUp.learnedCount": {
-    "source": "Learned {{count}} things",
-    "translation": "{{count}}件を学習しました"
-  },
-  "settings.bots.tidyUp.fromChatsAt": {
-    "source": "From {{count}} chats · {{at}}",
-    "translation": "{{count}}件のチャットから · {{at}}"
-  },
-  "settings.bots.tidyUp.alsoTidied": {
-    "source": "Also tidied {{count}} lines",
-    "translation": "また、{{count}}行を整理しました"
+  "auto.hooks.useGlobalFileDrop.osDropOpenFailed": {
+    "source": "Could not open {{fileName}}. Check that the file still exists and that its host is connected, then drop it again.",
+    "translation": "{{fileName}} を開くことができませんでした。ファイルがまだ存在し、そのホストが接続されていることを確認してから、再度ドロップしてください。"
   },
   "tabWindow.chip": {
     "source": "{{count}} tabs in {{window}}",
@@ -2254,14 +1866,6 @@
   "config.editor.inlineSuggest.showToolbar": {
     "source": "always",
     "translation": "always"
-  },
-  "components.native-chat.signInNotice.notSignedInNextAccount": {
-    "source": "{{agent}} isn't signed in on {{account}}. Your next message uses {{nextAccount}}.",
-    "translation": "{{agent}} は {{account}} にログインしていません。次のメッセージは {{nextAccount}} を使用して送信されます。"
-  },
-  "components.native-chat.signInNotice.signedInNextAccount": {
-    "source": "Signed in. Your next message uses {{nextAccount}}.",
-    "translation": "ログインしました。次のメッセージは {{nextAccount}} を使用して送信されます。"
   },
   "components.native-chat.composer.botCount": {
     "source": "{{count}} bots",
@@ -2355,14 +1959,6 @@
     "source": "Show {{count}} linked reviews and tasks",
     "translation": "{{count}}件のリンクされたレビューとタスクを表示"
   },
-  "settings.general.ambiguousCharactersTitle": {
-    "source": "Highlight ambiguous characters",
-    "translation": "曖昧な文字をハイライト表示"
-  },
-  "settings.general.ambiguousCharactersDescription": {
-    "source": "Box letters that look like common ASCII ones, such as the Turkish dotless i. Markdown is never boxed.",
-    "translation": "トルコ語のドットなし「i」など、一般的な ASCII 文字に似た文字はボックスで囲みます。Markdown は決してボックスで囲まれません。"
-  },
   "components.native-chat.workerDock.workerCount": {
     "source": "{{count}} workers",
     "translation": "{{count}}個のワーカー"
@@ -2411,10 +2007,6 @@
     "source": "Scanning {{scanned}} of {{count}} repos · {{current}}",
     "translation": "{{count}}個のリポジトリのうち{{scanned}}個をスキャン中 · {{current}}"
   },
-  "workspaceSpace.folder": {
-    "source": "folder",
-    "translation": "フォルダ"
-  },
   "auto.components.dashboard.DashboardAgentChildDisclosure.hideChildAgents": {
     "source": "Hide {{count}} child agents",
     "translation": "{{count}}個の子エージェントを非表示にする"
@@ -2439,9 +2031,45 @@
     "source": "New branch {{value0}} has your {{count}} commits",
     "translation": "新しいブランチ {{value0}} には、{{count}} 件のコミットが含まれています"
   },
-  "wslMove.orchestrator.distroReplacedWindowNotSaved": {
-    "source": "Nothing was moved. Check unsaved changes in every window and keep a copy of each version before trying Move to host again.",
-    "translation": "何も移動されませんでした。「ホストへの移動」を再度試す前に、すべてのウィンドウで未保存の変更を確認し、各バージョンのコピーを保存しておいてください。"
+  "wslMove.refusal.distroReplaced": {
+    "source": "{{distro}} was replaced, restored or imported again since Orca last used it, so nothing was moved. To go on with it as it is now, choose Move to host on the {{distro}} host in Settings.",
+    "translation": "{{distro}}は、Orcaが最後に使用して以来、置換、復元、または再インポートされたため、何も移動されていません。現在の状態で処理を続行するには、[設定]で{{distro}}ホストへの移動を選択してください。"
+  },
+  "wslMove.refusal.distroUnverified": {
+    "source": "Orca couldn't check with Windows whether {{distro}} is still the same distro, so nothing was moved. Try again.",
+    "translation": "Orca は、{{distro}} が依然として同じディストリビューションであるかどうかを Windows に確認できなかったため、何も移動されませんでした。もう一度試してください。"
+  },
+  "wslMove.orchestrator.distroReplacedOrImported": {
+    "source": "{{distro}} was replaced, restored or imported again since Orca last used it. If it is the distro you want, choose Move to host and your projects go on there. If not, remove the host from Orca. Nothing in the distro is deleted.",
+    "translation": "{{distro}}は、Orcaが最後に使用して以来、置き換えられた、復元された、または再度インポートされました。これが希望のディストリビューションである場合は、「ホストに移動」を選択すると、プロジェクトがそこに移動します。そうでない場合は、Orcaからそのホストを削除してください。ディストリビューション内のデータは一切削除されません。"
+  },
+  "wslMove.orchestrator.finishedEarlierMove": {
+    "source": "Orca finished an earlier move to the {{distro}} host. Choose Check again to move the remaining projects now.",
+    "translation": "Orca は、{{distro}} ホストへの以前の移行を完了しました。「再確認」を選択して、残りのプロジェクトを今すぐ移行してください。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeUnlisted": {
+    "source": "{{count}} more projects also stayed on this computer. Move projects on the {{distro}} host in Settings says why.",
+    "translation": "さらに {{count}} 個のプロジェクトもこのコンピュータに残りました。その理由については、「設定」の {{distro}} ホスト上のプロジェクトの移動 をご覧ください。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeBlockedNamed": {
+    "source": "{{count}} projects stayed on this computer because Orca can’t move some of their saved data yet: {{names}}. Move projects on the {{distro}} host in Settings says why.",
+    "translation": "{{count}}個のプロジェクトは、Orca が一部の保存データをまだ移動できないため、このコンピュータに残りました: {{names}}。「設定」の「{{distro}} ホスト上のプロジェクトを移動」に理由が記載されています。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeBlocked": {
+    "source": "{{count}} projects stayed on this computer because Orca can’t move some of their saved data yet. Move projects on the {{distro}} host in Settings says why.",
+    "translation": "{{count}}個のプロジェクトは、Orca が一部の保存データをまだ移動できないため、このコンピュータに残りました。詳細については、「設定」の「{{distro}} ホスト上のプロジェクトを移動」をご覧ください。"
+  },
+  "wslMove.leftOut.openChats": {
+    "source": "{{count}} open chats in this project will be closed.",
+    "translation": "このプロジェクトで開いている {{count}} 件のチャットが閉じられます。"
+  },
+  "wslMove.leftOut.openTerminals": {
+    "source": "{{count}} open terminals in this project will be closed.",
+    "translation": "このプロジェクトで開いている {{count}} 個のターミナルが閉じられます。"
+  },
+  "wslMove.repair.recordsUnreadable": {
+    "source": "Orca could not read this repository’s worktree records at {{path}}. Check that the folder is reachable, then choose Repair again.",
+    "translation": "Orca は、{{path}} にあるこのリポジトリのワークツリーレコードを読み取ることができませんでした。フォルダにアクセスできることを確認してから、再度「修復」を選択してください。"
   },
   "sidebar.windowMenu.andMore_one": {
     "source": "and {{count}} more",
@@ -2483,45 +2111,13 @@
     "source": "{{count}} saved password couldn't be decrypted. Export a CSV from {{browser}} to import it.",
     "translation": "{{count}}件の保存済みパスワードを復号できませんでした。{{browser}}からCSVをエクスポートしてインポートしてください。"
   },
-  "settings.general.ambiguousCharactersKeywordUnicode": {
-    "source": "unicode",
-    "translation": "unicode"
-  },
-  "settings.general.ambiguousCharactersKeywordAmbiguous": {
-    "source": "ambiguous",
-    "translation": "曖昧"
-  },
-  "settings.general.ambiguousCharactersKeywordConfusable": {
-    "source": "confusable",
-    "translation": "混同されやすい"
-  },
-  "settings.general.ambiguousCharactersKeywordHighlight": {
-    "source": "highlight",
-    "translation": "ハイライト"
-  },
   "settings.notifications.dockUnreadBadge.search.taskbar": {
     "source": "taskbar",
     "translation": "タスクバー"
   },
-  "auto.lib.rateLimits.errors.copilotCachedGhSignedOut": {
-    "source": "Showing Copilot CLI's cached usage. Sign in with `gh auth login` to refresh.",
-    "translation": "Copilot CLI のキャッシュされた使用状況が表示されています。更新するには、`gh auth login` でサインインしてください。"
-  },
-  "auto.lib.rateLimits.errors.copilotCachedGhMissing": {
-    "source": "Showing Copilot CLI's cached usage. Install GitHub CLI and sign in to refresh.",
-    "translation": "Copilot CLI のキャッシュされた使用状況が表示されています。GitHub CLI をインストールしてサインインすると、情報が更新されます。"
-  },
-  "auto.lib.rateLimits.errors.copilotCachedGhMismatch": {
-    "source": "Showing Copilot CLI's cached usage for @{{copilotLogin}}. GitHub CLI is signed in as @{{ghLogin}}.",
-    "translation": "@{{copilotLogin}} に対する Copilot CLI のキャッシュされた使用状況を表示しています。GitHub CLI は @{{ghLogin}} としてサインインしています。"
-  },
-  "auto.lib.rateLimits.errors.copilotCachedRefreshFailed": {
-    "source": "GitHub CLI could not refresh Copilot CLI's cached usage.",
-    "translation": "GitHub CLI は、Copilot CLI のキャッシュされた使用状況を更新できませんでした。"
-  },
-  "auto.lib.rateLimits.errors.copilotCachedWslGhSetup": {
-    "source": "Showing Copilot CLI's cached usage from WSL ({{distro}}). Sign in the Windows GitHub CLI as @{{login}} to refresh.",
-    "translation": "WSL ({{distro}}) から Copilot CLI のキャッシュされた使用状況を表示しています。更新するには、Windows GitHub CLI に @{{login}} としてサインインしてください。"
+  "settings.experimental.shallowCloneRepack.kw.git": {
+    "source": "git",
+    "translation": "git"
   },
   "auto.components.TaskPage.blockedByOpenIssues_one": {
     "source": "Blocked by {{count}} open issue",
@@ -2539,6 +2135,14 @@
     "source": "vibe",
     "translation": "vibe"
   },
+  "auto.components.editor.HtmlDocPreview.networkBlockedNotice_one": {
+    "source": "Blocked {{count}} request to {{hosts}}. Previews load only workspace files, so parts of this page may not work.",
+    "translation": "{{hosts}} への{{count}}件のリクエストをブロックしました。プレビューではワークスペース内のファイルのみが読み込まれるため、このページの一部が正常に機能しない可能性があります。"
+  },
+  "auto.components.editor.HtmlDocPreview.networkBlockedNotice_other": {
+    "source": "Blocked {{count}} requests to {{hosts}}. Previews load only workspace files, so parts of this page may not work.",
+    "translation": "{{hosts}} への{{count}}件のリクエストをブロックしました。プレビューではワークスペース内のファイルのみが読み込まれるため、このページの一部が正常に機能しない可能性があります。"
+  },
   "auto.components.browser.pane.BrowserToolbarMenu.c5f0e4d3b2a1_one": {
     "source": "Imported {{value0}} cookie from {{value1}} ({{value2}}).",
     "translation": "{{value1}} ({{value2}}) から {{value0}} クッキーをインポートしました。"
@@ -2547,29 +2151,13 @@
     "source": "Imported {{value0}} cookie from {{value1}}.",
     "translation": "{{value1}} から {{value0}} クッキーをインポートしました。"
   },
-  "components.native-chat.failureWords.hostDiskFull": {
-    "source": "{{agent}} stopped because the disk on the computer running this chat was full.",
-    "translation": "このチャットを実行しているコンピュータのディスク容量が満杯になったため、{{agent}}が停止しました。"
-  },
-  "components.native-chat.notices.dshSandboxKept": {
-    "source": "This chat was saved with the DeepSeek Harness sandbox on, so commands and file changes start in the sandbox. With Full access, Orca automatically approves requests to run outside it. To work without the sandbox, start a new chat.",
-    "translation": "このチャットは DeepSeek Harness サンドボックスが有効な状態で保存されたため、コマンドやファイルの変更はサンドボックス内で開始されます。「フルアクセス」権限がある場合、Orca はサンドボックス外での実行リクエストを自動的に承認します。サンドボックスを使用せずに作業するには、新しいチャットを開始してください。"
+  "components.workspace.delete.unsavedEdits.discardedWithServer_one": {
+    "source": "Unsaved edits in {{count}} file on this host will be discarded.",
+    "translation": "このホスト上の{{count}}ファイルにある未保存の編集内容は破棄されます。"
   },
   "components.settings.nativeChat.promptSuggestionsSearchAgents": {
     "source": "ACP Antigravity OpenCode Grok",
     "translation": "ACP Antigravity OpenCode Grok"
-  },
-  "components.settings.nativeChat.bareGitHubReferencesSearchNumber": {
-    "source": "issue number",
-    "translation": "問題番号"
-  },
-  "components.settings.nativeChat.bareGitHubReferencesSearchAutolink": {
-    "source": "autolink",
-    "translation": "autolink"
-  },
-  "components.settings.nativeChat.bareGitHubReferencesSearchPreview": {
-    "source": "preview",
-    "translation": "プレビュー"
   },
   "projectViews.empty.unmatchedRepos_one": {
     "source": "{{count}} item is hidden because its repository isn't added to Orca or couldn't be matched to a GitHub remote.",
@@ -2579,33 +2167,25 @@
     "source": "{{count}} item is hidden because its repository isn't selected in Orca.",
     "translation": "{{count}}件の項目は、Orcaでリポジトリが選択されていないため非表示になっています。"
   },
-  "native.pet.moveInside": {
-    "source": "Move back into Orca",
-    "translation": "Orcaに戻る"
+  "wslMove.orchestrator.autoMovedNoticeBlockedNamed_one": {
+    "source": "{{count}} project stayed on this computer because Orca can’t move some of its saved data yet: {{names}}. Move projects on the {{distro}} host in Settings says why.",
+    "translation": "{{count}}個のプロジェクトは、Orca が一部の保存データをまだ移動できないため、このコンピュータに残りました: {{names}}。「設定」の「{{distro}} ホスト上のプロジェクトを移動」に理由が記載されています。"
   },
-  "native.pet.hide": {
-    "source": "Hide pet",
-    "translation": "ペットを非表示にする"
+  "wslMove.orchestrator.autoMovedNoticeBlocked_one": {
+    "source": "{{count}} project stayed on this computer because Orca can’t move some of its saved data yet. Move projects on the {{distro}} host in Settings says why.",
+    "translation": "{{count}}個のプロジェクトは、Orca が保存データの一部をまだ移動できないため、このコンピュータに残りました。詳細については、「設定」の「{{distro}} ホスト上のプロジェクトを移動」をご覧ください。"
   },
-  "automations.runFailures.agentStoppedOnError": {
-    "source": "{{agent}} stopped on an error before it finished this run.",
-    "translation": "{{agent}}は、この実行を完了する前にエラーが発生し、停止しました。"
+  "wslMove.orchestrator.autoMovedNoticeUnlisted_one": {
+    "source": "{{count}} more project also stayed on this computer. Move projects on the {{distro}} host in Settings says why.",
+    "translation": "さらに {{count}} 個のプロジェクトもこのコンピュータに残りました。設定の「{{distro}} ホスト上のプロジェクトを移動」にその理由が記載されています。"
   },
-  "codeHost.errors.github.reviewBodyRequired": {
-    "source": "Write a comment to submit this review.",
-    "translation": "このレビューを送信するには、コメントを入力してください。"
+  "wslMove.keptEdits.handedOver_one": {
+    "source": "{{count}} edit is now in its own workspace on the WSL host. If you don’t see it there, restart Orca.",
+    "translation": "{{count}}件の編集内容が、WSLホスト上の独自のワークスペースに配置されました。そこに表示されない場合は、Orcaを再起動してください。"
   },
-  "codeHost.errors.github.reviewHeadChanged": {
-    "source": "Refresh the pull request and review its latest commit before submitting.",
-    "translation": "プルリクエストを更新し、送信する前に最新のコミットを確認してください。"
-  },
-  "codeHost.errors.github.reviewOwnPullRequest": {
-    "source": "GitHub doesn't let you approve or request changes on your own pull request.",
-    "translation": "GitHub では、自身のプルリクエストに対して承認や変更のリクエストを行うことはできません。"
-  },
-  "codeHost.errors.github.reviewPendingElsewhere": {
-    "source": "You have a review in progress on GitHub for this pull request. Submit or discard it on GitHub first.",
-    "translation": "このプルリクエストについて、GitHub上でレビューが進行中です。まずGitHub上でレビューを送信するか、破棄してください。"
+  "ephemeralVm.errors.recipeTrustMismatch": {
+    "source": "Recipe {{recipeId}} changed in orca.yaml and needs approval before running.",
+    "translation": "orca.yaml 内でレシピ {{recipeId}} が変更されたため、実行前に承認が必要です。"
   },
   "bots.folders.size_one": {
     "source": "{{count}} bot",
