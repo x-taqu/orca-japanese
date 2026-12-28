@@ -1451,5 +1451,69 @@
   "components.native-chat.failureWords.conversationHeldByOrcaServer": {
     "source": "Orca's own Codex server still holds this conversation. Close your other Codex chats, wait about two minutes, then try again.",
     "translation": "Orca 独自の Codex サーバーがこの会話をまだ保持しています。他の Codex チャットを閉じ、約2分待ってから、もう一度お試しください。"
+  },
+  "auto.components.NativeChatResumeToast.stopped": {
+    "source": "{{count}} agents stopped",
+    "translation": "{{count}} 件のエージェントが停止しました"
+  },
+  "auto.components.NativeChatResumeToast.failedCount": {
+    "source": "{{count}} agents didn’t resume",
+    "translation": "{{count}} 件のエージェントが再開しませんでした"
+  },
+  "auto.components.NativeChatResumeToast.waitingApproval": {
+    "source": "{{count}} waiting for approval",
+    "translation": "{{count}} 件が承認待ち"
+  },
+  "auto.components.NativeChatResumeToast.agentsResumed": {
+    "source": "{{count}} agents resumed",
+    "translation": "{{count}} 件のエージェントが再開しました"
+  },
+  "components.native-chat.queuedMessages.stopCommandsTitle": {
+    "source": "Stop all {{from}} background commands so this chat can switch harness to {{agent}}?",
+    "translation": "このチャットが {{agent}} にハーネスを切り替えられるよう、{{from}} のすべてのバックグラウンドコマンドを停止しますか？"
+  },
+  "components.native-chat.queuedMessages.stopCommands": {
+    "source": "Stop all commands to switch harness to {{agent}}",
+    "translation": "すべてのコマンドを停止してハーネスを {{agent}} に切り替える"
+  },
+  "components.onboarding.wslHost.description": {
+    "source": "Add your distro as a host. Git, files and terminals then run inside the distro.",
+    "translation": "ディストリビューションをホストとして追加します。Git、ファイル、ターミナルがディストリビューション内で実行されるようになります。"
+  },
+  "auto.components.editor.HtmlDocPreview.networkBlockedHostsOverflow": {
+    "source": "{{hosts}}, and {{count}} more",
+    "translation": "{{hosts}}、ほか {{count}} 件"
+  },
+  "components.workspace.delete.unsavedEdits.tooLargeToKeep": {
+    "source": "{{count}} files are too large to keep once this message closes. Reopen them now.",
+    "translation": "このメッセージを閉じると、サイズが大きすぎるため保持できないファイルが {{count}} 個あります。今すぐ開き直してください。"
+  },
+  "components.workspace.delete.unsavedEdits.discardedWithServer": {
+    "source": "Unsaved edits in {{count}} files on this host will be discarded.",
+    "translation": "このホスト上にある {{count}} 個のファイルの未保存の変更は破棄されます。"
+  },
+  "settings.experimental.shallowCloneRepack.title": {
+    "source": "Tidy Git storage in shallow clones",
+    "translation": "シャロークローンの Git ストレージを整理"
+  },
+  "settings.experimental.shallowCloneRepack.description": {
+    "source": "Combine Git’s pack files when a clone with partial history collects too many, so Git stays fast. Orca already does this for full clones. Needs Git 2.56 or later.",
+    "translation": "一部の履歴のみを持つクローンでパックファイルが増えすぎた場合にこれらを結合し、Git の動作速度を維持します。Orca はフルクローンではすでにこの処理を行っています。Git 2.56 以降が必要です。"
+  },
+  "wslDriveProject.blocker.worktreeLinksUnreadable": {
+    "source": "Orca could not read this repository’s worktree records at {{path}}, so it did not convert. Check that the folder is reachable, then try again.",
+    "translation": "Orca が {{path}} にあるこのリポジトリのワークツリーレコードを読み取れなかったため、変換されませんでした。フォルダにアクセスできることを確認して、もう一度お試しください。"
+  },
+  "settings.experimental.shallowCloneRepack.kw.repack": {
+    "source": "repack",
+    "translation": "リパック"
+  },
+  "settings.experimental.shallowCloneRepack.kw.maintenance": {
+    "source": "maintenance",
+    "translation": "メンテナンス"
+  },
+  "settings.experimental.shallowCloneRepack.kw.disk": {
+    "source": "disk",
+    "translation": "ディスク"
   }
 }
