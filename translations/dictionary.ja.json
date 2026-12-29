@@ -1515,5 +1515,69 @@
   "settings.experimental.shallowCloneRepack.kw.disk": {
     "source": "disk",
     "translation": "ディスク"
+  },
+  "aiVault.childSessions": {
+    "source": "{{count}} child sessions",
+    "translation": "{{count}}件の子セッション"
+  },
+  "sidebar.hiddenProjects.sectionTitle": {
+    "source": "Hiding {{count}} projects",
+    "translation": "{{count}}個のプロジェクトを非表示中"
+  },
+  "automations.botEvents.unnamed.larkGroup": {
+    "source": "{{count}} Feishu / Lark groups",
+    "translation": "{{count}}個の Feishu / Lark グループ"
+  },
+  "automations.botEvents.unnamed.telegramGroup": {
+    "source": "{{count}} Telegram groups",
+    "translation": "{{count}}個のTelegramグループ"
+  },
+  "wslDriveWorktreeMove.card.onWindowsGit": {
+    "source": "{{count}} workspaces of this project are inside {{distro}}, where Git for Windows can’t use them. Orca can recreate them on your Windows drive. The old folders stay on disk; Orca deletes nothing in them.",
+    "translation": "このプロジェクトの {{count}} 個のワークスペースは {{distro}} 内にあり、Git for Windows では使用できません。Orca で Windows ドライブ上に再作成できます。元のフォルダはディスク上に残ります。Orca は中にあるものを何も削除しません。"
+  },
+  "components.native-chat.status.thinkingFor": {
+    "source": "Thinking for {{duration}}",
+    "translation": "思考中（{{duration}}）"
+  },
+  "components.settings.TerminalInteraction.equalizeSplitsNotice": {
+    "source": "Terminal splits now share space equally.",
+    "translation": "ターミナルの分割ペイン間でスペースが均等に配分されるようになりました。"
+  },
+  "sidebar.wslHostOffer.foldersNotAdded": {
+    "source": "{{count}} WSL folders weren't added",
+    "translation": "{{count}}個の WSL フォルダが追加されませんでした"
+  },
+  "components.settings.TerminalInteraction.equalizeSplits": {
+    "source": "Equalize terminal splits",
+    "translation": "ターミナルの分割を均等化"
+  },
+  "components.settings.TerminalInteraction.equalizeSplitsDescription": {
+    "source": "Share space evenly in a row or column when you split or close a pane.",
+    "translation": "ペインを分割または閉じる際、行または列内でスペースを均等に配分します。"
+  },
+  "sidebar.wslHostOffer.foldersNotAdded_one": {
+    "source": "{{count}} WSL folder wasn't added",
+    "translation": "{{count}}個の WSL フォルダが追加されませんでした"
+  },
+  "aiVault.childSessions_one": {
+    "source": "{{count}} child session",
+    "translation": "{{count}}件の子セッション"
+  },
+  "wslDriveWorktreeMove.card.text_one": {
+    "source": "One workspace of this project is inside {{distro}}, where Git for Windows can’t use it. Orca can recreate it on your Windows drive and switch this project to Git for Windows. The old folder stays on disk; Orca deletes nothing in it.",
+    "translation": "このプロジェクトのワークスペース 1 つが {{distro}} 内にあり、Git for Windows では使用できません。Orca で Windows ドライブ上に再作成し、このプロジェクトを Git for Windows に切り替えられます。元のフォルダはディスク上に残ります。Orca は中にあるものを何も削除しません。"
+  },
+  "wslDriveWorktreeMove.card.onWindowsGit_one": {
+    "source": "One workspace of this project is inside {{distro}}, where Git for Windows can’t use it. Orca can recreate it on your Windows drive. The old folder stays on disk; Orca deletes nothing in it.",
+    "translation": "このプロジェクトのワークスペース 1 つが {{distro}} 内にあり、Git for Windows では使用できません。Orca で Windows ドライブ上に再作成できます。元のフォルダはディスク上に残ります。Orca は中にあるものを何も削除しません。"
+  },
+  "wslDriveWorktreeMove.confirm.closedChats_one": {
+    "source": "One closed chat stays in the history, but you may not be able to continue it in the new folder: {{names}}",
+    "translation": "終了したチャット 1 件は履歴に残りますが、新しいフォルダでは継続できない場合があります: {{names}}"
+  },
+  "wslDriveWorktreeMove.notice.moved_one": {
+    "source": "One workspace is now on your Windows drive, and this project uses Git for Windows.",
+    "translation": "1 つのワークスペースが Windows ドライブ上に移りました。このプロジェクトでは Git for Windows を使用しています。"
   }
 }
