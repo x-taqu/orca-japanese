@@ -99,6 +99,10 @@
     "source": "{{count}} start new conversations, because Orca doesn't know which ones they were in.",
     "translation": "{{count}}件の新しい会話が開始されます。これは、Orcaがそれらがどの会話に属していたかを認識していないためです。"
   },
+  "sidebar.unified.intro.failed": {
+    "source": "Could not save the new sidebar. Try again.",
+    "translation": "新しいサイドバーを保存できませんでした。もう一度お試しください。"
+  },
   "auto.components.sidebar.SidebarRepositoryFilterSection.selectedProjects": {
     "source": "{{count}} projects",
     "translation": "{{count}}件のプロジェクト"
@@ -291,98 +295,6 @@
     "source": "{{count}} new suggestions",
     "translation": "{{count}}件の新しい候補"
   },
-  "auto.components.dashboard.DashboardAgentRow.dispatchedAgents": {
-    "source": "{{agentType}} - dispatched {{count}} agents",
-    "translation": "{{agentType}} - {{count}}人のエージェントを割り当てました"
-  },
-  "sidebar.agentSummary.stateCount.waiting": {
-    "source": "{{count}} waiting",
-    "translation": "{{count}}件が待機中"
-  },
-  "sidebar.agentSummary.stateCount.blocked": {
-    "source": "{{count}} blocked",
-    "translation": "{{count}}件がブロックされました"
-  },
-  "sidebar.agentSummary.stateCount.interrupted": {
-    "source": "{{count}} interrupted",
-    "translation": "{{count}}件が中断されました"
-  },
-  "sidebar.agentSummary.stateCount.failed": {
-    "source": "{{count}} failed",
-    "translation": "{{count}}件が失敗しました"
-  },
-  "sidebar.agentSummary.stateCount.monitoring": {
-    "source": "{{count}} monitoring",
-    "translation": "{{count}}件を監視中"
-  },
-  "sidebar.agentSummary.stateCount.done": {
-    "source": "{{count}} done",
-    "translation": "{{count}}件完了"
-  },
-  "sidebar.agentSummary.stateCount.idle": {
-    "source": "{{count}} idle",
-    "translation": "{{count}}件がアイドル状態"
-  },
-  "sidebar.agentSummary.stateCount.notReporting": {
-    "source": "{{count}} not reporting",
-    "translation": "{{count}}件が報告されていません"
-  },
-  "sidebar.agentSummary.stateCount.unconfirmed": {
-    "source": "{{count}} unconfirmed",
-    "translation": "{{count}}件が未確認"
-  },
-  "sidebar.agentSummary.stateCount.needsAttention": {
-    "source": "{{count}} needs attention",
-    "translation": "{{count}}件が処理待ちです"
-  },
-  "sidebar.agentSummary.allInState.waiting": {
-    "source": "All {{count}} agents waiting",
-    "translation": "{{count}}個のエージェントすべてが待機中"
-  },
-  "sidebar.agentSummary.allInState.blocked": {
-    "source": "All {{count}} agents blocked",
-    "translation": "{{count}}個のエージェントすべてがブロックされました"
-  },
-  "sidebar.agentSummary.allInState.interrupted": {
-    "source": "All {{count}} agents interrupted",
-    "translation": "{{count}}個のエージェントすべてが中断されました"
-  },
-  "sidebar.agentSummary.allInState.failed": {
-    "source": "All {{count}} agents failed",
-    "translation": "{{count}}個のエージェントすべてが失敗しました"
-  },
-  "sidebar.agentSummary.allInState.working": {
-    "source": "All {{count}} agents working",
-    "translation": "{{count}}個のエージェントすべてが処理中"
-  },
-  "sidebar.agentSummary.allInState.monitoring": {
-    "source": "All {{count}} agents monitoring",
-    "translation": "{{count}}個のエージェントすべてが監視中"
-  },
-  "sidebar.agentSummary.allInState.done": {
-    "source": "All {{count}} agents done",
-    "translation": "{{count}}個のエージェントすべてが完了しました"
-  },
-  "sidebar.agentSummary.allInState.idle": {
-    "source": "All {{count}} agents idle",
-    "translation": "{{count}}個のエージェントすべてがアイドル状態です"
-  },
-  "sidebar.agentSummary.allInState.notReporting": {
-    "source": "All {{count}} agents not reporting",
-    "translation": "{{count}}個のエージェントすべてが報告を行っていません"
-  },
-  "sidebar.agentSummary.allInState.unconfirmed": {
-    "source": "All {{count}} agents unconfirmed",
-    "translation": "{{count}}個のエージェントすべてが未確認です"
-  },
-  "sidebar.agentSummary.allInState.needsAttention": {
-    "source": "All {{count}} agents needs attention",
-    "translation": "{{count}}個のエージェントすべてに注意が必要"
-  },
-  "sidebar.agentSummary.agentCount": {
-    "source": "{{count}} agents",
-    "translation": "{{count}}個のエージェント"
-  },
   "auto.components.right.sidebar.github.pr.stack.merge.mergeThroughLabel": {
     "source": "Merge through #{{pr}} · {{count}} PRs",
     "translation": "#{{pr}} · {{count}}件のプルリクエストをマージ"
@@ -567,6 +479,10 @@
     "source": "{{count}} notes changed",
     "translation": "{{count}}件のメモが変更されました"
   },
+  "auto.lib.pendingWorktreeCreation.creatingNewWorkspace": {
+    "source": "Creating new workspace",
+    "translation": "新しいワークスペースを作成中"
+  },
   "auto.components.sidebar.ImportedWorktreesVisibilityLine.hiding": {
     "source": "Hiding {{count}} discovered worktrees",
     "translation": "{{count}}個の検出されたワークツリーを非表示にする"
@@ -638,6 +554,122 @@
   "auto.components.sidebar.NewExternalWorktreesInboxLine.reviewHiddenWorktrees": {
     "source": "Review {{count}} hidden worktrees in {{scope}}",
     "translation": "{{scope}} 内の非表示のワークツリー {{count}} 件を確認する"
+  },
+  "startPage.hostUpdate.gettingReady": {
+    "source": "Getting ready",
+    "translation": "準備中"
+  },
+  "startPage.hostUpdate.restarting": {
+    "source": "Restarting",
+    "translation": "再起動中"
+  },
+  "startPage.hostUpdate.updating": {
+    "source": "Updating",
+    "translation": "更新中"
+  },
+  "startPage.hostUpdate.retry": {
+    "source": "Retry update",
+    "translation": "更新を再試行"
+  },
+  "startPage.hostUpdate.stepDownload": {
+    "source": "On {{host}}, open {{url}}",
+    "translation": "{{host}} で {{url}} を開く"
+  },
+  "startPage.hostUpdate.stepOpen": {
+    "source": "Open Orca again",
+    "translation": "Orcaを再度開く"
+  },
+  "startPage.hostUpdate.hostRestarting": {
+    "source": "Restarting Orca on {{host}}",
+    "translation": "{{host}} で Orca を再起動しています"
+  },
+  "startPage.hostUpdate.hostUpdating": {
+    "source": "Updating Orca on {{host}}",
+    "translation": "{{host}} 上の Orca を更新中"
+  },
+  "startPage.hostUpdate.checking": {
+    "source": "Checking {{host}} for an update…",
+    "translation": "{{host}} の更新を確認中…"
+  },
+  "startPage.hostUpdate.checkFailed": {
+    "source": "Couldn't check {{host}} for an update",
+    "translation": "{{host}} の更新を確認できませんでした"
+  },
+  "startPage.hostUpdate.failed": {
+    "source": "Couldn't update Orca on {{host}}",
+    "translation": "{{host}} 上の Orca を更新できませんでした"
+  },
+  "startPage.hostUpdate.chat": {
+    "source": "Opens in a terminal on {{host}}",
+    "translation": "{{host}} のターミナルで開きます"
+  },
+  "startPage.hostUpdate.tooOld": {
+    "source": "Orca on {{host}} is too old",
+    "translation": "{{host}}上のOrcaは古すぎます"
+  },
+  "startPage.hostUpdate.dontSend": {
+    "source": "Don't send",
+    "translation": "送信しない"
+  },
+  "startPage.hostUpdate.sendsAfter": {
+    "source": "Stay here to send once {{host}} is back",
+    "translation": "{{host}}が復旧したら送信するため、そのままお待ちください"
+  },
+  "startPage.hostUpdate.firstDisconnects": {
+    "source": "May disconnect {{count}} terminals on {{host}}",
+    "translation": "{{host}} 上の {{count}} 個のターミナルが切断される可能性があります"
+  },
+  "startPage.hostUpdate.update": {
+    "source": "Update",
+    "translation": "更新"
+  },
+  "startPage.hostUpdate.byHand": {
+    "source": "Update by hand",
+    "translation": "手動で更新"
+  },
+  "startPage.hostUpdate.details": {
+    "source": "Details",
+    "translation": "詳細"
+  },
+  "startPage.hostUpdate.showSteps": {
+    "source": "Show steps",
+    "translation": "手順を表示"
+  },
+  "startPage.hostUpdate.title": {
+    "source": "Update Orca on {{host}}",
+    "translation": "{{host}} 上の Orca を更新"
+  },
+  "startPage.hostUpdate.updateAnyway": {
+    "source": "Update anyway",
+    "translation": "それでも更新する"
+  },
+  "startPage.hostUpdate.copyFailed": {
+    "source": "Couldn't copy the steps.",
+    "translation": "手順をコピーできませんでした。"
+  },
+  "startPage.hostUpdate.copied": {
+    "source": "Copied",
+    "translation": "コピー済み"
+  },
+  "startPage.hostUpdate.copySteps": {
+    "source": "Copy steps",
+    "translation": "手順をコピー"
+  },
+  "startPage.hostUpdate.notSent": {
+    "source": "Orca on {{host}} is updated, but your task wasn't sent. Check the choices under it, then send it.",
+    "translation": "{{host}}上のOrcaは更新されましたが、タスクは送信されませんでした。その下の選択肢を確認してから、送信してください。"
+  },
+  "startPage.chooseDraftHost": {
+    "source": "Choose a host for this draft before sending.",
+    "translation": "送信する前に、この下書きのホストを選択してください。"
+  },
+  "startPage.hostChanged": {
+    "source": "This host changed. Choose a host again before sending.",
+    "translation": "このホストが変更されました。送信する前に、ホストを再度選択してください。"
+  },
+  "auto.hooks.useComposerState.setupChangedDuringCreate": {
+    "source": "The setup script or its run setting was changed elsewhere. Check it, then create again.",
+    "translation": "セットアップスクリプトまたはその実行設定が別の場所で変更されました。確認してから、再度作成してください。"
   },
   "auto.components.status.bar.PortsStatusSegment.portsAria": {
     "source": "Ports, {{count}} workspace ports",
@@ -938,6 +970,210 @@
   "terminal.codexRestart.confirmTitle": {
     "source": "Restart {{count}} Codex sessions?",
     "translation": "{{count}}個のCodexセッションを再起動しますか？"
+  },
+  "sidebar.unified.intro.threadsTitle": {
+    "source": "New: Threads view",
+    "translation": "新機能: スレッドビュー"
+  },
+  "sidebar.unified.intro.threadsBody": {
+    "source": "All your chats in one list.",
+    "translation": "すべてのチャットが 1 つのリストにまとめられます。"
+  },
+  "sidebar.unified.intro.seeThreads": {
+    "source": "Show threads",
+    "translation": "スレッドを表示"
+  },
+  "sidebar.unified.intro.close": {
+    "source": "Close",
+    "translation": "閉じる"
+  },
+  "sidebar.unified.intro.task": {
+    "source": "Fix the checkout bug",
+    "translation": "チェックアウトのバグを修正"
+  },
+  "sidebar.unified.intro.workspace": {
+    "source": "checkout-fix",
+    "translation": "checkout-fix"
+  },
+  "sidebar.unified.intro.otherTask": {
+    "source": "Show the cart count",
+    "translation": "カート内のアイテム数を表示する"
+  },
+  "sidebar.unified.intro.otherWorkspace": {
+    "source": "cart-badge",
+    "translation": "cart-badge"
+  },
+  "sidebar.unified.intro.body": {
+    "source": "Type a task and pick where it runs. The new Threads view lists your chats from every workspace.",
+    "translation": "タスクを入力して、実行する場所を選択してください。新しい「スレッド」ビューには、すべてのワークスペースのチャットが一覧表示されます。"
+  },
+  "sidebar.unified.intro.backTitle": {
+    "source": "Switch back anytime",
+    "translation": "いつでも元に戻せます"
+  },
+  "sidebar.unified.intro.laterTitle": {
+    "source": "Try Threads view anytime",
+    "translation": "「スレッド」ビューはいつでもお試しいただけます"
+  },
+  "sidebar.unified.intro.settingPath": {
+    "source": "Settings › Experimental › Unified sidebar",
+    "translation": "設定 › 実験機能 › 統合サイドバー"
+  },
+  "threads.snooze.time": {
+    "source": "Time",
+    "translation": "時間"
+  },
+  "threads.snooze.pickLater": {
+    "source": "Pick a later time",
+    "translation": "もっと遅い時間を選択"
+  },
+  "threads.snooze.untilTime": {
+    "source": "Snooze until {{time}}",
+    "translation": "{{time}}までスヌーズ"
+  },
+  "threads.snooze.action": {
+    "source": "Snooze thread",
+    "translation": "スレッドのスヌーズ"
+  },
+  "threads.snooze.menu": {
+    "source": "Snooze",
+    "translation": "スヌーズ"
+  },
+  "threads.snooze.wake": {
+    "source": "Wake thread",
+    "translation": "スレッドを再開"
+  },
+  "threads.snooze.section": {
+    "source": "Snoozed",
+    "translation": "スヌーズ中"
+  },
+  "auto.components.dashboard.DashboardAgentRow.dispatchedAgents": {
+    "source": "{{agentType}} - dispatched {{count}} agents",
+    "translation": "{{agentType}} - {{count}}人のエージェントを割り当てました"
+  },
+  "sidebar.agentSummary.stateCount.waiting": {
+    "source": "{{count}} waiting",
+    "translation": "{{count}}件が待機中"
+  },
+  "sidebar.agentSummary.stateCount.blocked": {
+    "source": "{{count}} blocked",
+    "translation": "{{count}}件がブロックされました"
+  },
+  "sidebar.agentSummary.stateCount.interrupted": {
+    "source": "{{count}} interrupted",
+    "translation": "{{count}}件が中断されました"
+  },
+  "sidebar.agentSummary.stateCount.failed": {
+    "source": "{{count}} failed",
+    "translation": "{{count}}件が失敗しました"
+  },
+  "sidebar.agentSummary.stateCount.monitoring": {
+    "source": "{{count}} monitoring",
+    "translation": "{{count}}件を監視中"
+  },
+  "sidebar.agentSummary.stateCount.done": {
+    "source": "{{count}} done",
+    "translation": "{{count}}件完了"
+  },
+  "sidebar.agentSummary.stateCount.idle": {
+    "source": "{{count}} idle",
+    "translation": "{{count}}件がアイドル状態"
+  },
+  "sidebar.agentSummary.stateCount.notReporting": {
+    "source": "{{count}} not reporting",
+    "translation": "{{count}}件が報告されていません"
+  },
+  "sidebar.agentSummary.stateCount.unconfirmed": {
+    "source": "{{count}} unconfirmed",
+    "translation": "{{count}}件が未確認"
+  },
+  "sidebar.agentSummary.stateCount.needsAttention": {
+    "source": "{{count}} needs attention",
+    "translation": "{{count}}件が処理待ちです"
+  },
+  "sidebar.agentSummary.allInState.waiting": {
+    "source": "All {{count}} agents waiting",
+    "translation": "{{count}}個のエージェントすべてが待機中"
+  },
+  "sidebar.agentSummary.allInState.blocked": {
+    "source": "All {{count}} agents blocked",
+    "translation": "{{count}}個のエージェントすべてがブロックされました"
+  },
+  "sidebar.agentSummary.allInState.interrupted": {
+    "source": "All {{count}} agents interrupted",
+    "translation": "{{count}}個のエージェントすべてが中断されました"
+  },
+  "sidebar.agentSummary.allInState.failed": {
+    "source": "All {{count}} agents failed",
+    "translation": "{{count}}個のエージェントすべてが失敗しました"
+  },
+  "sidebar.agentSummary.allInState.working": {
+    "source": "All {{count}} agents working",
+    "translation": "{{count}}個のエージェントすべてが処理中"
+  },
+  "sidebar.agentSummary.allInState.monitoring": {
+    "source": "All {{count}} agents monitoring",
+    "translation": "{{count}}個のエージェントすべてが監視中"
+  },
+  "sidebar.agentSummary.allInState.done": {
+    "source": "All {{count}} agents done",
+    "translation": "{{count}}個のエージェントすべてが完了しました"
+  },
+  "sidebar.agentSummary.allInState.idle": {
+    "source": "All {{count}} agents idle",
+    "translation": "{{count}}個のエージェントすべてがアイドル状態です"
+  },
+  "sidebar.agentSummary.allInState.notReporting": {
+    "source": "All {{count}} agents not reporting",
+    "translation": "{{count}}個のエージェントすべてが報告を行っていません"
+  },
+  "sidebar.agentSummary.allInState.unconfirmed": {
+    "source": "All {{count}} agents unconfirmed",
+    "translation": "{{count}}個のエージェントすべてが未確認です"
+  },
+  "sidebar.agentSummary.allInState.needsAttention": {
+    "source": "All {{count}} agents needs attention",
+    "translation": "{{count}}個のエージェントすべてに注意が必要"
+  },
+  "sidebar.agentSummary.agentCount": {
+    "source": "{{count}} agents",
+    "translation": "{{count}}個のエージェント"
+  },
+  "threads.snooze.wokeFrom": {
+    "source": "Woke from snooze",
+    "translation": "スヌーズから目覚めました"
+  },
+  "threads.snooze.forHours": {
+    "source": "{{count}} hours",
+    "translation": "{{count}}時間"
+  },
+  "threads.snooze.quarterHour": {
+    "source": "15 minutes",
+    "translation": "15分"
+  },
+  "threads.snooze.tomorrow": {
+    "source": "Tomorrow",
+    "translation": "明日"
+  },
+  "threads.snooze.nextWeek": {
+    "source": "Next week",
+    "translation": "来週"
+  },
+  "threads.snooze.inMinutes": {
+    "source": "in {{minutes}}m",
+    "translation": "{{minutes}}分"
+  },
+  "threads.snooze.inHours": {
+    "source": "in {{hours}}h",
+    "translation": "{{hours}}時間"
+  },
+  "threads.snooze.pick": {
+    "source": "Pick a time…",
+    "translation": "時間を選択…"
+  },
+  "updates.ready.cliBusy": {
+    "source": "Waiting for local agent CLI update to finish",
+    "translation": "ローカルエージェントの CLI 更新が完了するのを待機中"
   },
   "auto.components.sidebar.HostSectionHeader.workspaceCount": {
     "source": "{{count}} workspaces",
@@ -1319,6 +1555,22 @@
     "source": "{{count}} members",
     "translation": "{{count}}名のメンバー"
   },
+  "components.native-chat.composer.botCount": {
+    "source": "{{count}} bots",
+    "translation": "{{count}}個のボット"
+  },
+  "components.native-chat.composer.fileCount": {
+    "source": "{{count}} files",
+    "translation": "{{count}}個のファイル"
+  },
+  "startPage.hostNeedsProject": {
+    "source": "Needs a project",
+    "translation": "プロジェクトが必要です"
+  },
+  "startPage.hostUnavailable": {
+    "source": "This host is unavailable. Choose another host.",
+    "translation": "このホストは利用できません。別のホストを選択してください。"
+  },
   "auto.components.right.sidebar.BulkActionBar.selectedCount": {
     "source": "{{count}} selected",
     "translation": "{{count}}件が選択されました"
@@ -1438,6 +1690,10 @@
   "auto.components.settings.OrchestrationSkillAgentCoverage.fullCoverage": {
     "source": "All {{value0}} detected agents have the skill.",
     "translation": "検出された{{value0}}のエージェントすべてにこのスキルがインストールされています。"
+  },
+  "components.settings.voice.models.about.qwen3Asr": {
+    "source": "Automatically detects {{languages}} languages, including Cantonese and Hindi.",
+    "translation": "広東語やヒンディー語を含む{{languages}}の言語を自動的に検出します。"
   },
   "settings.mcpServers.found.movedMany": {
     "source": "Moved {{count}} servers to Orca",
@@ -1663,6 +1919,18 @@
     "source": "Review {{count}} changes",
     "translation": "{{count}}件の変更を確認"
   },
+  "components.native-chat.harnessSwitch.clearUnconfirmed": {
+    "source": "Orca couldn't confirm the pending agent switch was cleared. Check the chat.",
+    "translation": "Orca は、保留中のエージェント切り替えが解除されたことを確認できませんでした。チャットを確認してください。"
+  },
+  "components.native-chat.harnessSwitch.clearFailed": {
+    "source": "The pending agent switch wasn't cleared.",
+    "translation": "保留中のエージェント切り替えがクリアされませんでした。"
+  },
+  "components.native-chat.harnessSwitch.saveFailed": {
+    "source": "Couldn't save the agent switch. Try again.",
+    "translation": "エージェントの切り替えを保存できませんでした。もう一度お試しください。"
+  },
   "components.native-chat.turnDiff.changedFiles": {
     "source": "{{count}} changed files",
     "translation": "{{count}}個の変更ファイル"
@@ -1686,14 +1954,6 @@
   "auto.components.taskSourceContextSummary.selectedProjectCount": {
     "source": "{{count}} selected projects",
     "translation": "{{count}}件のプロジェクトが選択されました"
-  },
-  "components.settings.TerminalInteraction.turnOff": {
-    "source": "Turn off",
-    "translation": "無効にする"
-  },
-  "components.settings.TerminalInteraction.equalizeSplitsFailed": {
-    "source": "Could not turn off equal terminal splits.",
-    "translation": "ターミナルの均等分割を無効にできませんでした。"
   },
   "auto.components.status.bar.StatusBar.a95969101f": {
     "source": "{{value0}} credits",
@@ -1726,14 +1986,6 @@
   "config.editor.inlineSuggest.showToolbar": {
     "source": "always",
     "translation": "always"
-  },
-  "components.native-chat.composer.botCount": {
-    "source": "{{count}} bots",
-    "translation": "{{count}}個のボット"
-  },
-  "components.native-chat.composer.fileCount": {
-    "source": "{{count}} files",
-    "translation": "{{count}}個のファイル"
   },
   "auto.components.skills.count.skill": {
     "source": "{{count}} skills",
@@ -1842,14 +2094,6 @@
   "auto.components.sidebar.WorktreeList.childCount": {
     "source": "{{count}} children",
     "translation": "{{count}}個の子要素"
-  },
-  "components.settings.TerminalInteraction.animateSplits": {
-    "source": "Animate terminal splits",
-    "translation": "ターミナルの分割にアニメーションを適用"
-  },
-  "components.settings.TerminalInteraction.animateSplitsDescription": {
-    "source": "Smoothly resize panes when you split or close a terminal.",
-    "translation": "ターミナルを分割または閉じる際に、ペインのサイズをスムーズに調整します。"
   },
   "components.native-chat.workerDock.workerCount": {
     "source": "{{count}} workers",
@@ -2007,10 +2251,6 @@
     "source": "Unsaved edits in {{count}} file on this host will be discarded.",
     "translation": "このホスト上の{{count}}ファイルにある未保存の編集内容は破棄されます。"
   },
-  "components.settings.TerminalInteraction.balance": {
-    "source": "balance",
-    "translation": "バランス"
-  },
   "projectViews.empty.unmatchedRepos_one": {
     "source": "{{count}} item is hidden because its repository isn't added to Orca or couldn't be matched to a GitHub remote.",
     "translation": "{{count}}件の項目は、そのリポジトリがOrcaに追加されていないか、GitHubのリモートと照合できなかったため非表示になっています。"
@@ -2039,8 +2279,32 @@
     "source": "{{count}} bot",
     "translation": "{{count}}個のボット"
   },
+  "threads.snooze.forHours_one": {
+    "source": "{{count}} hour",
+    "translation": "{{count}}時間"
+  },
+  "threads.snooze.forHours_other": {
+    "source": "{{count}} hours",
+    "translation": "{{count}}時間"
+  },
   "wslDriveWorktreeMove.confirm.title_one": {
     "source": "Move one workspace to Windows?",
     "translation": "1つのワークスペースをWindowsに移動しますか？"
+  },
+  "startPage.hostUpdate.firstDisconnects_one": {
+    "source": "May disconnect {{count}} terminal on {{host}}",
+    "translation": "{{host}} 上の {{count}} 個のターミナルが切断される可能性があります"
+  },
+  "startPage.hostUpdate.firstDisconnects_other": {
+    "source": "May disconnect {{count}} terminals on {{host}}",
+    "translation": "{{host}} 上の {{count}} 個のターミナルが切断される可能性があります"
+  },
+  "startPage.hostUpdate.disconnects_one": {
+    "source": "Orca restarts there, which may disconnect {{count}} open terminal for a moment.",
+    "translation": "Orca がそこで再起動するため、{{count}} 個の開いているターミナルが一時的に切断される可能性があります。"
+  },
+  "startPage.hostUpdate.disconnects_other": {
+    "source": "Orca restarts there, which may disconnect {{count}} open terminals for a moment.",
+    "translation": "Orca がそこで再起動するため、{{count}} 個の開いているターミナルが一時的に切断される可能性があります。"
   }
 }
