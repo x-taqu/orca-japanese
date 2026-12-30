@@ -1579,5 +1579,61 @@
   "wslDriveWorktreeMove.notice.moved_one": {
     "source": "One workspace is now on your Windows drive, and this project uses Git for Windows.",
     "translation": "1 つのワークスペースが Windows ドライブ上に移りました。このプロジェクトでは Git for Windows を使用しています。"
+  },
+  "startPage.hostUpdate.updateAndSend": {
+    "source": "Update & send",
+    "translation": "更新して送信"
+  },
+  "startPage.hostUpdate.updateAndStart": {
+    "source": "Update & start",
+    "translation": "更新して起動"
+  },
+  "startPage.hostUpdate.updatingProgress": {
+    "source": "Updating {{percent}}%",
+    "translation": "更新中 {{percent}}%"
+  },
+  "startPage.hostUpdate.stepInstall": {
+    "source": "Install Orca over the old version",
+    "translation": "古いバージョンの上に Orca をインストールする"
+  },
+  "startPage.hostUpdate.review": {
+    "source": "Update…",
+    "translation": "更新…"
+  },
+  "startPage.hostUpdate.first": {
+    "source": "Updates Orca on {{host}} first",
+    "translation": "先に {{host}} 上の Orca を更新します"
+  },
+  "startPage.hostUpdate.updateForChat": {
+    "source": "Update for chat",
+    "translation": "チャット用に更新"
+  },
+  "startPage.hostUpdate.disconnects": {
+    "source": "Orca restarts there, which may disconnect {{count}} open terminals for a moment.",
+    "translation": "そのホストで Orca が再起動するため、開いている {{count}} 個のターミナルが一時的に切断される可能性があります。"
+  },
+  "threads.hostPending": {
+    "source": "Wait for Orca to verify this host, then try again.",
+    "translation": "Orca がこのホストを確認するまで待ってから、もう一度お試しください。"
+  },
+  "sidebar.unified.intro.title": {
+    "source": "Start anywhere, follow in Threads",
+    "translation": "どこからでも開始し、スレッドで確認"
+  },
+  "threads.snooze.until": {
+    "source": "Snooze until",
+    "translation": "スヌーズ期限"
+  },
+  "threads.snooze.woke": {
+    "source": "Woke",
+    "translation": "スヌーズ解除"
+  },
+  "threads.snooze.now": {
+    "source": "now",
+    "translation": "今"
+  },
+  "threads.snooze.inDays": {
+    "source": "in {{days}}d",
+    "translation": "{{days}}日後"
   }
 }

@@ -1,15 +1,15 @@
 {
-  "orcaVersion": "1.4.326",
-  "jaCatalog": "ja-C1RwglJv.json",
-  "enCatalog": "en-k4Lwsjyp.json",
-  "rendererEnCatalog": "881 JS chunks",
-  "builtAt": "2026-12-29T04:26:39.699Z",
-  "jaKeys": 29962,
-  "enKeys": 27012,
-  "translatedKeys": 27012,
-  "machineKeys": 511,
+  "orcaVersion": "1.4.327",
+  "jaCatalog": "ja-WXVGkwwW.json",
+  "enCatalog": "en-BE7BIzff.json",
+  "rendererEnCatalog": "899 JS chunks",
+  "builtAt": "2026-12-30T03:04:55.931Z",
+  "jaKeys": 30129,
+  "enKeys": 27153,
+  "translatedKeys": 27153,
+  "machineKeys": 577,
   "machineCache": {
-    "reused": 511,
+    "reused": 577,
     "reusedFallbacks": 0,
     "new": 0,
     "changed": 0,
@@ -21,49 +21,24 @@
     "retranslated": 0
   },
   "builtinJapanese": {
-    "checked": 437,
-    "japanese": 429,
-    "notJapanese": 8,
-    "englishLeft": 4,
+    "checked": 186,
+    "japanese": 185,
+    "notJapanese": 1,
+    "englishLeft": 1,
     "englishLeftItems": [
       {
-        "key": "startPage.githubIssues",
-        "english": "GitHub issues",
-        "value": "GitHub Issue"
-      },
-      {
-        "key": "startPage.pullRequests",
-        "english": "Pull requests",
-        "value": "PR"
-      },
-      {
-        "key": "startPage.linearIssues",
-        "english": "Linear issues",
-        "value": "Linear Issue"
-      },
-      {
-        "key": "startPage.jiraIssues",
-        "english": "Jira issues",
-        "value": "Jira Issue"
+        "key": "bots.teams.done.at",
+        "english": "at {{company}}",
+        "value": "{{company}}"
       }
     ],
     "allowedEnglish": 0,
     "limit": 100,
     "notJapaneseSample": [
-      "components.native-chat.automationRun.lark",
-      "components.native-chat.automationRun.telegram",
-      "bots.tools.signInFailure.forServer",
-      "startPage.namedPlace",
-      "startPage.githubIssues",
-      "startPage.pullRequests",
-      "startPage.linearIssues",
-      "startPage.jiraIssues"
+      "bots.teams.done.at"
     ],
     "englishLeftSample": [
-      "startPage.githubIssues",
-      "startPage.pullRequests",
-      "startPage.linearIssues",
-      "startPage.jiraIssues"
+      "bots.teams.done.at"
     ],
     "allowedEnglishSample": []
   },
