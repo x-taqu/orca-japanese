@@ -1635,5 +1635,15 @@
   "threads.snooze.inDays": {
     "source": "in {{days}}d",
     "translation": "{{days}}日後"
+  },
+  "components.settings.nativeChat.escapeToStopOptionConfirm": {
+    "source": "Press twice",
+    "translation": "2回押す",
+    "override": true
+  },
+  "components.settings.nativeChat.escapeToStopSearchTwice": {
+    "source": "press twice",
+    "translation": "2回押す",
+    "override": true
   }
 }
