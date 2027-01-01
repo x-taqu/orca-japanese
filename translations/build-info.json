@@ -1,15 +1,15 @@
 {
-  "orcaVersion": "1.4.327",
-  "jaCatalog": "ja-WXVGkwwW.json",
-  "enCatalog": "en-BE7BIzff.json",
-  "rendererEnCatalog": "899 JS chunks",
-  "builtAt": "2026-12-30T03:04:55.931Z",
-  "jaKeys": 30129,
-  "enKeys": 27153,
-  "translatedKeys": 27153,
-  "machineKeys": 577,
+  "orcaVersion": "1.4.329",
+  "jaCatalog": "ja-qCiZPdK2.json",
+  "enCatalog": "en-Ce2BcCt4.json",
+  "rendererEnCatalog": "907 JS chunks",
+  "builtAt": "2027-01-01T03:07:03.010Z",
+  "jaKeys": 30634,
+  "enKeys": 27259,
+  "translatedKeys": 27259,
+  "machineKeys": 505,
   "machineCache": {
-    "reused": 577,
+    "reused": 505,
     "reusedFallbacks": 0,
     "new": 0,
     "changed": 0,
@@ -21,24 +21,73 @@
     "retranslated": 0
   },
   "builtinJapanese": {
-    "checked": 186,
-    "japanese": 185,
-    "notJapanese": 1,
-    "englishLeft": 1,
+    "checked": 623,
+    "japanese": 591,
+    "notJapanese": 32,
+    "englishLeft": 6,
     "englishLeftItems": [
       {
-        "key": "bots.teams.done.at",
-        "english": "at {{company}}",
-        "value": "{{company}}"
+        "key": "settings.chat.customAcp.loginCommandPlaceholder",
+        "english": "vibe login",
+        "value": "vibe login"
+      },
+      {
+        "key": "settings.chat.customCli.argsPlaceholder",
+        "english": "--profile work",
+        "value": "--profile work"
+      },
+      {
+        "key": "settings.chat.customCli.badgeHttpStatus",
+        "english": "HTTP webhook",
+        "value": "HTTP Webhook"
+      },
+      {
+        "key": "settings.chat.customCli.searchOsc",
+        "english": "osc 7501",
+        "value": "osc 7501"
+      },
+      {
+        "key": "browser.import.folder.firefox",
+        "english": "Firefox, Zen and LibreWolf",
+        "value": "Firefox、Zen、LibreWolf"
+      },
+      {
+        "key": "automations.results.linearIssueAsk",
+        "english": "Linear issue…",
+        "value": "Linear Issue…"
       }
     ],
     "allowedEnglish": 0,
     "limit": 100,
     "notJapaneseSample": [
-      "bots.teams.done.at"
+      "settings.chat.acpRegistry.checksumLabel",
+      "settings.chat.acpRegistry.distNpx",
+      "settings.chat.acpRegistry.distUvx",
+      "settings.chat.customAcp.argsPlaceholder",
+      "settings.chat.customAcp.commandPlaceholder",
+      "settings.chat.customAcp.envPlaceholder",
+      "settings.chat.customAcp.fullAccessArgsPlaceholder",
+      "settings.chat.customAcp.iconUrlPlaceholder",
+      "settings.chat.customAcp.idLabel",
+      "settings.chat.customAcp.idPlaceholder",
+      "settings.chat.customAcp.loginCommandPlaceholder",
+      "settings.chat.customAcp.namePlaceholder",
+      "settings.chat.customAcp.searchAcp",
+      "settings.chat.customCli.argsPlaceholder",
+      "settings.chat.customCli.badgeHttpStatus",
+      "settings.chat.customCli.badgeOsc",
+      "settings.chat.customCli.commandPlaceholder",
+      "settings.chat.customCli.envPlaceholder",
+      "settings.chat.customCli.idPlaceholder",
+      "settings.chat.customCli.namePlaceholder"
     ],
     "englishLeftSample": [
-      "bots.teams.done.at"
+      "settings.chat.customAcp.loginCommandPlaceholder",
+      "settings.chat.customCli.argsPlaceholder",
+      "settings.chat.customCli.badgeHttpStatus",
+      "settings.chat.customCli.searchOsc",
+      "browser.import.folder.firefox",
+      "automations.results.linearIssueAsk"
     ],
     "allowedEnglishSample": []
   },

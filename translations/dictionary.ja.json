@@ -1635,5 +1635,41 @@
   "threads.snooze.inDays": {
     "source": "in {{days}}d",
     "translation": "{{days}}日後"
+  },
+  "sourceControl.projectSecrets.attentionTitle": {
+    "source": "{{count}} required secrets need attention",
+    "translation": "{{count}}個の必須シークレットに対応が必要です"
+  },
+  "wslMove.refusal.tooLargeProjects": {
+    "source": "The saved state of these {{count}} projects is too large to move in one step ({{size}}, limit {{limit}}).",
+    "translation": "これらの{{count}}個のプロジェクトの保存状態は、一度に移動するには大きすぎます（{{size}}、上限 {{limit}}）。"
+  },
+  "wslMove.refusal.tooLargeProjects_one": {
+    "source": "The saved state of this project is too large to move in one step ({{size}}, limit {{limit}}).",
+    "translation": "このプロジェクトの保存状態は、一度に移動するには大きすぎます（{{size}}、上限 {{limit}}）。"
+  },
+  "wslMove.orchestrator.unlistedWorkspaces": {
+    "source": "Git no longer lists these workspaces, so the {{distro}} host doesn’t show them: {{names}}. Their folders are still in the distro.",
+    "translation": "Git の一覧にこれらのワークスペースが含まれなくなったため、{{distro}} ホストには表示されません: {{names}}。フォルダはディストリビューション内に残っています。"
+  },
+  "wslMove.orchestrator.unlistedWorkspaces_one": {
+    "source": "Git no longer lists this workspace, so the {{distro}} host doesn’t show it: {{names}}. Its folder is still in the distro.",
+    "translation": "Git の一覧にこのワークスペースが含まれなくなったため、{{distro}} ホストには表示されません: {{names}}。フォルダはディストリビューション内に残っています。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeChats": {
+    "source": "Your open chats are still on this computer. Find them in the sidebar under Moved to WSL hosts.",
+    "translation": "開いているチャットは、引き続きこのコンピューターにあります。サイドバーの「WSL ホストに移動済み」の下に表示されています。"
+  },
+  "wslMove.orchestrator.autoMovedNoticeChats_one": {
+    "source": "Your open chat is still on this computer. Find it in the sidebar under Moved to WSL hosts.",
+    "translation": "開いているチャットは、引き続きこのコンピューターにあります。サイドバーの「WSL ホストに移動済み」の下に表示されています。"
+  },
+  "wslMove.orchestrator.autoMovedPartNoticeNext": {
+    "source": "Orca tries the other {{count}} the next time you’re away.",
+    "translation": "次に離席した際、Orca は残りの{{count}}件を試します。"
+  },
+  "wslMove.orchestrator.autoMovedPartNoticeNext_one": {
+    "source": "Orca tries the other one the next time you’re away.",
+    "translation": "次に離席した際、Orca は残りの1件を試します。"
   }
 }
